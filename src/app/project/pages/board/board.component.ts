@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { GoogleAnalyticsService } from '@trungk18/core/services/google-analytics.service';
 import { BoardDndComponent } from '../../components/board/board-dnd/board-dnd.component';
 import { BoardFilterComponent } from '../../components/board/board-filter/board-filter.component';
 import { NzIconDirective } from 'ng-zorro-antd/icon';
@@ -14,10 +13,4 @@ import { BreadcrumbsComponent } from '../../../jira-control/breadcrumbs/breadcru
 })
 export class BoardComponent {
   breadcrumbs: string[] = ['Projects', 'Angular Jira Clone', 'Kanban Board'];
-
-  constructor(private _googleAnalytics: GoogleAnalyticsService) {}
-
-  sendTwitterEventButton() {
-    this._googleAnalytics.sendEvent('Share Twitter', 'button');
-  }
 }
