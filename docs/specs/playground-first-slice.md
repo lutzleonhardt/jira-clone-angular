@@ -19,7 +19,7 @@ Building blocks: GitHub Actions on hosted runners, GitHub Agentic Workflows (gh-
 5. The agent works on the branch `factory/fq-<issue-number>`, created from the default branch.
 6. The agent adds or extends a test that covers the change. If it cannot, the PR body says so.
 7. The agent runs the gate script and continues only when the verdict is green. After two red verdicts on the same issue it stops.
-8. On success a draft pull request is opened that references the issue. Its body contains: what changed in one sentence, the issue link, the gate verdict line copied verbatim, and anything deliberately left out.
+8. On success a draft pull request is opened that references the issue. Its body contains: what changed in one sentence, the issue link, the gate verdict line copied verbatim, the decisions the agent made on its own, and anything deliberately left out.
 9. On success the issue label changes from `factory:in-progress` to `factory:awaiting-review`.
 10. When the run stops without a pull request (two red verdicts, error, timeout, cancellation), the issue label changes to `factory:blocked` and a comment links the run log. No issue stays `factory:in-progress` without an active run.
 11. Re-applying `factory:implement` to a blocked issue starts a new run.
@@ -36,7 +36,7 @@ Files in the playground repository:
 | Gate script and its configuration | Single entry point for deterministic checks, ending in one machine-readable verdict line |
 | Label bootstrap script | Creates the four labels |
 | Short README for the factory part | How to trigger a run, what the labels mean, how to retry |
-| Results file | One row per run: issue, duration, cost, outcome, whether the PR merged unchanged |
+| Results file | One row per run: issue, duration, cost, outcome, human review time, whether the PR merged unchanged, and what the reviewer changed |
 
 Design points:
 
@@ -45,6 +45,7 @@ Design points:
 - **Per-issue concurrency.** Runs for the same issue queue instead of running in parallel; runs for different issues may run side by side.
 - **Limits.** A run timeout and a cost budget well below the gh-aw defaults.
 - **Gate script.** Three checks for now: lint, unit tests in headless single-run mode, production build. A required check that cannot run counts as a failure, not as green. The verdict line follows the format of addyosmani/factory so later stages can reuse it.
+- **Own decisions in the PR body.** Where the issue leaves a choice between valid implementations open, the agent names the choice it made and the reason, or writes `none`. A gate cannot judge such a choice, because lint, tests and build are green for each alternative; the reviewer reads this list first.
 - **Cleanup.** A step that also runs on failure and cancellation sets the final label. Whether this holds after a timeout is one of the things to measure.
 - **Pinned versions** of the gh-aw compiler and of the actions used.
 
@@ -114,6 +115,8 @@ Seed issues:
 | A small, well-defined feature | Draft PR, green verdict, label `awaiting-review` |
 | An issue that cannot be made green (for example a change that conflicts with an existing test) | No PR, label `blocked`, comment with log link |
 
+The bug stays inside one page or component; the feature touches shared code that many files import (`src/app/project/state/` or `src/app/interface/`). The results file notes this per run as the reach of the change, as a first comparison of review effort.
+
 Additional checks:
 
 - Apply the label as a user without write access: no agent run.
@@ -121,7 +124,7 @@ Additional checks:
 - Cancel a run by hand: the issue ends as `blocked`.
 - Let a run hit the timeout: record whether the issue ends as `blocked`.
 
-Measurements to record per run: duration, cost in AI credits, outcome, and after human review whether the PR merged unchanged.
+Measurements to record per run: duration, cost in AI credits and outcome. After human review: the minutes the review took, whether the PR merged unchanged, and each change the reviewer made, marked as mechanics (a check or rule could have caught it) or decision (a different choice between valid implementations).
 
 Questions this slice answers:
 

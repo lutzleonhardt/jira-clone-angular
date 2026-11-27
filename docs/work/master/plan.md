@@ -316,19 +316,20 @@ Replace the stub with the real agent procedure and add the success path.
    - Add or extend a test that covers the change. If that is not possible, say so in the result.
    - Run `.github/factory/gates.sh`. Continue only on `status=GREEN`. After a non-GREEN verdict fix and run it again; after the second non-GREEN verdict in the run, stop without a pull request and report why.
    - Never merge, never approve, never push to the default branch. Never edit the gate script or its configuration.
-   - Result format: (1) one sentence saying what changed, (2) the issue link, (3) the gate verdict line copied verbatim, (4) a section "Deliberately left out".
+   - Result format: (1) one sentence saying what changed, (2) the issue link, (3) the gate verdict line copied verbatim, (4) a section "Own decisions", (5) a section "Deliberately left out".
+   - "Own decisions" lists each choice between implementations that the issue left open and that a reviewer could reasonably have made differently, with the reason in one sentence. Naming and formatting do not count. Write `none` when there was no such choice.
 3. **Workflow prompt.** It holds the platform wiring: load the skill, work on branch `factory/fq-<issue-number>` created from `master`, hand the result over through the pull request safe output, and after a stop report through the comment safe output instead.
 4. **Pull request safe output:** `create-pull-request` with `draft: true`, `base-branch: master`, `allowed-branches: ["factory/fq-*"]`, `preserve-branch-name: true`, `recreate-ref: true`, `max: 1` and `fallback-as-issue: false`. Keep `auto-close-issue` on.
 5. **Final job, success branch:** when the run created a pull request, the issue gets `factory:awaiting-review`; otherwise `factory:blocked` as before.
 6. **README** at `.github/factory/README.md`, short: how to trigger a run, what the four labels mean, how to retry, the `gh repo set-default` requirement for every clone, the pinned gh-aw version and how to recompile.
 7. **Seed issues,** written for the playground and not taken from upstream. Propose them to the user and create them after approval:
-   - a clear, small bug with an obvious fix — expected: draft PR;
+   - a clear, small bug with an obvious fix, placed inside one page or component under `src/app/project/pages/` or `src/app/project/components/` — expected: draft PR;
    - an issue that cannot be made green, for example a change that conflicts with an existing test — expected: no PR, `factory:blocked`.
 
 **Acceptance**
 
 - **T6-AC-01** — Given a small bug issue labeled `factory:implement`, the run opens exactly one draft pull request from the branch `factory/fq-<issue-number>` to the fork's `master` that references the issue.
-- **T6-AC-02** — The pull request body contains what changed in one sentence, the issue link, the gate verdict line with `status=GREEN` copied verbatim from the run, and what was deliberately left out.
+- **T6-AC-02** — The pull request body contains what changed in one sentence, the issue link, the gate verdict line with `status=GREEN` copied verbatim from the run, the agent's own decisions or `none`, and what was deliberately left out.
 - **T6-AC-03** — The pull request includes a new or extended test that covers the change; where that is not possible, the body says so.
 - **T6-AC-04** — On success the issue ends with `factory:awaiting-review` and without `factory:in-progress`.
 - **T6-AC-05** — Given an issue whose change cannot pass the gate, the agent stops after the second non-GREEN verdict of the run, no pull request is opened, and the issue ends with `factory:blocked`.
@@ -340,7 +341,7 @@ Contributes to XC-01, XC-02, XC-03, XC-04.
 
 **Quick functional check**
 
-Apply `factory:implement` to the bug seed issue: a draft pull request from `factory/fq-<issue-number>` appears with the four-part body, and the issue shows `factory:awaiting-review`.
+Apply `factory:implement` to the bug seed issue: a draft pull request from `factory/fq-<issue-number>` appears with the five-part body, and the issue shows `factory:awaiting-review`.
 
 **Key Locations**
 
@@ -363,6 +364,8 @@ Apply `factory:implement` to the bug seed issue: a draft pull request from `fact
 - A blocking threat-detection finding means no pull request, and the final job marks the issue blocked.
 - The time and credit limits in the workflow frontmatter were chosen before any real run. Tune them from measured runs and record every change.
 - Keeping the skill free of platform wiring is deliberate: skill and gate script should carry over unchanged to another platform later.
+- The "Own decisions" section exists because a gate cannot judge a choice between valid implementations: lint, tests and build are green for each of them. The reviewer reads this section first. Whether the agent reports its choices completely is unknown; Task 7 records what the reviewer changed, which shows the misses.
+- Fallback if the gate cannot be made GREEN inside the agent sandbox (step 1): run the same gate script as an ordinary pull-request check outside the agent job. That is a re-plan, not a switch inside this task: the agent then gets no verdict before the pull request exists, and a pull request created with the workflow token starts no workflow, so the check needs a trigger token (gh-aw reads the secret `GH_AW_CI_TRIGGER_TOKEN` for this).
 
 ## Task 7: Record the validation runs
 
@@ -370,9 +373,9 @@ Apply `factory:implement` to the bug seed issue: a draft pull request from `fact
 
 **Instructions**
 
-1. **Feature seed issue.** Propose a small, well-defined feature issue written for the playground, create it after the user's approval, and apply `factory:implement`. Expected: draft PR, GREEN verdict, `factory:awaiting-review`.
-2. **Results file** at `.github/factory/results.md` with one row per real implement run. Stub runs do not count. Columns: issue, run link, duration, cost in AI credits, outcome (PR, or blocked with reason), merged unchanged (yes, no, not applicable). Backfill earlier real runs from the Actions run history. Take the cost from gh-aw's run data (`gh aw logs`, `gh aw audit`; confirm the commands with `gh aw --help`).
-3. **Human review.** The user reviews and merges the seed pull requests; record for each whether it merged unchanged. The agent never merges.
+1. **Feature seed issue.** Propose a small, well-defined feature issue written for the playground, create it after the user's approval, and apply `factory:implement`. Place it so that the change touches shared code that many files import (`src/app/project/state/` or `src/app/interface/`); the bug seed of Task 6 stays inside one page or component. Expected: draft PR, GREEN verdict, `factory:awaiting-review`.
+2. **Results file** at `.github/factory/results.md` with one row per real implement run. Stub runs do not count. Columns: issue, reach of the change (leaf or shared), run link, duration, cost in AI credits, outcome (PR, or blocked with reason), review minutes, merged unchanged (yes, no, not applicable), reviewer changes (each tagged `mechanics` or `decision`; empty when merged unchanged). Backfill earlier real runs from the Actions run history. Take the cost from gh-aw's run data (`gh aw logs`, `gh aw audit`; confirm the commands with `gh aw --help`).
+3. **Human review.** The user reviews and merges the seed pull requests. Record for each: the minutes the review took (the user's own rough figure), whether it merged unchanged, and every change the user made or requested, tagged `mechanics` or `decision`. The agent never merges.
 4. **Seed outcomes.** A short table: each seed issue, expected outcome, observed outcome.
 5. **Answers** to the four questions, each with links to the runs that show it:
    - Do Angular lint, headless tests and build run inside the gh-aw sandbox?
@@ -382,7 +385,7 @@ Apply `factory:implement` to the bug seed issue: a draft pull request from `fact
 
 **Acceptance**
 
-- **T7-AC-01** — Every real implement run is recorded with issue, duration, cost in AI credits, outcome and whether its pull request merged unchanged.
+- **T7-AC-01** — Every real implement run is recorded with issue, duration, cost in AI credits, outcome, review minutes, whether its pull request merged unchanged, and the reviewer's changes tagged `mechanics` or `decision`.
 - **T7-AC-02** — The feature seed issue yields a draft pull request with a GREEN verdict and `factory:awaiting-review`, and the observed outcome of all three seed issues is recorded against the expected one.
 - **T7-AC-03** — Each of the four validation questions has an answer backed by links to the runs that show it.
 
@@ -402,6 +405,8 @@ Open the results file next to the Actions run list: every implement run since th
 - One AI credit is $0.01 according to the gh-aw docs.
 - If the labels were not correct after a cancel or a timeout, the answer records that as a finding. Fixing it belongs to a later slice.
 - A seed pull request that touches protected files (`package.json`, lock files, `.github/`, `README.md`) gets an automatic "request changes" review; note it in the row if it happens.
+- `mechanics` is a reviewer change that a check or a rule could have caught (a missed case, a rule violation, a weak test). `decision` is a different choice between valid implementations. Only mechanics can later become deterministic checks; the split shows how much of the review effort a check could ever remove.
+- Reach: `leaf` is a change inside one page or component; `shared` touches code that many files import. At planning time roughly 20 of the 80 non-test source files import from `src/app/project/state/` and roughly 35 from `src/app/interface/` (a grep count, not an import graph). Two seed issues are not a comparison; they are its first rows.
 
 ## Cross-Cutting Acceptance
 
