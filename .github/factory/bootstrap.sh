@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Brings the GitHub configuration of a repository to the state the factory needs, then prints it.
+# Usage: bootstrap.sh <owner/repo>
+# The repository has no default: in the clone of a fork, gh may resolve to the upstream.
+# Safe to run again. The value of COPILOT_GITHUB_TOKEN is never handled here; its owner sets it.
+
+set -euo pipefail
+
+if [[ $# -ne 1 || ! $1 =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]]; then
+  printf 'usage: %s <owner/repo>\n' "${0##*/}" >&2
+  exit 2
+fi
+repo=$1
+
+# A fixed color keeps a second run from changing anything: without one, gh picks a random color.
+label() {
+  gh label create "$1" --repo "$repo" --color "$2" --description "$3" --force
+}
+
+label 'factory:implement' '1d76db' 'Command: start an implement run for this issue'
+label 'factory:in-progress' 'fbca04' 'State: a factory run is active'
+label 'factory:awaiting-review' '0e8a16' 'State: draft PR opened, waiting for human review'
+label 'factory:blocked' 'd93f0b' 'State: run ended without a PR; re-apply factory:implement to retry'
+
+gh repo edit "$repo" --enable-issues
+
+# Lets workflow jobs create pull requests; the default permission of the workflow token stays read.
+gh api --method PUT "repos/$repo/actions/permissions/workflow" \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
+
+printf '== labels ==\n'
+gh label list --repo "$repo" --limit 1000 --json name,color,description \
+  --jq 'map(select(.name | startswith("factory:"))) | sort_by(.name)[] | [.name, .color, .description] | @tsv'
+
+printf '== issues ==\n'
+gh repo view "$repo" --json hasIssuesEnabled
+
+printf '== workflow permissions ==\n'
+gh api "repos/$repo/actions/permissions/workflow"
+
+printf '\n== secret ==\n'
+secret_names=$(gh secret list --repo "$repo" --json name --jq '.[].name')
+if grep -qx 'COPILOT_GITHUB_TOKEN' <<< "$secret_names"; then
+  printf 'COPILOT_GITHUB_TOKEN: present\n'
+else
+  printf 'COPILOT_GITHUB_TOKEN: missing; set it with: gh secret set COPILOT_GITHUB_TOKEN --repo %s\n' "$repo"
+fi
