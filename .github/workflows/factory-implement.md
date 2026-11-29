@@ -42,7 +42,12 @@ safe-outputs:
   add-comment:
     max: 1
     pull-requests: false
-  # A failed run is signalled on the triggering issue; no run files an issue of its own.
+  # The end of a run is a comment of its own instead of an edit of the start comment,
+  # so the issue shows the comments in the order they happened.
+  messages:
+    append-only-comments: true
+  # No run files an issue of its own. With these reporters off, a failed run leaves no
+  # trace on the triggering issue: gh-aw skips the update of the status comment then.
   report-missing-tool:
     create-issue: false
   report-incomplete:
