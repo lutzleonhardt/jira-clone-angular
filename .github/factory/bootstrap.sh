@@ -24,6 +24,9 @@ label 'factory:blocked' 'd93f0b' 'State: run ended without a PR; re-apply factor
 
 gh repo edit "$repo" --enable-issues
 
+# Without it no workflow of the repository runs.
+gh api --method PUT "repos/$repo/actions/permissions" -F enabled=true
+
 # Lets workflow jobs create pull requests; the default permission of the workflow token stays read.
 gh api --method PUT "repos/$repo/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=true
@@ -35,7 +38,10 @@ gh label list --repo "$repo" --limit 1000 --json name,color,description \
 printf '== issues ==\n'
 gh repo view "$repo" --json hasIssuesEnabled
 
-printf '== workflow permissions ==\n'
+printf '== actions ==\n'
+gh api "repos/$repo/actions/permissions"
+
+printf '\n== workflow permissions ==\n'
 gh api "repos/$repo/actions/permissions/workflow"
 
 printf '\n== secret ==\n'
