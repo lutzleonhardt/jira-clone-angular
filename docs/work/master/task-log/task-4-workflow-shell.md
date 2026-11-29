@@ -8,7 +8,7 @@ Add the gh-aw workflow `factory-implement` with a stub agent: the label `factory
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks ran on GitHub on 2026-11-29 against the commit `9a09390`: five label events started five runs. The first failed because the Copilot plan of the token owner had no model enabled; after the upgrade to Copilot Pro the other four succeeded. `T4-AC-03` is met for successful runs only: after a failed agent the status comment keeps its start text. The user decided to close that gap in Task 5 with the label `factory:blocked`. Two changes made after the live checks, a corrected comment and append-only status comments, are compiled but have not run on GitHub. Independent review has not been performed. The first commit of the task, `9a09390`, is pushed; the changes of the second round are uncommitted and unstaged.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks ran on GitHub on 2026-11-29 against the commit `9a09390`: five label events started five runs. The first failed because the Copilot plan of the token owner had no model enabled; after the upgrade to Copilot Pro the other four succeeded. `T4-AC-03` is met for successful runs only: after a failed agent the status comment keeps its start text. The user decided to close that gap in Task 5 with the label `factory:blocked`. Two changes made after the live checks, a corrected comment and append-only status comments, are in the second commit, `2420feb`; one run of that state succeeded on GitHub and showed the end comment as a comment of its own. Independent review has not been performed. Both commits are pushed; only this log has changed since.
 
 ### Runtime model
 
@@ -27,7 +27,7 @@ flowchart TD
   S --> C["conclusion, issues: write<br/>after a successful agent: end comment,<br/>after a failed agent: nothing on the issue"]
 ```
 
-The job chain and its conditions are read from the compiled workflow. Observed in the live checks: a run for an issue with an active run started three seconds after that run had ended, and runs for two issues ran side by side. The end comment as a comment of its own is compiled but not yet observed.
+The job chain and its conditions are read from the compiled workflow. Observed in the live checks: a run for an issue with an active run started three seconds after that run had ended, and runs for two issues ran side by side. The end comment as a comment of its own was observed in one run of the final code.
 
 ### Files Modified
 
@@ -49,6 +49,7 @@ The job chain and its conditions are read from the compiled workflow. Observed i
 - External, fetched on 2026-11-29 from the tag `v1.2.2` of `github/gh-aw` (`raw.githubusercontent.com/github/gh-aw/v1.2.2/…`): the schema `pkg/parser/schemas/main_workflow_schema.json` and the pages `reference/threat-detection.md`, `reference/engines.md`, `reference/engines/copilot.md`, `reference/model-tables.md`, `reference/frontmatter.md`, `reference/triggers.md`, `reference/command-triggers.md`, `reference/safe-outputs.md`, `reference/concurrency.md`, `reference/network.md`, `setup/cli.md` under `docs/src/content/docs/`; the release list of `github/gh-aw` (latest stable is v1.2.2, published 2026-11-10)
 - Second round. External, fetched on 2026-11-29 from the tag `v1.2.2` of `github/gh-aw`: `actions/setup/js/handle_agent_failure.cjs`, `report_incomplete_handler.cjs` and `notify_comment_error.cjs`, the scripts behind three steps of the conclusion job; `docs/src/content/docs/troubleshooting/common-issues.md`; the status summary of `githubstatus.com`
 - The artifacts of the failed run 46274304733, downloaded by the user with `gh aw audit` into the session's scratch directory
+- Third round, from the same tag: `actions/setup/js/handle_noop_message.cjs` and `conclusion_summary.cjs`
 
 ### Key Decisions
 
@@ -89,6 +90,13 @@ The lines below were added after the live checks, in the same session as the lin
 - **The source and the lock file are committed together.** The lock file records a hash of the frontmatter in its first line, the activation job has a step `Check workflow lock file` and an output `stale_lock_file_failed`, and the hash changed with the edit of a comment. A run with a source newer than its lock file was not tried.
 - **Correction:** user — the comment in the source and this log said that a failed run is signalled on the triggering issue, while after the first live run the status comment still showed its start text and nothing else pointed to the failure — the claim was written from the intention of the plan and never checked against the generated conclusion job — `no check: the behavior shows only in a run on GitHub, not in the files; the gap itself is handed to Task 5`.
 
+— session 2026-11-29
+
+Added after the run of the final code, still in the same session.
+
+- **`noop` stays enabled.** In the successful runs the agent called `noop` after `add_comment`. gh-aw then adds a fixed sentence to the end comment, "The agent completed and reported one or more actions. The no-op output is a completion signal, not a claim that no action was taken." (`handle_noop_message.cjs`, category `reported_action`); the user asked whether the sentence comes from this repository, and it does not. Rejected: `noop: false`. A later agent needs `noop` to say that nothing was to do, and the documentation says that a run fails when an agent ends without any safe output. This was a recommendation the user did not object to.
+- **The run of the final code is recorded in this task,** not left to Task 5 as first intended: the user asked for a further wrap-up after seeing the run.
+
 ### Review Focus
 
 - **Behavior claims:**
@@ -109,7 +117,7 @@ The lines below were added after the live checks, in the same session as the lin
   - `T4-AC-06` "plus the npm package registry" → met as "plus the `node` ecosystem of gh-aw", which is wider.
 - **Assumptions / choices:**
   - That the plan caused the first failure is concluded from the note on every model of the list and from the success right after the upgrade. Copilot's own answer to the refused requests was never seen.
-  - What `append-only-comments` does is taken from the schema and the documentation; no run has shown it.
+  - The end comment as a comment of its own was seen in one run; its full text was cut off by the read-out, which showed the check mark and the link to the run.
   - The reading of the gh-aw source for the silent failure is matched by one observed failed run.
   - The compiler does not need GitHub to produce the lock file: a compile inside the agent sandbox, where its two calls to `api.github.com` were refused, and a compile by the user with network access gave the same file for the state of the first commit.
   - `compile.sh` reads the installed version from the third tab-separated column of `gh extension list`. On this machine the line is `gh aw`, `github/gh-aw`, `v1.2.2`.
@@ -205,11 +213,21 @@ Temporary probes of the second round: the downloaded artifacts and the copies of
 
 Not tested in the second round: a run of the final code, so the end comment as a comment of its own is not observed; a second label while the agent job itself is running; a failed run on the paid plan; a run with a source newer than its lock file.
 
+— session 2026-11-29
+
+A run of the final code, commit `2420feb`, started by the user on issue 2 after the push; read with `gh issue view 2 … --json labels,comments`:
+
+- Label set at 16:39:04 UTC. Afterwards the issue carried no label.
+- Three new comments in the order of the run: at 16:39:45 the start comment (rocket and link to the run), still unchanged after the run; at 16:43:16 "Stub run for issue #2: Factory live check 2"; at 16:43:41 a separate comment that starts with the check mark and the link to the run. The read-out cut each comment after 90 characters, so the words of the end comment were not shown; the two older comments of the issue are unchanged.
+- From the label to the end comment the run took 4 minutes 37 seconds. The number of the run was not recorded.
+
+Not tested after this run: a second label while the agent job itself is running; a failed run on the paid plan; a run with a source newer than its lock file.
+
 ### Acceptance Coverage
 
 - **T4-AC-01** — partial: verified live. Five label events started five runs, every run removed the label, and issue 1 took it four times. No automated test.
 - **T4-AC-02** — partial: verified from the compiled workflow, as the plan provides. `pre_activation` has no `needs`, `activation` requires `activated == 'true'`, and the other jobs depend on `activation` or on the result of `agent`. No second account, so no live case.
-- **T4-AC-03** — partial: in the four successful runs a status comment linked the run 35 to 74 seconds after the label and showed "completed successfully" at the end. In the failed run it kept the start text, so the criterion is not met after a failed agent (→ Task 5). The end comment as a comment of its own, in the final code, is not yet observed.
+- **T4-AC-03** — partial: in the four successful runs a status comment linked the run 35 to 74 seconds after the label and showed "completed successfully" at the end. In the failed run it kept the start text, so the criterion is not met after a failed agent (→ Task 5). In the final code the final state is a comment of its own; one run showed it.
 - **T4-AC-04** — partial: verified live. The agent jobs of two issues overlapped for 85 seconds. A run for an issue with an active run waited 49 seconds and started three seconds after that run had ended. The second label came after the agent job of the first run had ended, so two agent jobs of one issue were never due at the same moment. No automated test.
 - **T4-AC-05** — partial: verified from the compiled workflow; the agent job has `contents`, `issues` and `pull-requests` at `read` and nothing else. No automated test.
 - **T4-AC-06** — partial: the agent's firewall list has 53 hosts, the defaults and the `node` ecosystem of gh-aw. That is wider than "the npm package registry"; see Open Issues. No refused request was provoked.
@@ -221,7 +239,6 @@ Not tested in the second round: a run of the final code, so the end comment as a
 ### Open Issues
 
 - After a failed agent nothing on the issue shows the failure, so `T4-AC-03` is not met for that case; a job of the workflow's own with `always()` sets `factory:blocked` (→ Task 5)
-- The end comment as a comment of its own is compiled but not observed; the first live run of the next task shows it (→ Task 5)
 - The throwaway issues 1 and 2 are open on the fork; reuse them for the next live checks, then close them (→ Task 5)
 - The `node` allowlist is wider than the npm registry named in `T4-AC-06`; narrow it when the gate runs inside the sandbox (→ Task 6)
 - The stub prompt has no issue number and no text on the `workflow_dispatch` path; decide with the real prompt whether that path is served (→ Task 6)
@@ -236,7 +253,7 @@ Not tested in the second round: a run of the final code, so the end comment as a
 - The lock file, `.github/aw/actions-lock.json` and `.gitattributes` are generated; change the source and recompile. Commit the source and the lock file together: the lock file carries a hash of the frontmatter, and the activation job checks the lock file.
 - Generated jobs and what they hold: `pre_activation` (role check), `activation` (`issues: write`), `agent` (read only), `detection` (`contents: read`), `safe_outputs` (`issues: write`), `conclusion` (`issues: write`). The frontmatter key `jobs` can address them by name, as `jobs.agent.timeout-minutes` does, and defines custom jobs.
 - `conclusion` runs with `always()` when the agent job was not skipped, or when `activation` failed. After a denied role it does not run. After a failed agent its step `Handle agent failure` fails the job on purpose, and the status step after it is skipped. A job that has to run after every outcome needs its own `if: always()` and must not depend on the success of `conclusion`.
-- Comments of a run on the issue: the start comment from `activation`, the comment of the agent from `safe_outputs`, and the end comment from `conclusion` as a comment of its own. After a failed agent only the start comment exists.
+- Comments of a run on the issue: the start comment from `activation`, the comment of the agent from `safe_outputs`, and the end comment from `conclusion` as a comment of its own. After a failed agent only the start comment exists. When the agent calls `noop` besides a real output, the end comment carries a fixed sentence of gh-aw about the no-op output.
 - `safe-outputs.report-failed-jobs: false` is already set; a failing custom job files no issue.
 - No job has write access to pull requests, because `status-comment` and `add-comment` exclude them. A pull request output brings `pull-requests: write` back for `safe_outputs`; `conclusion` can stay without it.
 - The workflow name comes from the heading `# Factory implement` of the source. gh-aw derives group names and markers from the name and the file name, so keep both stable.
@@ -249,25 +266,18 @@ Not tested in the second round: a run of the final code, so the end comment as a
 - In a shell loop around `gh … --jq`, compare a missing value with the empty string: a JSON null is most likely printed as an empty line, not as `null`.
 - State of the fork on 2026-11-29: Actions enabled, all actions allowed; the issues 1 and 2 open; the rest as in the log of Task 3. The token `COPILOT_GITHUB_TOKEN` has the user permission for Copilot requests and expires on 2026-12-28.
 - Live checks need the commits on `origin/master`, open issues on the fork and the user's `gh` login; a stub run used up to 13 credits, and the limits allow up to 400.
-- Before the commit of the second round, local `master` and `origin/master` are both at `9a09390`. Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set.
+- Local `master` and `origin/master` are both at `2420feb`; a later change of this log is a commit of its own. Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set.
 
 ### Git State
 
 ```
 $ git diff --stat -- .github docs/improvements.md
- .github/workflows/factory-implement.lock.yml | 6 +++++-
- .github/workflows/factory-implement.md       | 7 ++++++-
- docs/improvements.md                         | 2 ++
- 3 files changed, 13 insertions(+), 2 deletions(-)
 
 $ git status --short -uall -- .github .gitattributes docs
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
- M docs/improvements.md
  M docs/work/master/task-log/task-4-workflow-shell.md
 ```
 
-HEAD is `9a09390`, 0 commits ahead of `origin/master`. Nothing is staged. This log is modified as well; its own line is left out of the first command. The unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
+HEAD is `2420feb`, 0 commits ahead of `origin/master`. Nothing is staged. The first command prints nothing: this log is the only changed file. The unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
 
 ### Sessions
 
