@@ -13,6 +13,13 @@ on:
 
 engine: copilot
 
+# A label event on an issue that is in progress or awaiting review is a duplicate and
+# starts no job. This reads the labels of the event payload, a snapshot from the moment
+# the label was applied; label_start reads them again when the run actually starts.
+if: >-
+  !contains(github.event.issue.labels.*.name, 'factory:in-progress') &&
+  !contains(github.event.issue.labels.*.name, 'factory:awaiting-review')
+
 permissions:
   contents: read
   issues: read
@@ -37,6 +44,59 @@ max-ai-credits: 300
 jobs:
   agent:
     timeout-minutes: 30
+    needs: [label_start]
+    if: needs.label_start.outputs.started == 'true'
+  # label_start and label_finish are the only writers of the factory state labels; the
+  # agent has no permission to change labels. Without a needs of its own, label_start
+  # runs after activation, which means after the role check.
+  label_start:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    outputs:
+      started: ${{ steps.claim.outputs.started }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Claim the issue
+        id: claim
+        run: |
+          labels=$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name')
+          state=$(grep -m 1 -xE 'factory:(in-progress|awaiting-review)' <<<"$labels" || true)
+          if [[ -n $state ]]; then
+            body=$(printf 'Ignored this `factory:implement` event: the issue already carries `%s`.' "$state")
+            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body"
+            echo "started=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label factory:blocked --add-label factory:in-progress
+          echo "started=true" >>"$GITHUB_OUTPUT"
+  label_finish:
+    needs: [label_start, agent, detection, safe_outputs]
+    # Lets the job run although detection did not succeed. In return it may read job
+    # results only, and outputs of jobs that run before the agent only through env.
+    detection-gate: status-only
+    if: always() && needs.label_start.result == 'success'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      STARTED: ${{ needs.label_start.outputs.started }}
+    steps:
+      # factory:implement is still on the issue when a duplicate event was skipped
+      # during this run: only activation removes it, and a skipped run has none.
+      - name: Mark the issue as blocked
+        run: |
+          [[ $STARTED == true ]] || exit 0
+          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label factory:in-progress --remove-label factory:implement --add-label factory:blocked
+          body=$(printf 'This run ended without a pull request, so the issue is now `factory:blocked`. Re-apply `factory:implement` to retry.\n\nRun log: %s' "$RUN_URL")
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body"
 
 safe-outputs:
   add-comment:
@@ -46,8 +106,8 @@ safe-outputs:
   # so the issue shows the comments in the order they happened.
   messages:
     append-only-comments: true
-  # No run files an issue of its own. With these reporters off, a failed run leaves no
-  # trace on the triggering issue: gh-aw skips the update of the status comment then.
+  # No run files an issue of its own. After a failed run gh-aw also skips the update of
+  # the status comment; label_finish is what marks the triggering issue then.
   report-missing-tool:
     create-issue: false
   report-incomplete:
