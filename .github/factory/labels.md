@@ -26,7 +26,7 @@ flowchart LR
 
 ## Starting and retrying
 
-Apply `factory:implement` to an issue without a state label, or to a blocked one to retry. Once the run has passed the role check, it removes `factory:blocked` and sets `factory:in-progress`.
+Apply `factory:implement` to an issue without a state label, or to a blocked one to retry. Once the run has passed the role check, it removes `factory:blocked` and sets `factory:in-progress`. Until then the issue shows the start comment of the run but not yet `factory:in-progress`; when GitHub has no runner free, that can last minutes.
 
 Only actors with the role admin, maintainer or write start a run. A label event from anyone else starts nothing and leaves the labels as they are.
 
@@ -43,13 +43,15 @@ One gap remains: a label applied in the seconds after a run has removed `factory
 
 `factory:in-progress` outlives its run when `label_finish` does not run or fails, which a forced cancellation of the run can cause. Every later label event is ignored then. Remove `factory:in-progress` by hand and apply `factory:implement` again.
 
-## Watching a run
+## Live checks
+
+`live-check.sh` is a tool for checking the workflow on GitHub, not a part of the factory. It applies the label to an issue, or with `new` to a throwaway issue it creates, and prints the label changes, the runs and the new comments.
 
 ```sh
-./.github/factory/live-check.sh <owner/repo> <issue>           # apply the label, print label changes, runs and comments
-./.github/factory/live-check.sh <owner/repo> <issue> again     # second label while the run is active
-./.github/factory/live-check.sh <owner/repo> <issue> cancel    # cancel the run once it is in progress
-./.github/factory/live-check.sh <owner/repo> <issue> review    # issue awaits review when the run starts
+./.github/factory/live-check.sh <owner/repo> <issue|new>           # apply the label and watch
+./.github/factory/live-check.sh <owner/repo> <issue|new> again     # second label while the run is active
+./.github/factory/live-check.sh <owner/repo> <issue|new> cancel    # cancel the run once it is in progress
+./.github/factory/live-check.sh <owner/repo> <issue|new> review    # issue awaits review when the run starts
 ```
 
-Every call starts a real run and costs AI credits.
+Every call starts a real run, and a run that reaches the agent costs AI credits.

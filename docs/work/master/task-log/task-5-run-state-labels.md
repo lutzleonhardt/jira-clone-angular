@@ -8,7 +8,7 @@ Add two jobs of the workflow's own to `factory-implement`: `label_start` sets `f
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. It was checked locally only: from the compiled workflow and with the two label scripts run against a stand-in for `gh`. No run on GitHub has happened yet. The live checks of the plan need the commit on `origin/master` and the user's `gh` login; the user decided to commit and push first, as in Task 4, and to record the live checks in a second wrap-up. Until then `T5-AC-01` to `T5-AC-06` rest on the compiled file and the stand-in. Independent review has not been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The six live checks ran on GitHub on 2026-11-30: five against the commit `d9e4f5f`, the timeout check against the temporary commit `aebf8f6`. Every check ended as expected, so `T5-AC-01` to `T5-AC-06` are shown live; `T5-AC-07` rests on the compiled workflow. Two findings of the runs changed no code: a label job once waited almost eight minutes for a runner, and after a timeout the comment of `label_finish` is the only end signal on the issue. After the checks `live-check.sh` got the option `new` and `labels.md` two small changes; they belong to the second commit of the task. Independent review has not been performed. The commits `d9e4f5f`, `aebf8f6` and its revert `a0010fa` are pushed.
 
 ### Runtime model
 
@@ -31,18 +31,18 @@ flowchart TD
   AG -- "any result" --> LF
   DT -- "any result" --> LF
   S -- "any result" --> LF["label_finish, issues: write, always()<br/>factory:in-progress and factory:implement removed,<br/>factory:blocked added, comment with the run link"]
-  LF --> C["conclusion, issues: write<br/>end comment after a successful agent"]
+  LF --> C["conclusion, issues: write<br/>end comment after a successful agent and after a cancellation,<br/>none after a timeout or a failed agent"]
 ```
 
-The job chain and its conditions are read from the compiled workflow; none of it has been observed in a run. `label_finish` starts whenever `label_start` succeeded and changes something only when `started` is `true`. After an ignored event the agent is skipped, so `conclusion` does not run either. The lifecycle of the labels as a maintainer sees it is in `.github/factory/labels.md`.
+The job chain and its conditions are read from the compiled workflow. The live checks of 2026-11-30 showed every path of the diagram except the denied role. `label_finish` starts whenever `label_start` succeeded and changes something only when `started` is `true`. After an ignored event the agent is skipped, so `conclusion` does not run either. The lifecycle of the labels as a maintainer sees it is in `.github/factory/labels.md`.
 
 ### Files Modified
 
-- `.github/workflows/factory-implement.md` (modified) — the frontmatter `if` on the event payload, the gate on the agent job, the jobs `label_start` and `label_finish`, and a corrected comment in `safe-outputs` that still said a failed run leaves no trace on the issue
-- `.github/workflows/factory-implement.lock.yml` (modified, generated) — recompiled: 2438 lines, eight jobs, 132 steps
-- `.github/factory/live-check.sh` (new) — applies the label to an issue and prints the label changes, the runs and the new comments; four scenarios for the live checks of this task
-- `.github/factory/labels.md` (new) — what the four labels mean, a diagram of the states, how to retry, which label events are ignored, what to do with a stuck label
-- `docs/improvements.md` (modified) — one promoted item
+- `.github/workflows/factory-implement.md` (modified) — the frontmatter `if` on the event payload, the gate on the agent job, the jobs `label_start` and `label_finish`, and a corrected comment in `safe-outputs` that still said a failed run leaves no trace on the issue; changed for the timeout check by `aebf8f6` and restored by its revert `a0010fa`
+- `.github/workflows/factory-implement.lock.yml` (modified, generated) — recompiled: 2438 lines, eight jobs, 132 steps; the same temporary change and revert
+- `.github/factory/live-check.sh` (new) — applies the label to an issue and prints the label changes, the runs and the new comments; four scenarios for the live checks of this task; in the second round the option `new`, which creates a throwaway issue for the check
+- `.github/factory/labels.md` (new) — what the four labels mean, a diagram of the states, how to retry, which label events are ignored, what to do with a stuck label; in the second round the section on the script renamed to "Live checks", and a sentence on the time before `factory:in-progress` appears
+- `docs/improvements.md` (modified) — one promoted item in the first round, one in the second
 - `docs/work/master/task-log/task-5-run-state-labels.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -52,6 +52,8 @@ The job chain and its conditions are read from the compiled workflow; none of it
 - `.github/workflows/factory-implement.lock.yml` — the job headers and the step `Remove trigger label`
 - `.github/factory/bootstrap.sh`, `compile.sh`, `gates.sh`, `gates.md` (head and the Mermaid block), `README.md` (head), `docs/improvements.md`
 - External, fetched on 2026-11-30 from the tag `v1.2.2` of `github/gh-aw`: `docs/src/content/docs/reference/steps-jobs.md` in full; `reference/frontmatter.md`, the sections on `if` and on custom steps and jobs; the entry `jobs` of `pkg/parser/schemas/main_workflow_schema.json`; of `actions/setup/js/remove_trigger_label.cjs` the lines that handle errors. Four more reference pages were downloaded and only searched for `detection-gate`, without a hit
+- Second round. External, fetched on 2026-11-30: from the branch `main` of `github/docs` the pages `content/actions/reference/limits.md` and `content/actions/reference/runners/github-hosted-runners.md`, searched for queueing, concurrency and the runner `ubuntu-slim`; the status summary of `githubstatus.com`; runs, jobs and issues of the fork through the public GitHub API, without a login
+- The output of the six `live-check.sh` runs and a screenshot of issue 5, both from the user
 
 ### Key Decisions
 
@@ -75,35 +77,49 @@ The job chain and its conditions are read from the compiled workflow; none of it
 - **No committed test for the label steps and for `live-check.sh`,** as decided for `bootstrap.sh` and `compile.sh`. Both were run against stand-ins for `gh`, recorded under Test Evidence.
 - **The task stayed one task.** The file count grew from the briefed two to four through the script and the document, both asked for by the user.
 
+— session 2026-11-30
+
+The lines below were added after the live checks, in the same session as the lines above.
+
+- **New throwaway issues instead of cleaned ones (user asked for a clean base).** The log of Task 4 cites the comments of the issues 1 and 2 as evidence, and deleted comments cannot be restored. `live-check.sh` therefore takes `new` in place of an issue number and creates an issue "Factory live check: <scenario>" for the check; only the retry check needs the number of an existing, blocked issue. The issues 1 and 2 before the checks and 3 to 7 after them were closed with a comment, not deleted; the agent ran `gh issue close` outside the sandbox on the user's instruction.
+- **`live-check.sh` is a tool for checks, not a part of the factory (user asked whether it is a test artifact).** Nothing of the workflow calls it. `plain` is useful beyond tests; the other three scenarios provoke edge cases. `labels.md` had presented it under "Watching a run" like a tool for maintainers; the section is now called "Live checks" and says what the script is.
+- **The timeout check ran from a temporary commit on `master` and covers the limit of the agent job only (user approved the commit).** `aebf8f6` set `jobs.agent.timeout-minutes` to 2 and added a `pre-agent-steps` entry `sleep 600`; `a0010fa` reverts it. The limit of the agent step (`timeout-minutes: 20`) and a timeout in the middle of the agent's work were not provoked.
+- **No change after a label job waited almost eight minutes for a runner.** In the cancel check `label_start` was queued for 7 minutes 41 seconds, while the two jobs before it had got their runners within four seconds and GitHub's status page showed no incident. GitHub names no start time for hosted runners: its documentation lists a queue limit for self-hosted runners only. `timeout-minutes: 5` of the job counts execution, not waiting. During the wait the issue showed the start comment and no state label. `runs-on: ubuntu-slim` stays, because one observation does not show that another runner type starts sooner. `labels.md` names the state; watching it is promoted.
+- **The comment of `label_finish` stays unconditional; the timeout run confirms that decision.** After the timeout the generated `conclusion` job failed and posted nothing, as after the failed agent of Task 4, so the comment of `label_finish` was the only end signal on the issue. After the cancellation gh-aw did post "was cancelled", and the issue carries both comments.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - A label event on an issue without a state label, or on a blocked one, sets `factory:in-progress` after the role check; when the run has ended, the issue carries `factory:blocked` and a comment with the link to the run, whatever the result of the agent. Read from the compiled workflow, not observed.
-  - A label event on an issue that is in progress or awaiting review starts no agent job and changes no state label, whether the state was on the issue when the label was applied or came between the event and the start of the run.
-  - Label commands exist in `label_start` and `label_finish` only; they name `factory:in-progress`, `factory:blocked` and `factory:implement`. The agent job has read permissions only.
+  - A label event on an issue without a state label, or on a blocked one, sets `factory:in-progress` after the role check; when the run has ended, the issue carries `factory:blocked` and a comment with the link to the run. Observed after a successful agent, after a cancellation and after a timeout of the agent job.
+  - A label event on an issue that is in progress starts no job, and one on an issue that came to await review after the event ends without an agent and with a comment. In both cases the state label does not change. Both observed.
+  - Label commands exist in `label_start` and `label_finish` only; they name `factory:in-progress`, `factory:blocked` and `factory:implement`. The agent job has read permissions only. Read from the compiled workflow; the runs changed nothing on the issues but factory labels, comments and a reaction.
 - **Plan deviations:**
   - "The final job runs only if the start job set `factory:in-progress`" as a job condition → the job starts when `label_start` succeeded and ends in its first line unless `started` is `true` → the compiler refuses the output in the `if` of a status-only job.
   - Instruction 1 describes the live read only → additionally a frontmatter `if` on the event payload, which the Key Discoveries name as an option → `T5-AC-02` needs it for a run that ends blocked.
   - "Decide whether the final job clears [the command label]" → it does.
   - "The built-in status comment in its final state, or an explicit comment" → always an explicit comment; it stands before gh-aw's end comment, because the compiler makes `conclusion` wait for `label_finish`.
   - Not in the plan: the comment of `label_start` for an ignored event.
-  - Instructions 4 and 5, the live checks and their record → not done yet → they need the commit on `origin/master`; the user decided the order.
+  - "Run cancelled by hand" → `live-check.sh` cancels the run as soon as `factory:in-progress` appears, which was before the agent job had a runner → a cancellation during the agent's work was not provoked.
+  - "Temporarily set a limit of one or two minutes and let the stub sleep longer" → a `sleep` step before the agent and the limit of the agent job → repeatable and without credits; approved.
   - Not in the plan: a sixth live check, `review`, for the live read.
+  - The live checks ran on issues the script created, not on the issues 1 and 2 → the user wanted a clean base.
   - Key Locations: `.github/factory/live-check.sh` and `.github/factory/labels.md` are not named in the block.
 - **Assumptions / choices:**
-  - `gh issue edit --remove-label` succeeds for a label that is not on the issue. The first live run decides this for `label_start` (no `factory:blocked` on a fresh issue) and for `label_finish` (no `factory:implement`).
-  - A job with `if: always()` runs its steps after a cancellation and after a timeout of the agent job. This is the statement of the GitHub and gh-aw documentation that the plan cites; the checks `cancel` and timeout are there to observe it.
-  - The filter relies on the event payload carrying the labels of the issue at the moment of the event.
-  - Applying a label that is already on the issue creates no event. `live-check.sh` refuses to start in that case.
-  - The diagram in `labels.md` was not rendered; its syntax follows the diagram in `gates.md`.
+  - "Whatever the result of the agent" rests on three results: success, cancellation and timeout. A failed agent was not provoked with the label jobs in place.
+  - The filter on the payload was observed for `factory:in-progress`; for `factory:awaiting-review` it is the same expression and was not provoked.
+  - That a forced cancellation can leave `factory:in-progress` behind is taken from the gh-aw documentation; it was not tried.
+  - The label times have a resolution of about five seconds. At that resolution no check showed two state labels or a half-done swap; that does not prove the swap to be atomic.
+  - The diagram in `labels.md` was not looked at on GitHub; its syntax follows the diagram in `gates.md`.
   - The stand-ins for `gh` encode the expected behavior of GitHub and of the workflow; they prove the flow of the scripts, not the behavior of GitHub.
 - **Scope notes:**
   - `labels.md` and `live-check.sh` are outside the task block; both at the user's request.
+  - `master` carries two commits that cancel each other, `aebf8f6` and `a0010fa`.
+  - State outside the repository changed: the issues 1 to 7 of the fork are closed, 3 to 7 were created by the checks, and eight runs of the workflow were started.
   - The `workflow_dispatch` path now fails in `label_start` instead of running the stub with empty input.
   - `docs/improvements.md` changed outside the task surface.
 - **Read next:**
   - `.github/workflows/factory-implement.md`, the jobs `label_start` and `label_finish` — the two scripts and the guard are the whole mechanism.
-  - `.github/workflows/factory-implement.lock.yml`, the `needs` and `if` of `label_start`, `agent`, `label_finish` and `conclusion` — whether a job with `issues: write` can run before the role check or after a denied one is decided there.
+  - `.github/workflows/factory-implement.lock.yml`, the `needs` and `if` of `label_start`, `agent`, `label_finish` and `conclusion` — whether a job with `issues: write` can run before the role check or after a denied one is decided there, and no run could show it.
   - `.github/factory/labels.md`, the section on ignored label events — it states the gap and the limit of the clean-up; check it against the two scripts.
 
 ### Test Evidence
@@ -144,63 +160,112 @@ The probes are gone from the repository: none was ever written into it.
 
 Not tested: any run on GitHub, so nothing of the label behavior is observed; the role denial as a provoked case; the `workflow_dispatch` path; how GitHub renders the diagram in `labels.md`; `live-check.sh` against the real `gh`.
 
+— session 2026-11-30
+
+Live checks on the fork, started by the user on 2026-11-30 with `live-check.sh`. The first five ran the workflow of commit `d9e4f5f`, the sixth that of the temporary commit `aebf8f6`. Times are UTC; label times come from a poll every five seconds, comment times from GitHub. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`.
+
+| Check | Arguments | Issue | Run | Result | Labels of the issue over time |
+|---|---|---|---|---|---|
+| fresh issue | `new` | 3 | 46425355919 | success | 13:08:22 `factory:implement` · 13:09:06 none · 13:09:24 `factory:in-progress` · 13:13:26 `factory:blocked` |
+| retry | `3` | 3 | 46432126417 | success | 13:48:14 `factory:blocked` · 13:48:22 `factory:blocked` and `factory:implement` · 13:49:12 `factory:blocked` · 13:49:37 `factory:in-progress` · 13:53:15 `factory:blocked` |
+| second label | `new again` | 4 | 46439289768 and 46439448754 | success and skipped | 14:28:15 `factory:implement` · 14:28:47 none · 14:29:00 `factory:in-progress` · 14:29:08 `factory:implement` and `factory:in-progress` · 14:32:38 `factory:blocked` |
+| cancel | `new cancel` | 5 | 46445190507 | cancelled | 15:00:05 `factory:implement` · 15:00:58 none · 15:08:53 `factory:in-progress` · 15:10:23 `factory:blocked` |
+| awaiting review | `new review` | 6 | 46447670365 and 46447674856 | success and skipped | 15:12:50 `factory:awaiting-review` and `factory:implement` · 15:13:22 `factory:awaiting-review` |
+| timeout | `new` | 7 | 46523613644 | cancelled | 22:06:15 `factory:implement` · 22:07:45 none · 22:08:11 `factory:in-progress` · 22:12:41 `factory:blocked` |
+
+- **Fresh issue.** Label set at 13:08:16. All eight jobs succeeded. Comments: 13:09:02 the start comment, 13:13:14 "Stub run for issue #3: Factory live check: plain", 13:13:25 "This run ended without a pull request, so the issue is now `factory:blocked`. Re-apply `factory:implement` to retry." with the link to the run, 13:13:47 gh-aw's "completed successfully". Neither `factory:blocked` at the start nor `factory:implement` at the end was on the issue, so `gh issue edit` accepts the removal of an absent label.
+- **Retry.** Label set at 13:48:16 on the blocked issue 3. All eight jobs succeeded. `factory:blocked` stayed until `label_start` and was replaced by `factory:in-progress` between two polls. Four comments in the same order: 13:49:08, 13:53:01, 13:53:11, 13:53:30.
+- **Second label.** First label at 14:28:09, second at 14:29:01, one second after `factory:in-progress` had appeared. In the run of the second event all eight jobs were skipped, `pre_activation` included; it was created at 14:29:04 and ended at 14:33:31, two seconds after the first run. The first run removed the command label together with `factory:in-progress`. Four comments, all of the first run (14:28:43, 14:32:21, 14:32:34, 14:33:21); nothing on the issue tells of the dropped event.
+- **Cancel.** Label set at 14:59:59. `pre_activation` and `activation` started 3 and 4 seconds after they were created. `label_start` was queued from 15:01:07 and ran from 15:08:48 to 15:08:54, a wait of 7 minutes 41 seconds. The job log in the web interface announced the runner `GitHub Actions 1000000344` while the API showed none; the job later ran on `GitHub Actions 1000000345`. The script cancelled the run at 15:08:55, two seconds after it had seen `factory:in-progress`; the agent job ended as cancelled in the same second, without a runner. `detection` started at 15:08:58 and succeeded, `safe_outputs` ended as cancelled, `label_finish` and `conclusion` succeeded. Comments: 15:00:51 the start comment, 15:10:17 the comment of `label_finish`, 15:10:36 gh-aw's "❌ Factory implement was cancelled. Please review the logs for details." From the cancellation to `factory:blocked` 88 seconds.
+- **Awaiting review.** Label set at 15:12:42, `factory:awaiting-review` set by the script at 15:12:44. In the run of the label event (46447670365) `pre_activation`, `activation`, `label_start` and `label_finish` succeeded; `agent`, `detection`, `safe_outputs` and `conclusion` were skipped. Comments: 15:13:15 the start comment, 15:13:32 "Ignored this `factory:implement` event: the issue already carries `factory:awaiting-review`." The second run (46447674856) belongs to the event of the label `factory:awaiting-review` itself, which the script set with the user's token; all its jobs were skipped. After the script the issue carried no label (public API, 15:14:21): the exit trap had removed the state label.
+- **Timeout.** Label set at 22:06:08. `agent` ended as cancelled, which is how GitHub reports the job limit; `detection`, `safe_outputs` and `label_finish` succeeded, `conclusion` failed, and the run as a whole counts as cancelled. Comments: 22:07:37 the start comment, 22:12:40 the comment of `label_finish`; no end comment of gh-aw and no stub comment. From `factory:in-progress` to `factory:blocked` 4 minutes 30 seconds.
+
+Across the runs:
+
+- From the label to `factory:in-progress`: 68, 81, 51 and 123 seconds, and 8 minutes 54 seconds in the cancel check.
+- Between the removal of the command label by `activation` and `factory:in-progress` the issue showed no new label for 18, 25, 13 and 26 seconds, and for 7 minutes 55 seconds in the cancel check.
+- A successful stub run reached `factory:blocked` 5 minutes 10 seconds, 4 minutes 59 seconds and 4 minutes 29 seconds after the label.
+- A screenshot of issue 5 from the user: the comment of `label_finish` shows the label names as code and the link as a link. GitHub merges the label changes of `github-actions` into a single timeline entry with one time, so the order and the times of the label changes cannot be read from the issue; the comments carry them.
+
+Looked up during the wait in the cancel check:
+
+- `githubstatus.com` at 15:07 UTC: all systems operational, Actions included.
+- GitHub documentation, branch `main` of `github/docs`: for hosted runners the limits page lists a job concurrency per plan (Free 20, Pro 40) and a job execution time of 6 hours; a queue limit, 24 hours, is listed for self-hosted runners only. `ubuntu-slim` is a single-CPU runner that runs the job in a container, follows the same concurrency model and has a job timeout of 15 minutes. Standard hosted runners are free on public repositories.
+
+Checks on the final code, after the live checks:
+
+- The workflow source and the lock file are those of the first block: `git diff --stat d9e4f5f HEAD -- .github/workflows` prints nothing, and the SHA-256 of the lock file starts with `eea533a1448d7ea3` as before. The checks of the first block on the compiled workflow therefore still apply.
+- For the temporary commit: `./.github/factory/compile.sh` → `1 succeeded, 0 warnings` for compile and for validate; in the lock file the agent job had `timeout-minutes: 2`, and the step `Sleep past the job timeout` stood at index 17, before the agent step at index 27.
+- `live-check.sh` with the option `new`: `bash -n` → no error, file mode 755. Against the simulating stand-in: each of the four scenarios with `new` → exit 0, one `issue create`, every later call with the number of the new issue; an issue number as before → exit 0; `newer` as second argument → usage, no call of `gh`. The four scenarios also ran against GitHub, see above.
+- `node --test .github/factory/gates.test.mjs` → 22 passed, 0 failed. `casefile check` → `no checks in docs/checks`, exit 0.
+
+Temporary probes of the second round, outside the repository in the session's scratch directory: the variant with the sleep step, compiled before the temporary commit; the two pages of the GitHub documentation. The temporary commit is reverted. Nothing of the probes is in the repository.
+
+Not tested: a failed agent together with the label jobs; a cancellation while the agent step runs; a forced cancellation; the limit of the agent step; the filter on the payload for `factory:awaiting-review`; the role denial as a provoked case; the `workflow_dispatch` path; how GitHub renders the diagram in `labels.md`.
+
 ### Acceptance Coverage
 
-- **T5-AC-01** — partial: from the compiled workflow and the stand-in, `label_start` removes `factory:blocked` and adds `factory:in-progress` in one command before the agent may start. Between the label event and `label_start` the issue carries the command label and, on a retry, still `factory:blocked`. Live check pending.
-- **T5-AC-02** — partial: the filter stands in the conditions of `pre_activation` and `activation`; the live read was run against the stand-in for both states. One gap is accepted, see Key Decisions. Live checks `again` and `review` pending.
-- **T5-AC-03** — partial: condition and script of `label_finish` verified from the lock file and against the stand-in; the comment ends with the link to the run. Live check pending.
-- **T5-AC-04** — partial: rests on `always()` in the condition of `label_finish`. Not observed; live check `cancel` pending.
-- **T5-AC-05** — partial: rests on the same condition. Not observed; the timeout check needs two temporary commits and is pending.
-- **T5-AC-06** — partial: the stand-in case "blocked issue is a retry"; the filter does not look at `factory:blocked`. Live check pending.
+- **T5-AC-01** — partial: verified live. In five runs the issue carried `factory:in-progress` and no other state label from `label_start` to `label_finish`. Before `label_start` runs, the issue carries no state label, or on a retry still `factory:blocked`; that phase lasted 51 to 123 seconds after the label and once almost nine minutes. No automated test.
+- **T5-AC-02** — partial: verified live for both checks. A second label during a run started a run with skipped jobs only and left the state label alone (issue 4). On an issue that awaited review when the run started, no agent job ran, a comment said so, and the state label stayed (issue 6). Not provoked: a label applied to an issue that already awaits review. One gap is accepted, see Key Decisions. No automated test.
+- **T5-AC-03** — partial: verified live. After three successful stub runs the issue changed from `factory:in-progress` to `factory:blocked`, and a comment of `label_finish` linked the run. No automated test.
+- **T5-AC-04** — partial: verified live (issue 5). The cancelled run ended with `factory:blocked` and the comment, 88 seconds after the cancellation. The cancellation came before the agent job had a runner. No automated test.
+- **T5-AC-05** — partial: verified live (issue 7) for the limit of the agent job, reached in a step before the agent. The issue ended in `factory:blocked` with the comment; GitHub prevented nothing. No automated test.
+- **T5-AC-06** — partial: verified live. The second run on issue 3 started from `factory:blocked` and replaced it with `factory:in-progress`. No automated test.
 - **T5-AC-07** — partial: verified from the compiled workflow only. `label_start` needs `activation`, which requires `activated == 'true'`; `label_finish` requires the success of `label_start`. No second account, so no live case, as for `T4-AC-02`.
-- **T5-AC-08** — partial: verified from the lock file by a one-time script. The label commands of the workflow stand in `label_start` and `label_finish` and name three of the four factory labels; `activation` removes the command label with a generated step; the agent job has read permissions only. No automated test.
-- **XC-01** (contribution) — `label_finish` runs with `always()` after every result of agent, detection and safe outputs. Not covered: a forced cancellation, and a failure of `label_start` after its label write or of `label_finish`; `factory:in-progress` stays then. Nothing observed yet.
-- **XC-02** (contribution) — the only write permission of the workflow is still `issues`; the label writes are limited to the factory labels; no job can merge, approve or push.
-- **XC-04** (contribution) — both jobs exchange the state label in one `gh issue edit` command. If `gh` sends two mutations for it, the issue carries two state labels or none for a moment; not checked.
+- **T5-AC-08** — partial: verified from the lock file by a one-time script. The label commands of the workflow stand in `label_start` and `label_finish` and name three of the four factory labels; `activation` removes the command label with a generated step; the agent job has read permissions only. In the eight runs the only label changes were of factory labels. No automated test.
+- **XC-01** (contribution) — after a successful agent, a cancellation and a timeout no issue kept `factory:in-progress`. Not covered: a forced cancellation, and a failure of `label_start` after its label write or of `label_finish`.
+- **XC-02** (contribution) — the only write permission of the workflow is still `issues`; the label writes are limited to the factory labels; no job can merge, approve or push. The eight runs wrote labels, comments and a reaction.
+- **XC-04** (contribution) — both jobs exchange the state label in one `gh issue edit` command. At a resolution of five seconds no issue showed two state labels. Whether `gh` sends two mutations for the exchange was not checked.
 
 ### Open Issues
 
-- The live checks of this task are pending: `plain` on a fresh and on a blocked issue, `again`, `cancel`, `review` and the timeout with two temporary commits. They also show whether `gh issue edit` accepts the removal of an absent label and how `labels.md` renders; record each run with its link in this log (→ Task 5)
-- The throwaway issues 1 and 2 are open on the fork; they serve the live checks (→ Task 5)
 - `label_finish` knows one end state. With a pull request it has to set `factory:awaiting-review` instead; `labels.md` then loses the sentences "No run sets this label yet" and "Until runs open pull requests, every run ends there" and gains an edge in the diagram (→ Task 6)
 - On an issue that awaits review, `factory:implement` stays after an ignored event, because no run is active that could clear it; relevant once runs set that state (→ Task 6)
 - `label_start` fails on the `workflow_dispatch` path, where the event has no issue number; decide with the real prompt whether that path is served (→ Task 6)
 - Promoted: no reconciliation of stale state labels after a forced cancellation or a failed label job (→ improvements register)
+- Promoted: the time a label job waits for a runner, during which the issue shows no state label (→ improvements register)
 
 ### Context for Next Task
 
 - The state labels are written in two places only: the step `Claim the issue` of `label_start` and the step `Mark the issue as blocked` of `label_finish`. Both are inline scripts in the frontmatter of `.github/workflows/factory-implement.md`.
 - `label_start` has the output `started`: `true` when this run set `factory:in-progress`, `false` when it ignored the event. The agent job requires `true`.
 - `label_finish` has `detection-gate: status-only`. Such a job may read job results (`needs.<job>.result`) anywhere, the outputs of `safe_outputs`, and the outputs of jobs that run before the agent only through `env`. It may not download artifacts or read agent output files, and no other job may depend on it. For Task 6 this means: whether a pull request exists has to come from an output of `safe_outputs`, passed through `env`.
+- The result of the agent job is no measure for the end state. After the timeout the agent job was `cancelled` and `safe_outputs` still ran and succeeded; after the cancellation by hand `safe_outputs` ended as cancelled.
+- `detection` runs after a cancelled agent as well and took about a minute with nothing to check. `label_finish` waits for it, so the end state appears one to two minutes after a cancellation or a timeout.
+- gh-aw's end comment: "completed successfully" after a successful agent, "was cancelled" after a cancellation by hand, nothing after a timeout or a failed agent, where `conclusion` fails. The comment of `label_finish` is there in every one of these cases.
 - The compiler adds every custom job to the `needs` of `conclusion`. `conclusion` therefore runs after `label_finish`, and its end comment is the last comment of a run.
 - When the agent job is skipped, `detection`, `safe_outputs` and `conclusion` are skipped too.
 - The frontmatter `if` lands on `pre_activation` and on `activation`. An event it drops shows as a run in which every job is skipped.
-- The compiler adds a step `Configure GH_HOST for enterprise compatibility` to every custom job. `gh` is available in a custom job without a checkout and without an action; it needs `GH_TOKEN: ${{ github.token }}` in `env`.
+- Every label event on an issue that comes from a user's token starts a run of the workflow, whatever the label; for another label than `factory:implement` all jobs are skipped. Label changes made with the workflow token started no run.
+- GitHub gives no start time for a job. A label job once waited 7 minutes 41 seconds for an `ubuntu-slim` runner; `timeout-minutes` of a job does not count that wait.
+- The compiler adds a step `Configure GH_HOST for enterprise compatibility` to every custom job. `gh` is available in a custom job on `ubuntu-slim` without a checkout and without an action; it needs `GH_TOKEN: ${{ github.token }}` in `env`. `gh issue edit --remove-label` accepts a label that is not on the issue.
 - Inside a double-quoted shell string backticks start a command. The two comment texts are built with `printf` from a single-quoted format for that reason.
 - To try a variant of the workflow outside the repository: copy the source and `.github/aw/actions-lock.json` into a scratch directory and run `gh aw compile .github/workflows/factory-implement.md --strict` there. Without the file argument the compiler demands a git repository.
-- `./.github/factory/live-check.sh <owner/repo> <issue> [plain|again|cancel|review]` starts a real run and prints label changes with UTC times, the runs with their jobs, and the first line of each new comment. It exits with 1 when no run ended within 20 minutes or when `factory:implement` is already on the issue.
-- Measured values of Task 4 that still apply: a stub run ends about four and a half minutes after the label and uses up to 13 credits. The token `COPILOT_GITHUB_TOKEN` expires on 2026-12-28.
-- Local `master` is ahead of `origin/master`, which stands at `2420feb`: the log commit `2c295e4` of Task 4 and the commit of this task are not pushed. Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set.
+- `./.github/factory/live-check.sh <owner/repo> <issue|new> [plain|again|cancel|review]` starts a real run and prints label changes with UTC times, the runs with their jobs, and the first line of each new comment. With `new` it creates the issue itself. It exits with 1 when no run ended within 20 minutes or when `factory:implement` is already on the issue. A run takes longer than the two minutes a command may run in the foreground of the session; started by the user with `!`, it moves to the background and its report arrives when it has ended.
+- A temporary change of the workflow for a live check needs two commits on `master`, the change and its revert, each pushed by the user. While the change is on `origin/master`, every label event runs it.
+- The state of a run can be read without a login through the public API: `https://api.github.com/repos/<owner/repo>/actions/runs/<run>/jobs`. `gh` has no login inside the sandbox; a call that needs one runs outside the sandbox, on the user's instruction.
+- Measured with the stub: `factory:in-progress` appears about one to two minutes after the label, and a successful run reaches `factory:blocked` after four and a half to five minutes. The token `COPILOT_GITHUB_TOKEN` expires on 2026-12-28.
+- State of the fork on 2026-11-30: the issues 1 to 7 are closed; 3, 4, 5 and 7 carry `factory:blocked`. `live-check.sh … new` creates a fresh issue for the next check.
+- Local `master` and `origin/master` are both at `a0010fa`; the second commit of this task comes on top. Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set.
 
 ### Git State
 
 ```
-$ git diff --stat -- .github docs/improvements.md
- .github/workflows/factory-implement.lock.yml | 97 +++++++++++++++++++++++++---
- .github/workflows/factory-implement.md       | 64 +++++++++++++++++-
- docs/improvements.md                         |  1 +
- 3 files changed, 151 insertions(+), 11 deletions(-)
+$ git diff --stat -- .github docs
+ .github/factory/labels.md                          |  16 ++-
+ .github/factory/live-check.sh                      |  15 +-
+ docs/improvements.md                               |   1 +
+ .../master/task-log/task-5-run-state-labels.md     | 155 +++++++++++++++------
+ 4 files changed, 132 insertions(+), 55 deletions(-)
 
 $ git status --short -uall -- .github .gitattributes docs
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
+ M .github/factory/labels.md
+ M .github/factory/live-check.sh
  M docs/improvements.md
-?? .github/factory/labels.md
-?? .github/factory/live-check.sh
-?? docs/work/master/task-log/task-5-run-state-labels.md
+ M docs/work/master/task-log/task-5-run-state-labels.md
 ```
 
-HEAD is `2c295e4`, 1 commit ahead of `origin/master` (`2420feb`). Nothing is staged. Both commands are limited to the paths of the change set; the unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
+HEAD is `a0010fa`, level with `origin/master`. Nothing is staged. Both commands are limited to the paths of the change set; the unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
 
 ### Sessions
 

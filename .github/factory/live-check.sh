@@ -2,7 +2,8 @@
 # Applies factory:implement to an issue and prints every change of the issue's labels until
 # the runs this started have ended, then their jobs and the new comments. It starts real
 # runs, which cost AI credits, and it reports what happened without judging it.
-# Usage: live-check.sh <owner/repo> <issue> [plain|again|cancel|review]
+# Usage: live-check.sh <owner/repo> <issue|new> [plain|again|cancel|review]
+#   new     instead of an issue number: create a throwaway issue for this check
 #   plain   apply the label and watch (default)
 #   again   apply the label a second time as soon as factory:in-progress is set
 #   cancel  cancel the run as soon as factory:in-progress is set
@@ -12,12 +13,12 @@
 set -euo pipefail
 
 usage() {
-  printf 'usage: %s <owner/repo> <issue> [plain|again|cancel|review]\n' "${0##*/}" >&2
+  printf 'usage: %s <owner/repo> <issue|new> [plain|again|cancel|review]\n' "${0##*/}" >&2
   exit 2
 }
 
 [[ $# -ge 2 && $# -le 3 ]] || usage
-[[ $1 =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && $2 =~ ^[0-9]+$ ]] || usage
+[[ $1 =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && $2 =~ ^([0-9]+|new)$ ]] || usage
 repo=$1
 issue=$2
 scenario=${3:-plain}
@@ -49,6 +50,14 @@ new_runs() {
       [[ $known_runs == *" $id "* ]] || printf '%s %s\n' "$id" "$rest"
     done
 }
+
+if [[ $issue == new ]]; then
+  # gh prints the URL of the new issue; its last segment is the number.
+  url=$(gh issue create --repo "$repo" --title "Factory live check: $scenario" \
+    --body 'Throwaway issue for a live check of the factory workflow.')
+  issue=${url##*/}
+  say "created issue $issue: $url"
+fi
 
 before=$(labels)
 if [[ " $before " == *' factory:implement '* ]]; then
