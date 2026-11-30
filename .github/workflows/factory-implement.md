@@ -41,9 +41,13 @@ network:
 timeout-minutes: 20
 max-turns: 100
 max-ai-credits: 300
+# TEMPORARY, for the timeout live check: the sleep outlasts the job limit below.
+pre-agent-steps:
+  - name: Sleep past the job timeout
+    run: sleep 600
 jobs:
   agent:
-    timeout-minutes: 30
+    timeout-minutes: 2
     needs: [label_start]
     if: needs.label_start.outputs.started == 'true'
   # label_start and label_finish are the only writers of the factory state labels; the
