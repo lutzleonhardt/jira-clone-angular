@@ -6,7 +6,7 @@ A maintainer starts a factory run by applying the label `factory:implement` to a
 |---|---|---|
 | `factory:implement` | command | Starts a run. The run removes the label again. |
 | `factory:in-progress` | state | A run is active. |
-| `factory:awaiting-review` | state | A draft pull request is open and waits for human review. No run sets this label yet. |
+| `factory:awaiting-review` | state | The last run opened a draft pull request that waits for human review. |
 | `factory:blocked` | state | The last run ended without a pull request. A comment on the issue links the run log. |
 
 An issue carries at most one state label.
@@ -17,12 +17,15 @@ An issue carries at most one state label.
 flowchart LR
     none(["no state label"]) -- "factory:implement" --> progress["factory:in-progress"]
     blocked["factory:blocked"] -- "factory:implement" --> progress
+    progress -- "run opens a<br/>draft pull request" --> review
     progress -- "run ends without<br/>a pull request" --> blocked
     progress -. "factory:implement:<br/>ignored" .-> progress
     review["factory:awaiting-review"] -. "factory:implement:<br/>ignored" .-> review
 ```
 
-`factory:blocked` does not say that the agent failed. It says that the run produced no pull request, whatever the result of the agent, and that a human has to act. Until runs open pull requests, every run ends there, a successful one included.
+`factory:blocked` does not say that the agent failed. It says that the run produced no pull request, whatever the result of the agent, and that a human has to act.
+
+No run removes `factory:awaiting-review`. To let the factory work on such an issue again, for example after closing its pull request, remove the label by hand and apply `factory:implement`.
 
 ## Starting and retrying
 
