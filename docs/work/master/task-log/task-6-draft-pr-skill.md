@@ -8,9 +8,9 @@ Replace the stub agent of `factory-implement` with the real procedure: the agent
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. It was built in two stages. Stage A, the toolchain in the agent job with an interim prompt that only runs the gate, is committed as `6b13a76` and pushed; its live run on 2026-12-01 reported `status=GREEN` inside the agent sandbox, which is the first live goal of the plan. Stage B, everything else, is uncommitted and has not run on GitHub: no run has loaded the skill, opened a pull request or set `factory:awaiting-review` yet. The live checks for `T6-AC-01` to `T6-AC-07` need this state on `origin/master` and are pending. One change made after the stage A run is unverified as well: the toolchain steps moved to `pre-agent-steps` so that the sandbox uses the Node of `.nvmrc`. Independent review has not been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. It was built in two stages, each with live checks on GitHub on 2026-12-01. Stage A, the toolchain in the agent job with an interim prompt that only runs the gate, is commit `6b13a76`; its run reported `status=GREEN` inside the agent sandbox, which is the first live goal of the plan. Stage B, everything else, is commit `cb34279`; two runs of it worked on the seed issues. The run on issue 9 loaded the skill, opened the draft pull request 11 from `factory/fq-9` with the five-part body and left the issue with `factory:awaiting-review`. The run on issue 10 opened no pull request and left the issue with `factory:blocked`; the agent stopped before it ran the gate, so the stop after two verdicts that are not `GREEN` has not been observed. `T6-AC-01` to `T6-AC-04`, `T6-AC-06` and `T6-AC-07` are shown live, `T6-AC-05` in part. The move of the toolchain steps to `pre-agent-steps` is confirmed: the sandbox runs on Node 20.20.2. Independent review has not been performed. Both commits are pushed; pull request 11 is open as a draft and waits for the user's review.
 
-This log lands with the second commit of the task. The first commit carries none, because the user approved it as an intermediate commit for the live run.
+The first commit carries no log, because the user approved it as an intermediate commit for the live run. The log came with the second commit, the live checks of the final workflow with a third.
 
 ### Runtime model
 
@@ -20,6 +20,7 @@ flowchart TD
   PRE -- "started=true" --> TC["agent job, read only<br/>before the agent, outside the sandbox:<br/>Node from .nvmrc, npm ci --ignore-scripts"]
   TC --> AG["Agent in the sandbox<br/>loads the skill factory-implement,<br/>branch factory/fq-N, change and test"]
   AG --> GT{"Verdict of gates.sh"}
+  AG -- "the issue cannot be done as written" --> RC
   GT -- "GREEN" --> RP["Requests create_pull_request<br/>body: the five-part result"]
   GT -- "not GREEN, first time" --> FX["Fix, rerun the failing check,<br/>run the gate again"]
   FX --> GT
@@ -35,7 +36,7 @@ flowchart TD
   BL --> C
 ```
 
-The job chain and its conditions are read from the compiled workflow. What the agent does between the start of the sandbox and its request is an instruction of the skill and of the prompt, not something a job enforces: nothing checks that the gate ran or that the verdict in the pull request body is the real one. Observed live is only the part up to the gate, with the interim prompt of stage A. The lifecycle of the labels as a maintainer sees it is in `.github/factory/labels.md`.
+The job chain and its conditions are read from the compiled workflow. What the agent does between the start of the sandbox and its request is an instruction of the skill and of the prompt, not something a job enforces: nothing checks that the gate ran or that the verdict in the pull request body is the real one. The live checks of 2026-12-01 showed both end states: the path through a `GREEN` verdict to a pull request, and a stop before the gate with a comment. The loop after a verdict that is not `GREEN` was not observed. The lifecycle of the labels as a maintainer sees it is in `.github/factory/labels.md`.
 
 ### Files Modified
 
@@ -44,7 +45,7 @@ The job chain and its conditions are read from the compiled workflow. What the a
 - `.github/skills/factory-implement/SKILL.md` (new) — the procedure of a run without anything of the platform: smallest change, a test, the gate with the limit of two verdicts that are not `GREEN`, the rules, the five-part result and the report after a stop
 - `.github/factory/README.md` (new) — how to start a run and how it ends, the labels with a pointer to `labels.md`, the retry, `gh repo set-default`, the parts of the factory, and how to recompile
 - `.github/factory/labels.md` (modified) — `factory:awaiting-review` is now set by a run: the table row, a new edge in the diagram, and a paragraph that no run removes the label
-- `docs/improvements.md` (modified) — four promoted items
+- `docs/improvements.md` (modified) — four promoted items in the first round; in the second a fifth, and a second observation added to the item on `network.allowed`
 - `docs/work/master/task-log/task-6-draft-pr-skill.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -56,6 +57,9 @@ The job chain and its conditions are read from the compiled workflow. What the a
 - External, fetched on 2026-12-01 from the tag `v1.2.2` of `github/gh-aw`: `docs/src/content/docs/reference/safe-outputs-pull-requests.md` (pull request creation, branch naming, how it works, code-push failures, protected files); of `safe-outputs.md` the output dependencies and the table of output names; of `frontmatter.md` the sections on custom steps, checkout, skills and runtimes; of `steps-jobs.md` the step hooks, built-in jobs and job outputs; `sandbox.md`, searched for `PATH` and the tool cache; `actions/setup/md/temp_folder_prompt.md`; `actions/setup/sh/install_copilot_cli.sh`, searched for Node and `GITHUB_PATH`. `network.md` and the schema were downloaded and not read
 - The artifacts of run 46638821481, downloaded by the user with `gh aw audit` into the session's scratch directory: the log of the agent job, `agent-session.jsonl`, `sandbox/firewall/logs/access.log`
 - Through the public GitHub API, without a login: the comments of issue 8, the jobs and steps of run 46638821481, the open issues of the fork
+
+- Second round. The artifacts of run 46650398297, downloaded by the user with `gh aw audit`: the log of the agent job, `agent-session.jsonl`, `skill_inventory.json`, the installed copy of `SKILL.md`, the logs of the steps that install and restore the skill, `sandbox/firewall/logs/access.log`
+- Second round, through the public GitHub API, without a login: pull request 11 with its files, commits, reviews and diff; the jobs and steps of the runs 46650398297 and 46653018781; the issues 9 and 10 with their comments; the pull requests and branches of the fork
 
 ### Key Decisions
 
@@ -81,37 +85,51 @@ The job chain and its conditions are read from the compiled workflow. What the a
 - **No committed test for the step of `label_finish`,** as decided in Task 5. It was run from the lock file against a stand-in for `gh`, recorded under Test Evidence.
 - **The task stayed one task.** Seven files with this log; the briefing named five and the register as a possible sixth.
 
+— session 2026-12-01
+
+The lines below were added after the live checks of the final workflow, in the same session as the lines above.
+
+- **`pre-agent-steps` is confirmed; this closes the "not verified" of the decision above.** In run 46650398297 the installer of the Copilot CLI exported `/usr/local/bin` before `Set up Node` ran, the sandbox reported `Node.js available via GH_AW_NODE_BIN: /opt/hostedtoolcache/node/20.20.2/x64/bin/node`, and gh-aw's harness started and ran with `nodeVersion=v20.20.2`.
+- **`T6-AC-05` stays shown in part; no third seed issue (user agreed with the recommendation).** Given issue 10, the agent read the spec, saw that the issue contradicts its own constraint and stopped before it ran the gate. The end state is the expected one. Two verdicts that are not `GREEN` in one run need an agent that believes in a fix that then fails, and a seed issue cannot stage that reliably: without the constraint the agent may adapt the spec and reach `GREEN`, with it a careful agent stops at the latest after the first verdict, which the skill allows. A further attempt costs about 15 credits with an open outcome. The limit of two remains an instruction until a real issue reaches it.
+- **gh-aw overwrites `SKILL.md` in the workspace of the agent; left as it is (user agreed with the recommendation).** `gh skill install … --from-local` rewrites the frontmatter of the skill: it adds `metadata.local-path` and moves `name`; the text is unchanged. The step `Restore inline skills from activation artifact` then copies that version over the tracked file. The working tree of the agent therefore shows `.github/skills/factory-implement/SKILL.md` as modified, and the skill inventory reports a `scope_collision` between the repository's copy and the installed one. The agent of run 46650398297 noticed the file, did not commit it and said so. An agent that commits everything would carry the file into the pull request, where the policy for protected files adds a review that requests changes. Not built: dropping the `skills:` key, because whether the Copilot CLI finds the skill in the repository on its own needs a run of its own. Promoted.
+- **The change in pull request 11 is wider than the one-line fix; recorded, not judged here.** Besides accepting `m`, the agent made the shortcut ignore Ctrl, Meta and Alt and key presses that come from an input, a textarea, a select or an editable element, covered both with tests and listed the choice under "Own decisions"; "Deliberately left out" says `none`. The issue text left that question open on purpose. Whether this is still the smallest change is the reviewer's call and material for Task 7.
+- **Pull request 11 stays open as a draft.** Reviewing and merging it is the user's step; this task merged nothing.
+- **What gh-aw adds to a run, observed.** To the pull request body a line "Fixes #9" and a footer with the model and the credits; to the issue a comment "Pull request created: #11". The commit of the pull request is made by `github-actions[bot]` and signed; it keeps the message of the agent, a `Co-authored-by` line for Copilot included.
+- **The limits of the workflow stay as they are.** Measured: 41 to 73 seconds for the agent step against a limit of 20 minutes, 12 to 17 credits against 300. Three runs on small issues are too few to lower a limit without risking a false timeout on a larger one.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - A run that ends with a pull request leaves the issue with `factory:awaiting-review`; every other run leaves it with `factory:blocked` and a comment that links the run. Shown from the compiled workflow and against a stand-in, not on GitHub.
-  - The only job that can push or open a pull request is `safe_outputs`, and its handler is limited to one draft pull request per run from a branch `factory/fq-*` to `master`, without an issue as a fallback. Read from the compiled handler configuration.
-  - On an unmodified checkout the gate reports `GREEN` inside the agent sandbox. Observed in run 46638821481, on Node 24.22.3 and with the steps under `steps`.
+  - A label on an issue that can be implemented ends with one draft pull request from `factory/fq-<issue>` to `master` and with `factory:awaiting-review` on the issue. Observed on issue 9.
+  - A run without a pull request ends with `factory:blocked`, a comment of the agent that says why, and a comment that links the run. Observed on issue 10.
+  - The only job that can push or open a pull request is `safe_outputs`, and its handler is limited to one draft pull request per run from a branch `factory/fq-*` to `master`, without an issue as a fallback. Read from the compiled handler configuration; the two runs wrote nothing beyond that, labels and comments.
 - **Plan deviations:**
   - "Add steps that run before the agent: Node as named in `.nvmrc`" → the steps are `pre-agent-steps` → under `steps` the sandbox used the Node of the runner image, not that of `.nvmrc`.
-  - "First live goal: the gate reports GREEN inside the agent sandbox" → met on Node 24.22.3 → the cause was found only after that run; the goal is not yet shown with the Node of `.nvmrc`.
+  - "First live goal: the gate reports GREEN inside the agent sandbox" → first met on Node 24.22.3, in the stage A run → the cause was found only after that run; the runs of the final workflow show the gate `GREEN` on Node 20.20.2, on a checkout with the agent's change.
+  - `T6-AC-05` "the agent stops after the second non-GREEN verdict" → the agent stopped before the first run of the gate → the seed issue shows its contradiction on reading; accepted by the user.
   - Skill rules as listed in instruction 2 → one more rule against weakening a check → the listed rules leave that way to a green verdict open.
   - "After a stop report through the comment safe output" → additionally a comment and the end of the run when the skill is not available.
   - README: "the pinned gh-aw version" → the README points to `compile.sh` instead of naming the version → one place for the pin.
   - README: "what the four labels mean" → the README names their roles in two sentences and points to `labels.md` → one place for the meaning.
   - Seed issue 2 is placed in `src/app/interface/` → the plan names a place for the bug issue only.
   - Not in the plan: the paragraph in `labels.md` that no run removes `factory:awaiting-review`.
-  - Not in the plan: the task landed as two commits, the first without this log → the live run of stage A needed the commit on `origin/master`.
+  - Not in the plan: the task landed as three commits, the first without this log → each live check needed its state on `origin/master`.
   - Key Locations: `.github/factory/labels.md` and `docs/improvements.md` are not named in the block; `.npmrc` and `gates.sh` were used and not changed, as the block says.
 - **Assumptions / choices:**
-  - `created_pr_number` is empty whenever no pull request was created, and set whenever one was. Taken from the name and the documentation; no run has shown either case. A pull request that exists while the output is empty would leave the issue blocked with an open pull request.
-  - The Copilot CLI finds the skill where the activation job installs it, and "load the skill" is an instruction the agent can follow. The plan names this as unconfirmed.
+  - `created_pr_number` was set after a created pull request and empty after a run without one; one observation each. A pull request that exists while the output is empty has not occurred.
+  - That the skill was loaded and that no gate ran on issue 10 is taken from the comment of the agent; the artifacts of that run were not downloaded.
+  - The verdict line in the body of pull request 11 equals the output of the gate in that run. Shown for one run, by reading the session log; nothing compares the two automatically.
   - The agent supplies the branch name; the handler accepts it only when it matches `factory/fq-*`. That a branch for another issue number would also match is not prevented.
-  - Commits made in a checkout of depth 1 reach the handler as a bundle; taken from the documentation.
+  - A retry onto an existing branch, a pull request that touches protected files and a run without the skill have not occurred.
   - The stand-in for `gh` encodes the expected behavior of the script, not that of GitHub.
 - **Scope notes:**
   - `labels.md` and `docs/improvements.md` changed outside the Key Locations.
-  - State outside the repository changed: issue 8 was created by the live check and ended with `factory:blocked`; the issues 9 and 10 are open and unlabeled; one run of the workflow was started; `origin/master` is at `6b13a76`.
-  - Between `6b13a76` and the next push, `origin/master` runs the interim prompt: a label on any issue starts a toolchain check, not work on the issue.
+  - State outside the repository changed: issue 8 was created by the live check of stage A and carries `factory:blocked`; issue 9 carries `factory:awaiting-review`, issue 10 `factory:blocked`; pull request 11 is open as a draft on the new branch `factory/fq-9`; three runs of the workflow were started.
+  - In every run the working tree of the agent contains one modified tracked file, `.github/skills/factory-implement/SKILL.md`, which gh-aw writes.
   - The detection job is unchanged by this task; the two write permissions on `conclusion` are new.
 - **Read next:**
   - `.github/skills/factory-implement/SKILL.md` — it is the whole behavior of the agent and nothing enforces it; check the stop rule and the rule against weakening a check for loopholes.
-  - `.github/workflows/factory-implement.md`, the prompt and `safe-outputs.create-pull-request` — whether prompt and handler agree on the branch and on what ends a run.
+  - Pull request 11 on GitHub — the first output of the factory: whether its body tells a reviewer where to look, and whether the guards it adds belong to the issue.
   - `.github/workflows/factory-implement.lock.yml`, the job `label_finish` and the permissions of `safe_outputs` and `conclusion` — the end state of every issue and the only write access to code are decided there.
 
 ### Test Evidence
@@ -163,71 +181,102 @@ Earlier runs that later edits have overtaken: the compiles of the stage A state 
 
 Not tested: any run of the final workflow on GitHub. That covers the loading of the skill, the branch and the pull request, the body of the pull request, `factory:awaiting-review`, the stop after two verdicts that are not `GREEN`, a retry onto an existing branch, a pull request that touches protected files, the Node version in the sandbox after the move to `pre-agent-steps`, and gh-aw's harness on Node 20. Also not tested: the `workflow_dispatch` path, and how GitHub renders the diagrams in `labels.md` and in this log.
 
+— session 2026-12-01
+
+Live checks of the final workflow on the fork, started by the user on 2026-12-01 with `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular <issue>`; both ran the workflow of commit `cb34279`. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`.
+
+| Check | Issue | Run | Result | Labels of the issue over time |
+|---|---|---|---|---|
+| bug with an obvious fix | 9 | 46650398297 | success, pull request 11 | 12:51:56 `factory:implement` · 12:52:34 none · 12:52:53 `factory:in-progress` · 12:58:19 `factory:awaiting-review` |
+| cannot be made green | 10 | 46653018781 | success, no pull request | 13:07:20 `factory:implement` · 13:07:59 none · 13:08:12 `factory:in-progress` · 13:13:17 `factory:blocked` |
+
+- **Issue 9.** Label applied at 12:51:49. All eight jobs succeeded. Comments: 12:52:30 the start comment, 12:58:04 "Pull request created: #11", 12:59:02 gh-aw's "completed successfully"; no comment of `label_finish`.
+  - Pull request 11, read through the public API: draft, open, head `factory/fq-9` and base `master`, both in the fork; title "Focus comment box on plain "m" key"; created at 12:58:03 by `github-actions[bot]`; one commit, `9681f39`, signed and verified; two files, `issue-comment.component.ts` (+9 −1) and the new `issue-comment.component.spec.ts` (+37); no review, no label. It is the only pull request of the fork.
+  - Its body: the sentence "The comment shortcut now accepts `m` as well as `M`, so the comment box is focused without Shift."; `Issue:` with the link to issue 9; the verdict line `FACTORY_GATES: level=full status=GREEN passed=3 failed=0 failing=none skipped=none misconfigured=none` in a code block; `## Own decisions` with one entry on the modifier keys and on key presses from input fields; `## Deliberately left out` with `none`; then, added by gh-aw, `Fixes #9` and a footer that names `auto (Claude Sonnet 5.5)`, about 18 credits for the agent and about 1 for detection.
+  - Jobs: `agent` 12:52:56 to 12:56:08, 192 seconds; in it `Set up Node` 4 seconds, `Install dependencies` 43 seconds, `Execute GitHub Copilot CLI` 73 seconds. `detection` 85 seconds, `safe_outputs` 31 seconds, `conclusion` 43 seconds.
+  - From the artifacts of the run (`gh aw audit`, started by the user), the session log of the agent: six tool calls. `skill` with `factory-implement` → "Skill "factory-implement" loaded successfully"; a shell call that creates the branch `factory/fq-9` and reads the component; one that reads an existing spec; one that writes the fix and the new spec and runs `.github/factory/gates.sh > /tmp/gh-aw/agent/gate.log 2>&1; tail -1 …`, 21 seconds, with the verdict line above as its output; `git add` of the component directory and `git commit`; `create_pull_request` with the branch `factory/fq-9` and the body above. The gate ran once. The verdict line of the body is the output of that call, character for character.
+  - The last `git status --short` of the agent printed ` M .github/skills/factory-implement/SKILL.md`. The installed copy differs from the repository's file in the frontmatter only: `metadata.local-path` is added and `name` moved. `skill_inventory.json` lists the skill twice, with the scopes `repository` and `engine`, and a conflict `scope_collision`.
+  - Job log: `Exporting /usr/local/bin to GITHUB_PATH` (line 618) before `Resolved .nvmrc as 20` (line 863); `node: v20.20.2`, `npm: 10.8.2`; `added 907 packages, and audited 909 packages in 42s`; `Node.js available via GH_AW_NODE_BIN: /opt/hostedtoolcache/node/20.20.2/x64/bin/node`; `[copilot-harness] starting: … nodeVersion=v20.20.2`.
+  - Firewall log: 14 connections, all from the API proxy, to `api.github.com` and `api.githubcopilot.com`; none from the agent container.
+  - Summary of the audit: 17.27 credits for the agent, six requests, 285 thousand tokens; `skill_activations: factory-implement: invoked`.
+- **Issue 10.** Label applied at 13:07:14. All eight jobs succeeded. Comments: 13:07:50 the start comment; 13:13:00 the comment of the agent; 13:13:11 the comment of `label_finish` with the link to the run; 13:13:32 gh-aw's "completed successfully".
+  - Comment of the agent, in the format of the skill for a stop: "Stopped without a change: the issue cannot be implemented as written, because it conflicts with its own constraint.", the link to the issue, a code block with `(gate not run)`, the explanation that `comment.spec.ts` asserts five own properties while the issue demands a sixth and forbids changing the spec, and the two ways out it sees. Its footer names about 15 credits for the agent and about 1 for detection.
+  - After the run the issue carries `factory:blocked`; the fork has no branch `factory/fq-10` and no second pull request.
+  - Jobs: `agent` 13:08:12 to 13:11:08, 176 seconds; in it `Install dependencies` 58 seconds and `Execute GitHub Copilot CLI` 41 seconds. `detection` 92 seconds.
+  - The artifacts of this run were not downloaded. That the skill was loaded and that no gate ran is taken from the format and the wording of the comment.
+- After both runs `master` of the fork is still at `cb34279`, the commit the user pushed.
+
+Checks on the final code, after the live checks:
+
+- The workflow, the skill and the lock file are those of commit `cb34279`: `git status` shows no change under `.github/`, and the SHA-256 of the lock file starts with `87cbcbe9b33e7bc1` as in the first block. The checks of the first block on the compiled workflow therefore still apply.
+- `node --test .github/factory/gates.test.mjs` → 22 passed, 0 failed. `casefile check` → `no checks in docs/checks`, exit 0.
+
+Temporary probe of the second round: the diff of pull request 11, fetched through the public API and applied to the local checkout in two steps with `git apply`, then `./node_modules/.bin/vitest run` on the new spec. With the spec alone → `1 failed | 3 passed (4)`; the failing test is "focuses the comment box on lowercase m". With the spec and the fix → `4 passed (4)`. The diff was reverted with `git apply -R`; `git status` showed no change under `src/` afterwards. The probe is gone from the repository.
+
+Not tested: the stop after two verdicts that are not `GREEN`, and any run in which the gate was red; a retry of a blocked issue onto an existing branch; a pull request that touches protected files; a run in which the skill is not available; the `workflow_dispatch` path; how GitHub renders the diagrams in `labels.md` and in this log. The merge of pull request 11, and what happens to the issue and its label after it, are outside this task.
+
 ### Acceptance Coverage
 
-- **T6-AC-01** — partial: not shown live. The compiled handler allows one draft pull request per run from `factory/fq-*` to `master`, keeps the branch name and has `auto-close-issue` at its default, which adds the reference to the issue; the prompt names the branch `factory/fq-<issue number>`. The live check on issue 9 is pending.
-- **T6-AC-02** — partial: not shown live. The skill prescribes the five parts and the verbatim verdict line; nothing enforces them. Pending with issue 9.
-- **T6-AC-03** — partial: not shown live. The skill demands a test that fails without the change, or a statement under "Deliberately left out". Pending with issue 9.
-- **T6-AC-04** — partial: verified against a stand-in. With a pull request number the step replaces `factory:in-progress` by `factory:awaiting-review` in one command. Not shown live.
-- **T6-AC-05** — partial: not shown live. The skill stops after the second verdict that is not `GREEN` and forbids a hand-over; without a pull request `label_finish` sets `factory:blocked`, which the stand-in shows. Pending with issue 10; the agent may see the contradiction of that issue before the gate has run twice.
-- **T6-AC-06** — partial: not shown live. The compiled workflow installs the skill from `.github/skills/factory-implement` and restores it in the agent job; the prompt makes a run without the skill end with a comment. Pending with the first run.
-- **T6-AC-07** — partial: verified from the compiled workflow. `draft: true` is a policy of the handler, no merge or review output is configured, and the agent job is read only. Two jobs hold `contents: write`; that the default branch is refused as a target is taken from the documentation of gh-aw. Not shown live.
+- **T6-AC-01** — partial: verified live. Run 46650398297 opened exactly one draft pull request, 11, from `factory/fq-9` to the fork's `master`; its body links issue 9 and carries "Fixes #9". No automated test.
+- **T6-AC-02** — partial: verified live. The body of pull request 11 has the sentence, the issue link, the verdict line with `status=GREEN`, "Own decisions" with one entry and "Deliberately left out" with `none`; the verdict line equals the gate output in the session log of the run. Nothing enforces the format, and no automated test exists.
+- **T6-AC-03** — partial: verified live and by a local probe. Pull request 11 adds `issue-comment.component.spec.ts` with four tests; without the fix one of them fails, with it all four pass. The case "the body says so when no test is possible" did not occur.
+- **T6-AC-04** — partial: verified live. Issue 9 ended with `factory:awaiting-review` and without `factory:in-progress`. No automated test.
+- **T6-AC-05** — partial: verified live for the end state. On issue 10 no pull request was opened and the issue ended with `factory:blocked`, with a comment of the agent that says why. The agent stopped before it ran the gate, so "after the second non-GREEN verdict" is not shown; accepted, see Key Decisions.
+- **T6-AC-06** — partial: verified live for issue 9. The session log shows the call of the skill `factory-implement` as the first tool call and its loading, then the steps of the skill in order: branch, change with a test, gate, hand-over in the prescribed format. For issue 10 only the format of the comment speaks for it.
+- **T6-AC-07** — partial: verified live and from the compiled workflow. Pull request 11 is a draft without a review and unmerged, and `master` of the fork is at the commit the user pushed. `draft: true` is a policy of the handler, and no merge or review output is configured.
 - **T6-AC-08** — partial: checked by reading. `README.md` explains how to start a run, the retry and `gh repo set-default`; what each of the four labels means stands in `labels.md`, which the README links.
-- **XC-01** (contribution) — `label_finish` removes `factory:in-progress` in both branches; the stand-in shows it. A failing label command leaves the label, as in Task 5.
-- **XC-02** (contribution) — at most one draft pull request per run by the handler configuration; label writes still in `label_start` and `label_finish` only, now with all four factory labels. Write access to code exists in `safe_outputs` and `conclusion`.
-- **XC-03** (contribution) — the skill has the verdict line copied verbatim into a code block. Nothing compares it with the run; the comparison is a manual step against the run log.
-- **XC-04** (contribution) — both branches of `label_finish` exchange the state label in one `gh issue edit` command.
+- **XC-01** (contribution) — after a run with a pull request and after one without, no issue kept `factory:in-progress`. A failing label command leaves the label, as in Task 5.
+- **XC-02** (contribution) — the two runs wrote one draft pull request with its branch, factory labels, comments and a reaction; nothing was merged, approved or pushed to `master`. Write access to code exists in `safe_outputs` and `conclusion`.
+- **XC-03** (contribution) — for run 46650398297 the verdict line of the pull request body is identical to the line the gate printed, compared by reading the session log. Nothing compares the two automatically.
+- **XC-04** (contribution) — both branches of `label_finish` exchange the state label in one `gh issue edit` command; at the five seconds between two polls neither issue showed two state labels.
 
 ### Open Issues
 
-- The live checks of the final workflow are pending: the bug issue 9 (expected: a draft pull request and `factory:awaiting-review`) and issue 10 (expected: no pull request and `factory:blocked`), each with `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular <issue>` after the push (→ Task 6, second wrap-up)
-- The Node version inside the sandbox after the move to `pre-agent-steps` is unverified, and so is gh-aw's harness on Node 20; the job log of the next run shows both in the line `[copilot-harness] starting: … nodeVersion=` (→ Task 6, second wrap-up)
-- Whether the agent, given issue 10, stops after the second verdict or before the first; in the second case the wording of `T6-AC-05` is not shown and the issue text needs sharpening (→ Task 6, second wrap-up)
-- The limits of the workflow (20 and 30 minutes, 100 turns, 300 credits) and the 300 seconds per check were chosen before any real run; tune them from the measured runs (→ Task 7)
+- The stop after two verdicts that are not `GREEN` has not been observed in any run; the validation runs show it once an agent reaches it (→ Task 7)
+- Pull request 11 is open as a draft; reviewing it, and recording what the reviewer changed, belongs to the validation (→ Task 7)
+- The limits of the workflow (20 and 30 minutes, 100 turns, 300 credits) and the 300 seconds per check are unchanged; measured so far are 41 to 73 seconds for the agent step and 12 to 17 credits per run (→ Task 7)
+- Promoted: gh-aw overwrites `SKILL.md` in the workspace of the agent (→ improvements register)
 - Promoted: enforce the gate outside the agent (→ improvements register)
 - Promoted: narrow `network.allowed`, carried from Task 4 (→ improvements register)
 - Promoted: clear `factory:awaiting-review` when its pull request is merged or closed (→ improvements register)
 - Promoted: look at the Mermaid diagrams on GitHub once, carried from Task 2 (→ improvements register)
 
+Resolved since the first wrap-up: the live checks of the final workflow ran, and the Node version inside the sandbox is that of `.nvmrc`.
+
 ### Context for Next Task
 
 - The procedure of a run is `.github/skills/factory-implement/SKILL.md`; the prompt in `.github/workflows/factory-implement.md` adds the branch, the temporary directory `/tmp/gh-aw/agent/` and the two ways a run ends. A change of the skill needs no recompile; a change of the workflow source does, with `./.github/factory/compile.sh`.
 - A run ends with `create_pull_request` or with `add_comment`. `label_finish` decides by `needs.safe_outputs.outputs.created_pr_number` and knows nothing else about the run.
-- The pull request body is the result of the skill: one sentence, `Issue: <link>`, the verdict line in a code block, `## Own decisions`, `## Deliberately left out`. gh-aw adds "Fixes #N" and a footer of its own.
-- Protected files (`package.json`, lock files, `.github/`, top-level dot-folders, `README.md` and more, 41 entries) do not stop a pull request; the handler adds a review that requests changes.
-- A retry of a blocked issue replaces the branch `factory/fq-<issue>` of the earlier run (`recreate-ref`). An issue with `factory:awaiting-review` takes no new run until the label is removed by hand.
-- Order of the agent job: gh-aw's installer of the Copilot CLI puts `/usr/local/bin` in front of the path; anything that has to win over the runner's own tools must be set up after it, in `pre-agent-steps`. The sandbox runs the agent in the file system of the runner with the path of the job.
-- The runner image has Node 24.22.3 at `/usr/local/bin/node` (2026-12-01). `runtimes.node` changes the detection job as well: its Node version and its firewall.
-- The gate inside the sandbox took about 25 seconds and needed no network. `npm ci --ignore-scripts` took 58 seconds outside the sandbox and installed 907 packages.
-- Measured with the interim prompt: 12.44 credits for the agent, about 1 for detection, six and a half minutes from the label to `factory:blocked`. A run that changes code will cost more; no such run exists yet.
-- To see what a run did: `gh aw audit <run-id> --repo lutzleonhardt/jira-clone-angular -o <directory>` with the user's login. `workflow-logs/4_agent.txt` is the log of the agent job, `agent-session.jsonl` holds every tool call of the agent with its result, `sandbox/firewall/logs/access.log` the connections. The command also downloads four earlier runs as a baseline.
-- The public API answers without a login for jobs and steps of a run and for issues and their comments; the logs of a job need a login.
-- `live-check.sh` prints only the first line of each new comment, and it does not show pull requests. For the checks of this task, look at the pull request on GitHub or read `https://api.github.com/repos/lutzleonhardt/jira-clone-angular/pulls`.
+- What a run leaves on the issue. With a pull request: the start comment, gh-aw's "Pull request created: #N", gh-aw's end comment, and `factory:awaiting-review`. Without one: the start comment, the comment of the agent when it stopped by itself, the comment of `label_finish` with the run link, gh-aw's end comment, and `factory:blocked`.
+- The pull request body is the result of the skill: one sentence, `Issue: <link>`, the verdict line in a code block, `## Own decisions`, `## Deliberately left out`. gh-aw adds "Fixes #N" and a footer with the model and the credits. The commit is made by `github-actions[bot]` and signed.
+- The agent may stop before it runs the gate when the issue cannot be done as written; the skill allows it, and the comment then says `(gate not run)`.
+- The agent did not stay with the smallest change on issue 9: it added guards the issue did not ask for and listed them under "Own decisions". Read that section first.
+- In the working tree of the agent `.github/skills/factory-implement/SKILL.md` is always modified, because gh-aw copies its installed version over it. The prompt tells the agent to commit only the files of the change.
+- Protected files (`package.json`, lock files, `.github/`, top-level dot-folders, `README.md` and more, 41 entries) do not stop a pull request; the handler adds a review that requests changes. Not yet seen in a run.
+- A retry of a blocked issue replaces the branch `factory/fq-<issue>` of the earlier run (`recreate-ref`); not yet seen in a run. An issue with `factory:awaiting-review` takes no new run until the label is removed by hand.
+- Order of the agent job: gh-aw's installer of the Copilot CLI puts `/usr/local/bin` in front of the path; anything that has to win over the runner's own tools must be set up after it, in `pre-agent-steps`. With that the sandbox runs on Node 20.20.2 from `.nvmrc`; the runner image has Node 24.22.3 at `/usr/local/bin/node` (2026-12-01). `runtimes.node` changes the detection job as well: its Node version and its firewall.
+- Measured in three runs: six and a half minutes from the label to the end state; the agent job about three minutes, of which `npm ci` 42 to 58 seconds and the agent step 41 to 73 seconds; detection about a minute and a half; 12 to 17 credits for the agent and about 1 for detection. The gate inside the sandbox takes 21 to 25 seconds and needs no network.
+- To see what a run did: `gh aw audit <run-id> --repo lutzleonhardt/jira-clone-angular -o <directory>` with the user's login. `workflow-logs/4_agent.txt` is the log of the agent job, with the line `[copilot-harness] starting: … nodeVersion=`; `agent-session.jsonl` holds every tool call of the agent with its result; `sandbox/firewall/logs/access.log` the connections. The command also downloads earlier runs as a baseline.
+- The public API answers without a login for jobs and steps of a run, for issues with their comments and for pull requests with their files; with the header `Accept: application/vnd.github.v3.diff` a pull request comes as a diff that `git apply` takes. The logs of a job need a login.
+- `live-check.sh` prints only the first line of each new comment, and it does not show pull requests.
 - To try a variant of the workflow outside the repository, copy the source, `.github/aw/actions-lock.json`, `.nvmrc` and `.github/skills/` into a scratch directory and run `gh aw compile .github/workflows/factory-implement.md --strict` there.
-- State of the fork on 2026-12-01: `origin/master` at `6b13a76` with the interim prompt; the issues 1 to 7 closed; issue 8 open with `factory:blocked`; the seed issues 9 and 10 open without a label. The token `COPILOT_GITHUB_TOKEN` expires on 2026-12-28.
-- Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set.
+- State of the fork on 2026-12-01: `origin/master` at `cb34279`, with the commit of this log to follow; the issues 1 to 7 closed; issue 8 open with `factory:blocked`; issue 9 open with `factory:awaiting-review`; issue 10 open with `factory:blocked`; pull request 11 open as a draft from `factory/fq-9`. The token `COPILOT_GITHUB_TOKEN` expires on 2026-12-28.
+- Inside the sandbox `git status` additionally lists placeholder dotfiles and `.claude/`; they are not part of the change set. `casefile archive` writes outside the sandbox's writable paths and has to run without it.
 
 ### Git State
 
 ```
 $ git diff --stat
- .github/factory/labels.md                    |   7 +-
- .github/workflows/factory-implement.lock.yml | 205 +++++++++++++++++++++++----
- .github/workflows/factory-implement.md       |  75 ++++++----
- docs/improvements.md                         |   4 +
- 4 files changed, 240 insertions(+), 51 deletions(-)
+ docs/improvements.md                               |   3 +-
+ docs/work/master/task-log/task-6-draft-pr-skill.md | 157 ++++++++++++++-------
+ 2 files changed, 105 insertions(+), 55 deletions(-)
 
 $ git status --short -uall -- .github .gitattributes docs
- M .github/factory/labels.md
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
  M docs/improvements.md
-?? .github/factory/README.md
-?? .github/skills/factory-implement/SKILL.md
-?? docs/work/master/task-log/task-6-draft-pr-skill.md
+ M docs/work/master/task-log/task-6-draft-pr-skill.md
 ```
 
-HEAD is `6b13a76`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; the unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
+HEAD is `cb34279`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; the unfiltered status additionally lists the sandbox placeholders named under Context for Next Task.
 
 ### Sessions
 
