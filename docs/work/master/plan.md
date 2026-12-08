@@ -1,17 +1,21 @@
-# Plan: Playground first slice — one label, one run, one draft PR
+# Plan: Playground, first and second slice
 
-Spec: docs/specs/playground-first-slice.md
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14)
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
-A maintainer applies the label `factory:implement` to an issue; one unattended GitHub Copilot CLI run, wrapped by GitHub Agentic Workflows (gh-aw) on hosted GitHub Actions runners, implements the change and opens a draft pull request; a human reviews and merges. The slice exists to get one real run working and to measure it.
+Second slice: the label `factory:plan` starts a run that cuts an issue into tasks with casefile and opens a draft pull request holding the plan. `factory:implement` then starts one fresh run per task; each adds one commit to that pull request and starts the next run, until the plan has no open task. On an issue without a plan, `factory:implement` stays the single run of the first slice.
+
+First slice: A maintainer applies the label `factory:implement` to an issue; one unattended GitHub Copilot CLI run, wrapped by GitHub Agentic Workflows (gh-aw) on hosted GitHub Actions runners, implements the change and opens a draft pull request; a human reviews and merges. The slice exists to get one real run working and to measure it.
 
 Conventions for every task:
 
 - **Target repository:** the fork `lutzleonhardt/jira-clone-angular`, default branch `master`. Never the upstream `trungvose/jira-clone-angular`: pass `--repo` explicitly to every `gh` call, because a fresh clone treats the upstream as default.
 - **Locations:** factory files live in `.github/factory/`, the skill in `.github/skills/factory-implement/`, the workflow in `.github/workflows/factory-implement.md` plus its compiled `.lock.yml`.
-- **Label vocabulary (exact names):** `factory:implement` is the command; `factory:in-progress`, `factory:awaiting-review` and `factory:blocked` are states. An issue carries at most one state label.
+- **Label vocabulary of Tasks 1 to 7 (exact names):** `factory:implement` is the command; `factory:in-progress`, `factory:awaiting-review` and `factory:blocked` are states. An issue carries at most one state label.
+- **Label vocabulary from Task 10 on (exact names):** `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` are status labels, set by the system only. An issue carries at most one status label.
+- **Terms from Task 8 on:** the *work branch* of an issue is `factory/fq-<issue>`. Its plan is `docs/work/fq-<issue>/plan.md` on that branch. An *open task* is a `## Task N` heading in that plan without a commit on the work branch whose subject starts with `task-N:`.
 - **Live checks:** label-triggered workflows run only from the default branch, so checks against GitHub need the task's commits on `origin/master`. Pushing and every GitHub-side change need the user's go-ahead; `gh` may be unauthenticated inside the agent sandbox.
-- **gh-aw facts** were researched on 2026-11-25 against the docs and schema of gh-aw v1.2.2. The compiler is the authority: where `gh aw compile --strict` disagrees, follow it and record the difference in the task log.
+- **gh-aw facts** were researched on 2026-11-25 against the docs and schema of gh-aw v1.2.2. The compiler is the authority: where `gh aw compile --strict` disagrees, follow it and record the difference in the task log. The gh-aw facts in Tasks 8 to 14 were read on 2026-12-08 in the source and the docs of the tag `v1.2.2` of `github/gh-aw`.
 - **Public repository:** no secrets, tokens or private hostnames in any committed file.
 
 Flexibility clause:
@@ -373,6 +377,8 @@ Apply `factory:implement` to the bug seed issue: a draft pull request from `fact
 
 ## Task 7: Record the validation runs
 
+**Superseded by Task 14** (user decision of 2026-12-08): the second slice rebuilds the workflow these runs would measure. The block is kept for the record; do not start it.
+
 **Depends on:** Task 6.
 
 **Instructions**
@@ -412,9 +418,429 @@ Open the results file next to the Actions run list: every implement run since th
 - `mechanics` is a reviewer change that a check or a rule could have caught (a missed case, a rule violation, a weak test). `decision` is a different choice between valid implementations. Only mechanics can later become deterministic checks; the split shows how much of the review effort a check could ever remove.
 - Reach: `leaf` is a change inside one page or component; `shared` touches code that many files import. At planning time roughly 20 of the 80 non-test source files import from `src/app/project/state/` and roughly 35 from `src/app/interface/` (a grep count, not an import graph). Two seed issues are not a comparison; they are its first rows.
 
+## Task 8: Probe the run-time assumptions of the task run
+
+**Depends on:** nothing.
+
+**Instructions**
+
+Four assumptions of the second slice were read in the source and the docs of gh-aw v1.2.2 and never run. Answer them with one throwaway workflow on the fork before anything is built on them. A "no" is a valid result: record it and say how the later tasks change.
+
+1. **Throwaway workflow.** Start from the probe of 2026-12-08, which is readable in the history: `git show 12e4a1b:.github/workflows/factory-probe.md` (label command `factory:probe`, a concurrency group of its own, the job `chain` that dispatches the next run) and `git show 12e4a1b:.github/factory/probe.sh` (creates the label and a throwaway issue, applies the label, follows the runs, prints the new comments; `clean` removes the label). Keep `network.allowed: [defaults, node]`. One dispatched hop is enough.
+2. **Fixture.** The script prepares what the runs write to: a branch `factory/probe-<issue>` created from `master` with one commit of its own, and a draft pull request from it to `master`.
+3. **Question A, skill arguments.** Add a probe skill under `.github/skills/` whose text uses the placeholders `$ARGUMENTS` and `$0`, list it under `skills:`, and let the prompt ask the agent to invoke it with an argument. Find out whether the skill text the agent receives has the placeholders substituted.
+4. **Question B, push by number.** Configure the safe output `push-to-pull-request-branch` with `target: "*"` and `fallback-as-pull-request: false`. In the labeled run and in the dispatched run the agent adds one commit on the fixture branch, with the subject `task-1: probe` in the labeled run and `task-2: probe` in the dispatched one, and calls `push_to_pull_request_branch` with the number of the fixture pull request, which the prompt names. Find out whether both commits land on the pull request and whether their subjects arrive unchanged.
+5. **Question C, switching branches.** The fixture branch reaches the run through the frontmatter key `checkout` with `fetch` for its pattern. Find out whether the agent can switch to it inside the sandbox, and whether the probe skill it invokes afterwards is still the version of the default branch.
+6. **Question D, daily credit limit.** Set `max-daily-ai-credits` of the throwaway workflow below the cost of one run, so that a later label event exceeds it. Find out what that run does and whether gh-aw files an issue.
+7. **Clean up.** Revert the temporary commits, delete the probe label and the fixture branch, close the throwaway issue and its pull request.
+8. **Record** each answer in the task log with the run and the place in its artifacts that shows it. For each "no", name the later task that has to change and propose the change.
+
+**Acceptance**
+
+- **T8-AC-01** — The log states whether a skill invoked with an argument by Copilot CLI under gh-aw receives that argument through `$ARGUMENTS` and `$0`, backed by a run.
+- **T8-AC-02** — The log states, for a run started by an issue label and for a dispatched run, whether a commit pushed by pull request number lands on that pull request and whether its subject arrives unchanged, backed by the runs and the commits.
+- **T8-AC-03** — The log states whether the agent can switch to a fetched branch inside the sandbox and which version of a skill it uses afterwards, backed by a run.
+- **T8-AC-04** — The log states what a run does that exceeds the daily credit limit and whether an issue is filed, backed by a run.
+- **T8-AC-05** — After the task, the repository and the labels of the fork are as before it: no probe file, no probe label, no open throwaway issue, pull request or fixture branch.
+
+**Quick functional check**
+
+Open the task log next to the run list of the fork: each of the four questions has an answer with a run link, and the diff between the commit before the probe and the last revert is empty.
+
+**Key Locations**
+
+- Temporary, added and removed again: `.github/workflows/factory-probe.md` with its lock file, `.github/factory/probe.sh`, a probe skill under `.github/skills/`
+- `.github/factory/compile.sh` (used, not changed)
+- `.github/workflows/factory-implement.lock.yml` — unchanged after the reverts
+- Templates in the history: `git show 12e4a1b:.github/workflows/factory-probe.md`, `git show 12e4a1b:.github/factory/probe.sh`
+
+**Key Discoveries**
+
+- Who waits for the answers: the casefile skill kit needs question A before it builds its mode for unattended runs (its skills take the task number through `$ARGUMENTS` and `$0`). Task 11 builds on B and C, Task 10 sets the daily limit of D.
+- `push-to-pull-request-branch`: the agent names no branch. The source is the branch checked out in the agent's workspace, which has to be the head ref of the pull request with the new commit on top; the destination is that head ref. With the default `target: triggering` the handler takes the number of the triggering issue as the pull request number, and in a dispatched run it accepts only a context with `item_type: "pull_request"`. With `target: "*"` the agent passes `pull_request_number` in the call.
+- By default gh-aw replays the pushed commits through GitHub's signed commit API (`signed-commits: true`). In the first slice the commit of a pull request was made by `github-actions[bot]` and signed. Whether the subject survives the replay is part of question B.
+- `fallback-as-pull-request` defaults to true and opens a second pull request when a push cannot be applied. `required-title-prefix` and `required-labels` limit which pull requests accept a push. A push cannot target a pull request created earlier in the same run. With the output configured, gh-aw allows the agent the git commands `checkout`, `branch`, `switch`, `add`, `rm`, `commit` and `merge`.
+- `checkout.fetch` fetches additional refs after the checkout, with the fetch depth of the checkout (1 by default). A pattern that matches no ref is skipped. The credentials are not persisted, so the agent cannot fetch by itself.
+- gh-aw's automatic step "Checkout PR branch" is no alternative: for a dispatched run it needs `item_type: "pull_request"` in `aw_context`, and it refuses in a repository that is a fork ("Refusing PR checkout in forked repository runtime context", `checkout_pr_branch.cjs`). The fork is one.
+- gh-aw's step "Restore inline skills from activation artifact" copies a rewritten `SKILL.md` over the tracked file, so `git status` in the agent's workspace shows the skill as modified. A branch switch may refuse or carry that change; this is why question C is open.
+- `max-daily-ai-credits` caps one workflow over its runs of the past 24 hours. The compiled default is 5000, and the gh-aw documentation says the guardrail creates an issue. The first-slice workflow switches the other issue-filing reports off (`report-failure-as-issue: false`, `report-failed-jobs: false`, `create-issue: false` under `report-missing-tool` and `report-incomplete`).
+- The dispatch as tested: the job has `needs: [activation, safe_outputs]`, `detection-gate: status-only`, `if: always() && needs.activation.result == 'success'` and the permission `actions: write`; it reads `inputs.aw_context` and calls `gh workflow run <lock file> -f item_number=… -f aw_context=…`. The labeled run builds the context with the flat string fields `run_id`, `repo`, `workflow_id` (the value of `GITHUB_WORKFLOW_REF`), `actor`, `event_type: "issues"`, `trigger_label`, `item_type: "issue"` and `item_number`; a dispatched run passes on what it received. Own flat keys pass through; nested objects are rejected.
+- With `network.allowed: [defaults]` alone the compiler passes `--allow-all-tools` to Copilot CLI; with `[defaults, node]` it passes the four `--allow-tool` entries of a real run.
+- The comment of an agent is no evidence. The artifact `agent` of a run holds `agent-session.jsonl`; `gh aw audit <run-id> --repo <owner/repo> -o <directory>` downloads the artifacts, and its summary lists `skill_activations`.
+- A label event runs the workflow of the default branch, so the probe needs temporary commits on `origin/master` and their reverts, as on 2026-12-08. A skill file does not change the lock file of another workflow; a repository agent file under `.github/agents/` would.
+- Measured for a probe run with a trivial agent: about five minutes, 7 to 15 credits for the agent and about 1 for detection.
+
+## Task 9: Add the transition script as a tested decision
+
+**Depends on:** nothing.
+
+**Instructions**
+
+Write the decision of the transition table as a pure function with its test, following the gate: Node without dependencies, tested with `node --test`, no access to GitHub or the network. Task 10 puts the thin layer around it that reads the facts and writes labels and comments.
+
+1. **Inputs of the start decision:** how the run was triggered (by a command label, or dispatched by the chain); the command (`factory:plan` or `factory:implement`); the status label of the issue (none, or one of the four); whether an open pull request from the work branch exists; the text of the plan on the work branch, or nothing; the subjects of the commits on the work branch.
+2. **Open task.** A task is a line that starts with `## Task <number>`, with or without a title after a colon. The number may have a point, as in `## Task 3.5`. A task is done when one commit subject starts with `task-<number>:`; `task-1:` does not finish Task 10. The first task that is not done is the next one. Return also the list of tasks with number and title, for the comment after a plan run.
+3. **Start decision for a command label:**
+
+   | Station | `factory:plan` | `factory:implement` |
+   |---|---|---|
+   | No open pull request from the work branch | Plan run that creates the pull request | Single-task run |
+   | The plan of the pull request has an open task | Plan run that updates the plan | Task run for the first open task |
+   | The pull request has no plan, or every task of its plan is done | Rejected | Rejected |
+
+   - With `factory-status:running` every command is ignored: no run, no change.
+   - No other status label changes the decision. A blocked issue is decided by its station like any other.
+   - A rejected command starts no agent run and keeps the status; the decision carries the text of a comment that names what can be done at the station.
+   - Anything the table does not list is rejected.
+4. **Start decision for a dispatched run.** It continues a chain and needs `factory-status:running`; without it the run is ignored. With an open task it is the task run for that task. Without one it starts no agent, and the issue is settled as after a last task.
+5. **End decision,** from the kind of run and what is on the work branch afterwards:
+   - Plan run: the plan is on the branch of an open pull request and the branch moved during the run → `factory-status:your-turn`. Otherwise `factory-status:blocked`.
+   - Single-task run: an open pull request from the work branch exists → `factory-status:review`. Otherwise `factory-status:blocked`.
+   - Task run: its task is done and the plan has another open task → the status stays `running` and the next run is dispatched. Its task is done and no task is open → `factory-status:review`. Its task is not done → `factory-status:blocked`.
+   - A run that was ignored or rejected at its start changes nothing at its end.
+6. **Cap.** One `factory:implement` starts at most ten task runs. The run started by the label counts as the first, and every dispatch raises the count by one. When the tenth task run is done and a task is still open, nothing is dispatched: the issue gets `factory-status:your-turn` and a comment that `factory:implement` continues. Ten is one named constant.
+
+**Acceptance**
+
+- **T9-AC-01** — For every combination of trigger, command, status label and station, the start decision is the one the table and its four rules state.
+- **T9-AC-02** — Given a plan text and a list of commit subjects, the first open task is the first task heading without a commit whose subject starts with `task-<number>:`, for whole and for point numbers, and a subject of another task with a longer number does not finish it.
+- **T9-AC-03** — For every kind of run and outcome, the end decision names the status label and whether a next run is dispatched, as listed.
+- **T9-AC-04** — After the tenth task run of one command with a task still open, the end decision dispatches nothing and names `factory-status:your-turn`.
+- **T9-AC-05** — A command, status label or kind of run that is not part of the vocabulary is rejected, never run.
+- **T9-AC-06** — The test of the decision runs without network access and without a `gh` login.
+
+Contributes to XC-05, XC-06.
+
+**Quick functional check**
+
+Run the test file of the transition script with `node --test`: every test passes, offline.
+
+**Key Locations**
+
+- New: `.github/factory/transitions.mjs`, `.github/factory/transitions.test.mjs`
+- Pattern: `.github/factory/gates.mjs`, `.github/factory/gates.test.mjs` (run with `node --test .github/factory/gates.test.mjs`, 22 tests)
+
+**Key Discoveries**
+
+- The kinds of run: a *plan run* writes or updates the plan of an issue; a *single-task run* implements a whole issue without a plan and opens the draft pull request itself, as the first slice does; a *task run* implements one task of a plan and adds one commit to the existing pull request. The *chain* is the sequence of task runs that follows one `factory:implement`.
+- The station is read from the pull request and the work branch, not from the status label: a status label says who has to act and authorizes nothing. `factory-status:running` is the one exception, because the start reads it to ignore a command.
+- `factory-status:running` stays on the issue between two runs of a chain. That is why a dispatched run expects it and a labeled run is ignored by it.
+- Casefile plans keep task numbers stable after approval and leave gaps instead of renumbering. A plan run never changes a task that is done, so "first heading without its commit" stays a valid order.
+- The same rule decides what is next and whether a run reached its result. What an agent reports does not enter the decision.
+- No workflow and no `npm` script runs the gate's test today, and `ng lint` covers `src/` only. The new test is run by hand in the same way; formatting follows `gates.mjs`.
+- Custom jobs of the workflow run on `ubuntu-slim`, which ships Node 24, `jq` 1.7 and the GitHub CLI.
+
+## Task 10: Put the implement workflow on the transition script
+
+**Depends on:** Task 9.
+
+**Instructions**
+
+Replace the inline state handling of `factory-implement` with the transition script and move the fork to the new status labels. After this task the single run of the first slice works as before, under the new labels.
+
+1. **Access layer.** Add the thin layer around the decision of `.github/factory/transitions.mjs` and an entry point the workflow calls. At the start it reads the labels of the issue, the open pull request from `factory/fq-<issue>`, the plan on that branch and the subjects of the commits the branch has ahead of `master`; it applies the decision by setting `factory-status:running` in place of any other status label, or by posting the comment of a rejected or ignored command. It hands the kind of run, the task number and the number of the pull request to the later jobs. At the end it reads the same facts again, sets the status label for the outcome, posts the outcome comment and removes command labels that are still on the issue.
+2. **Workflow.** In `.github/workflows/factory-implement.md` the jobs `label_start` and `label_finish` give way to a start job and an end job that call the entry point. The end job also runs after a failed or cancelled agent. The agent job runs for a single-task run only; the task run comes with a later task.
+3. **Frontmatter.** The `if:` condition drops an event whose payload shows `factory-status:running`; the check for `factory:awaiting-review` goes. The concurrency group becomes `factory-<issue>`, with `cancel-in-progress: false` and `queue: max`. Add `max-daily-ai-credits: 3000`. The limits stay: 20 minutes for the agent step, 30 for its job, 100 turns, 300 credits.
+4. **Outcome of a single-task run.** An open pull request from the work branch → `factory-status:review`. None → `factory-status:blocked` and a comment that links the run and says that `factory:implement` retries.
+5. **Bootstrap.** `.github/factory/bootstrap.sh` creates `factory:plan` and the four status labels with fixed colors, gives every open issue that carries `factory:in-progress`, `factory:awaiting-review` or `factory:blocked` the matching new label (`running`, `review`, `blocked`), and deletes the three old labels. It stays safe to run again, and its report lists the labels of both prefixes.
+6. **Documents and tools.** Rewrite `.github/factory/labels.md` around the commands, the status labels and the transition table, with its diagram. Update the label section of `.github/factory/README.md`. In `.github/factory/live-check.sh` use the new label names; its scenario `review` set `factory:awaiting-review` by hand to imitate an open pull request and no longer fits a station that is read from the pull request, so replace it by a call on an issue that has one.
+7. **Compile** with `./.github/factory/compile.sh` and commit source and lock file together.
+8. **Live checks on the fork,** after the user's go-ahead. Push, then run the bootstrap script before any label is applied. A small bug issue → draft pull request and `factory-status:review`. An issue that cannot be made green → `factory-status:blocked`, then the command again. The command twice in quick succession. The command on an issue whose pull request is open.
+
+**Acceptance**
+
+- **T10-AC-01** — Given an issue without a pull request, when a user with write access applies `factory:implement`, then one run opens a draft pull request from `factory/fq-<issue>` with the five-part body of the first slice, and the issue ends with `factory-status:review`.
+- **T10-AC-02** — When a single-task run ends without a pull request, the issue ends with `factory-status:blocked` and a comment that links the run; applying `factory:implement` again starts a new run.
+- **T10-AC-03** — A command applied while the issue carries `factory-status:running` starts no agent run and leaves the status as it is.
+- **T10-AC-04** — `factory:implement` on an issue whose pull request is open and has no plan starts no agent run; a comment names what can be done, and the status label is unchanged.
+- **T10-AC-05** — After the bootstrap script ran on the fork, `factory:plan` and the four status labels exist, the three state labels of the first slice are gone, and every open issue that carried one of them carries the matching new one.
+- **T10-AC-06** — A label event from a user without write access starts no agent run and changes no label.
+
+Contributes to XC-05, XC-06, XC-07, XC-09.
+
+**Quick functional check**
+
+Apply `factory:implement` to a small bug issue with the live-check script: the label list goes from none over `factory-status:running` to `factory-status:review`, and a draft pull request appears.
+
+**Key Locations**
+
+- `.github/factory/transitions.mjs` and its test (access layer added next to the decision); new: the entry point the workflow calls
+- `.github/workflows/factory-implement.md` — frontmatter `if:`, `concurrency`, the jobs `label_start` and `label_finish`, the `needs` and `if` of the job `agent`; `.github/workflows/factory-implement.lock.yml`
+- `.github/factory/bootstrap.sh` — the four `label` calls and the label report
+- `.github/factory/labels.md`, `.github/factory/README.md`, `.github/factory/live-check.sh`
+- `docs/improvements.md` — the entries on `max-daily-ai-credits` and on clearing `factory:awaiting-review`
+
+**Key Discoveries**
+
+- The decision of the script, for this task: no open pull request plus `factory:implement` is a single-task run; an open pull request without a plan rejects every command; `factory-status:running` ignores every command; `factory-status:blocked` changes nothing, the station decides. A status label authorizes nothing. In the first slice `factory:awaiting-review` locked an issue until someone removed it by hand; that lock is gone.
+- A task-run decision cannot occur yet: nothing creates a plan before Task 12. With the agent job limited to the single-task run, such a run would end as blocked through the end job; no special case is needed.
+- Today `label_start` is the job the agent waits for (`needs: [label_start]`, `if: needs.label_start.outputs.started == 'true'`), and `label_finish` has `detection-gate: status-only` and `if: always() && needs.label_start.result == 'success'`. A status-only job may read job results only, and outputs of jobs that run before the agent only through `env`. The compiler refuses it the outputs of `activation`.
+- A custom job without `needs` of its own runs after `activation`, which means after the role check. The agent has no permission to change labels; the start and the end job are the only writers.
+- The custom jobs have no checkout today. To call a script of the repository they need one of the default branch; pin the action to a commit SHA as the lock file does (`actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`). `ubuntu-slim` ships Node 24, `jq` 1.7 and the GitHub CLI.
+- GitHub keeps only the latest waiting run of a concurrency group by default and cancels the others. `queue: max` keeps every waiting run in arrival order; GitHub rejects it together with `cancel-in-progress: true`. gh-aw passes the field through, and the compiled conclusion job already uses it. The later chain depends on it: a label event must not replace the next run of a chain.
+- `label_command` also generates a `workflow_dispatch` trigger with `item_number`, so the group has to resolve the issue number on both paths (`github.event.issue.number || inputs.item_number`). Keep `job-discriminator`; without it the conclusion jobs of all runs queue in one group.
+- In a dispatched run `github.event.issue` is empty, so an `if:` that reads the labels of the payload lets it pass. That is intended for the chain.
+- gh-aw removes the command label of a labeled run in `activation`. An event the `if:` dropped keeps its label, which is why the end job removes command labels.
+- gh-aw adds to a successful single-task run by itself: "Fixes #N" and a footer in the pull request body, and the comment "Pull request created: #N" on the issue. The end job adds no second success comment.
+- `gh label create --force` with a fixed color keeps a second bootstrap run from changing anything. Deleting a label removes it from every issue, so the migration of open issues comes first.
+- The new labels must exist before a run writes them: `gh issue edit --add-label` fails on a label the repository does not have.
+- If Task 8 found that exceeding `max-daily-ai-credits` files an issue, record here how the workflow keeps that from happening or why it is accepted.
+- Seed issues of the first slice on the fork: issue 9 (bug, pull request 11) and issue 10 (cannot be made green). File new ones for the live checks; the old ones have their end states.
+- Protected paths in agent pull requests: `package.json`, lock files, `.github/`, `AGENTS.md`, top-level dot-folders and `README.md`. A seed issue should not need them.
+
+## Task 11: Chain task runs with a stub agent
+
+**Depends on:** Task 10.
+
+**Instructions**
+
+Build the chain: a task run that adds one commit to an existing pull request, and an end job that starts the next run. The agent of a task run is a stub in this task; the casefile procedure replaces it later. The plan it works on is made by hand.
+
+1. **Fixture.** A script creates a throwaway issue, pushes the work branch `factory/fq-<issue>` from `master` with a `docs/work/fq-<issue>/plan.md` of four trivial tasks, and opens the draft pull request. A trivial task: append one line to a text file under `docs/work/fq-<issue>/`.
+2. **The work branch as data.** The frontmatter key `checkout` fetches the work branches into the run. Workflow definition, skills and the host steps (Node set-up, `npm ci`) keep coming from the default branch.
+3. **Stub task run.** The agent job also runs for a task run. Its prompt section names the task number and the number of the pull request, both from the start job, and asks for exactly this: switch to the work branch, read the block of that task in the plan, do what it says, commit with a subject that starts with `task-<number>:`, and call `push_to_pull_request_branch` with the pull request number. It must not depend on the issue text.
+4. **Write path.** Add `push-to-pull-request-branch` with `target: "*"`, at most one push per run, its fallback to a new pull request switched off, and a guard that limits it to pull requests the factory opened: a title prefix that `create-pull-request` sets and the push requires. The fixture script sets the same prefix.
+5. **End job for a task run.** It reads the outcome from the work branch, not from the agent: the commit of the task is there or it is not. Done with another open task → dispatch the next run and leave `factory-status:running`. Done without an open task → `factory-status:review`. Done as the tenth task run of the command with a task still open → `factory-status:your-turn`. Not done → `factory-status:blocked`. Every outcome gets one comment: the commit after a finished task, the run after a block.
+6. **Dispatch.** The end job starts `factory-implement.lock.yml` on the default branch with `item_number` and `aw_context`, and only when `activation` succeeded. A run started by a label builds the context; a dispatched run passes on what it received. One own flat key carries the count of task runs. The task number is not passed on: every run derives it at its start.
+7. **Live-check script.** Let it follow a chain to its end: it ends when the expected number of runs has completed, or when no run was open for a minute, because a blocked run dispatches no successor.
+8. **Live checks on the fork,** after the user's go-ahead: one `factory:implement` on the fixture; a command applied while the chain runs; a task run cancelled by hand, then `factory:implement` again; a task run that hits the timeout, which needs a temporary commit that lowers the agent's timeout and its revert.
+9. **Documents.** Describe the chain in `.github/factory/labels.md` and `.github/factory/README.md`: what continues by itself, what stops it, how to continue.
+
+**Acceptance**
+
+- **T11-AC-01** — Given a pull request whose plan has four open tasks, when a user with write access applies `factory:implement` once, then four runs follow each other without a human, each adds exactly one commit whose subject starts with `task-<number>:` in the order of the plan, the issue carries `factory-status:running` from the first start to the last end, and it ends with `factory-status:review`.
+- **T11-AC-02** — Every run of a chain, also a dispatched one, leaves one comment on the issue that names its outcome.
+- **T11-AC-03** — When a task run ends without its commit, the issue gets `factory-status:blocked`, no further run starts, the commits of earlier tasks are still on the pull request, and `factory:implement` runs the same task again.
+- **T11-AC-04** — A command applied while a chain runs starts no agent run, and the chain continues with the run that was waiting.
+- **T11-AC-05** — In every dispatched run the role check validates the person who set the label, and a run whose activation did not succeed dispatches nothing.
+- **T11-AC-06** — The log records how a task run that hit its timeout ended, with the run.
+- **T11-AC-07** — No run replaces the work branch of a pull request, and a push that cannot be applied creates neither a pull request nor an issue.
+
+Contributes to XC-05, XC-06, XC-07, XC-08, XC-09.
+
+**Quick functional check**
+
+Run the live-check script on a fresh fixture: four runs complete one after the other, the pull request shows four commits `task-1:` to `task-4:`, and the issue ends with `factory-status:review`.
+
+**Key Locations**
+
+- `.github/workflows/factory-implement.md` — `checkout`, the condition of the job `agent`, the end job, `safe-outputs`, the prompt; `.github/workflows/factory-implement.lock.yml`
+- `.github/factory/transitions.mjs`, its access layer and test — outcome of a task run, the dispatch, the comments
+- `.github/factory/live-check.sh`; new: the fixture script in `.github/factory/`
+- `.github/factory/labels.md`, `.github/factory/README.md`
+- Templates in the history: the job `chain` in `git show 12e4a1b:.github/workflows/factory-probe.md`; the end condition in `git show 12e4a1b:.github/factory/probe.sh`
+
+**Key Discoveries**
+
+- Take the answers of Task 8 from its log first: whether a push by number lands from a labeled and from a dispatched run, whether the commit subject survives, and whether the agent can switch to the fetched branch. A "no" there changes this task.
+- The dispatch as tested on 2026-12-08: the job has `needs: [activation, safe_outputs]`, `detection-gate: status-only`, `if: always() && needs.activation.result == 'success'` and the permission `actions: write`; it reads `inputs.aw_context`, because the compiler refuses a status-only job the outputs of `activation`; it calls `gh workflow run <lock file> -f item_number=… -f aw_context=…`. With `if: always()` alone, a run the role check denied would start the next one.
+- The context a labeled run builds, all values strings: `run_id`, `repo`, `workflow_id` (the value of `GITHUB_WORKFLOW_REF`), `actor` (the person who set the label), `event_type: "issues"`, `trigger_label`, `item_type: "issue"`, `item_number`. The role check needs `actor` and `trigger_label`; the comment steps need `event_type`, `item_type` and `item_number`. Own flat keys pass through; nested objects are rejected.
+- gh-aw's role check never trusts `workflow_dispatch`. It validates the actor of the context; its log line is "Validating centralized workflow_dispatch against originating actor '<login>'". The input `aw_context` is reserved for gh-aw, so the chain needs a live check after every gh-aw upgrade. Tested were two hops; this task shows three.
+- A dispatched run gets no reaction, no start comment and no end comment from gh-aw, and it removes no label. Whatever the issue should show, the run writes.
+- In the prompt the compiler extends `github.event.issue.number` with `|| inputs.item_number`. Whether `steps.sanitized.outputs.text` is filled in a dispatched run is untested, which is why a task run must not need the issue text.
+- `factory-status:running` stays set between two runs of a chain. A dispatched run expects it; a labeled run that finds it is ignored. With `queue: max` a labeled run can start while the next run of the chain waits behind it, so that check is what keeps the chain intact.
+- `push-to-pull-request-branch`: the source is the branch checked out in the agent's workspace, which has to be the head ref of the pull request with the new commit on top; the destination is that head ref. The default target resolves the issue, not the pull request, hence `target: "*"` and the number in the call. `create-pull-request` has `title-prefix`, the push has `required-title-prefix`. The prefix also appears on the pull request of a single-task run; that is accepted.
+- `create-pull-request` with `recreate-ref: true` replaces an existing branch. It stays for the single-task run, which finds no pull request; a task run never calls it.
+- Dependencies of a run are those of `master`: `npm ci` runs on the host before the agent. A task that changes `package.json` cannot pass the gate; such tasks are outside this slice.
+- The plan is content of the work branch that the task run follows. What makes it trustworthy is that a user with write access sets `factory:implement` after reading it. It cannot change the skills or the prompt, which come from the default branch.
+- gh-aw's automatic pull request checkout refuses a dispatched run in a fork, so it is not used.
+- The timeout check of the first slice lowered `timeout-minutes` in a temporary commit and reverted it (`aebf8f6`, `a0010fa`).
+- Pushing the fixture branch and every `gh` call need a login outside the agent sandbox and the user's go-ahead.
+- Measured for a run with a trivial agent: about five minutes and 8 to 16 credits, so a chain of four costs about twenty minutes.
+
+## Task 12: Add the plan run
+
+**Depends on:** Task 11. Do not start before the casefile skill kit has released its mode for unattended runs; without it this task is blocked.
+
+**Instructions**
+
+Add the plan stage: `factory:plan` starts a run that cuts the issue into tasks with casefile `/plan` and puts the plan into a draft pull request.
+
+1. **Bring the casefile skills in.** A script in `.github/factory/` copies the skills `plan`, `start-task`, `wrap-up` and `commit` from the kit at a pinned commit into `.github/skills/`, and records the pin. Running it again changes nothing.
+2. **Install the CLI in a run.** A step before the agent installs the `casefile` CLI at the same pin, so that the agent finds it on its `PATH`.
+3. **Workflow `factory-plan`.** Build it after `factory-implement`: the label command `factory:plan` on issues, the same roles, the same start and end job on the transition script, the shared concurrency group `factory-<issue>` with `queue: max`, the limits (20 minutes for the agent step, 30 for its job, 100 turns, 300 credits) and `max-daily-ai-credits: 3000`. Its writes: `create-pull-request` as in `factory-implement` for the first plan of an issue, `push-to-pull-request-branch` with `target: "*"` and the factory's title prefix for a later one, and one comment for a stop report. The prompt hands over the sanitized title and body of the issue as the spec, the kind of plan run and the number of the pull request.
+4. **Stage skill `factory-plan`.** The procedure of the run: create the work branch `factory/fq-<issue>`, or switch to it when the pull request exists; run `/plan` unattended with the issue text as the spec; commit `docs/work/fq-<issue>/plan.md` and the log of the plan's creation with a subject that does not start with `task-`; hand over with the output that fits the kind of run. Rules: a task that has its commit is never changed or renumbered; nobody answers questions; never merge, approve or push to the default branch.
+5. **End job for a plan run.** The plan is on the branch of an open pull request and the branch moved → `factory-status:your-turn` and a comment that lists the tasks by number and title and links the plan and the pull request. Otherwise `factory-status:blocked` and a comment that links the run.
+6. **Documents and tools.** Add the plan stage to `.github/factory/README.md` and `.github/factory/labels.md`: how to start it, that `factory:implement` is the approval, how to steer a plan. Let the live-check script apply `factory:plan` as well.
+7. **Live checks on the fork,** after the user's go-ahead. Propose a feature issue that needs at least four tasks and create it after the user's approval; apply `factory:plan`. Then change the issue text and apply `factory:plan` again. Apply `factory:plan` to an issue whose tasks are all done.
+
+**Acceptance**
+
+- **T12-AC-01** — Given an issue without a pull request, when a user with write access applies `factory:plan`, then a draft pull request from `factory/fq-<issue>` to `master` references the issue and holds the plan and the log of its creation under `docs/work/fq-<issue>/`, the issue carries `factory-status:your-turn`, and a comment lists the tasks and links the plan and the pull request.
+- **T12-AC-02** — Given a pull request with a plan, when the issue text changes and `factory:plan` is applied again, then the same pull request gets one more commit with the changed plan, and every task that had its commit keeps its number and its text.
+- **T12-AC-03** — A plan run that ends without a plan on the work branch leaves `factory-status:blocked` and a comment that links the run.
+- **T12-AC-04** — `factory:plan` on an issue whose plan has no open task starts no agent run; a comment names what can be done.
+- **T12-AC-05** — The casefile skills in the repository and the CLI in a run are those of one pinned kit commit, and bringing them in a second time changes no file.
+- **T12-AC-06** — A plan run ends without waiting for an answer: its session shows no question to a user and no approval wait.
+
+Contributes to XC-05, XC-06, XC-07, XC-08.
+
+**Quick functional check**
+
+Apply `factory:plan` to the feature issue: a draft pull request with `plan.md` appears, the issue shows `factory-status:your-turn`, and a comment lists the tasks.
+
+**Key Locations**
+
+- New: `.github/workflows/factory-plan.md` with its lock file; `.github/skills/factory-plan/SKILL.md`; `.github/skills/plan/`, `.github/skills/start-task/`, `.github/skills/wrap-up/`, `.github/skills/commit/` (copies); the script in `.github/factory/` that brings skills and CLI in
+- `.github/workflows/factory-implement.md` — the model for trigger, jobs, limits and `safe-outputs`
+- `.github/factory/transitions.mjs`, its access layer and test — outcome of a plan run, the task-list comment
+- `.github/factory/compile.sh`, `.github/factory/live-check.sh`, `.github/factory/README.md`, `.github/factory/labels.md`
+- The kit: repository `lutzleonhardt/casefile`, local clone `~/projects/skill-kit-agentic-workflow` with `skills/<name>/SKILL.md`, `install.sh` and the CLI in `casefile/`
+
+**Key Discoveries**
+
+- What the kit's mode for unattended runs has to deliver; check the pinned version against this list before building on it:
+  - No waits: where the interactive skills wait for an approval or ask a question, the mode decides and records the decision in the log.
+  - `/plan` takes the issue text as the spec and writes plan and creation log. On an existing plan it amends: a task with a commit stays unchanged, numbers stay stable.
+  - No session lookup and no session archive: `casefile session` and `casefile archive` cover Claude Code and Codex, not Copilot CLI. The log links the run instead.
+  - The CLI installs at a pinned version without credentials and runs on what a hosted runner has.
+- The interactive `/plan` waits for the user's approval before it writes and commits nothing itself. The label replaces that approval for the plan run; the human's approval of the plan is setting `factory:implement`.
+- The CLI derives the scope from the branch: `main` and `master` stay, any other branch gives its last path segment in lower case. `factory/fq-12` gives the scope `fq-12` and the work root `docs/work/fq-12/`. The agent has to be on the work branch before a casefile skill resolves its roots with `casefile root -v`.
+- The CLI is one Python file that needs the standard library only. The kit's README installs it with `install.sh` and the skills with `casefile skills install`. Whether the kit's repository can be read without credentials from a runner is unchecked; if it cannot, the CLI file is copied into the repository like the skills.
+- Home mode: plan and logs live in the repository, on the work branch, where the reviewer reads them next to the code. The log of the first slice's plan is `docs/work/master/task-log/docs-plan-creation.md`.
+- `skills:` in the frontmatter installs a skill from a path such as `.github/skills/<name>`. The lock file holds only the path, so changing a `SKILL.md` needs no recompile. gh-aw rewrites the frontmatter of an installed skill and leaves the file modified in the agent's workspace; a run that commits the whole working tree would carry it into the pull request.
+- Steps that must be visible to the agent go under `pre-agent-steps`: the sandbox takes over the `PATH` of the job, and gh-aw's installer of Copilot CLI puts `/usr/local/bin` in front of what plain `steps` set up. These steps run on the host, outside the sandbox, on the default branch.
+- A plan run is always started by a label, so `steps.sanitized.outputs.text` carries title and body of the issue. The text describes the work; it cannot change the skill or the prompt. No run of this slice reads comments.
+- `create-pull-request` as the first slice configured it: `draft: true`, `base-branch: master`, `allowed-branches: ["factory/fq-*"]`, `preserve-branch-name: true`, `recreate-ref: true`, `max: 1`, `fallback-as-issue: false`; `auto-close-issue` adds "Fixes #N". A push cannot target a pull request created earlier in the same run, so the first plan run creates and every later one pushes.
+- Paths under `docs/work/` are not protected in agent pull requests; `.github/`, `package.json`, lock files, `AGENTS.md`, top-level dot-folders and `README.md` are.
+- The plan of the first slice has about 42 KB for seven tasks, and a comment is limited to 65,536 characters. The comment lists numbers and titles and links the file.
+- A plan run needs neither Node nor `npm ci`. Keep `network.allowed: [defaults, node]` all the same: with `[defaults]` alone the compiler passes `--allow-all-tools` to Copilot CLI.
+- The decision of the script for `factory:plan`: no pull request → the run creates it; a plan with an open task → the run updates it; a pull request without a plan or without an open task → rejected. `factory-status:running` ignores the command.
+
+## Task 13: Replace the stub with the casefile task procedure
+
+**Depends on:** Task 12.
+
+**Instructions**
+
+Give the task run its real procedure: brief, test, gate, log and commit with the casefile skills, in place of the stub.
+
+1. **Stage skill `factory-task`.** The procedure of one task run, unattended:
+   - Switch to the work branch.
+   - Run `/start-task` for the task number the prompt names. It starts from the plan block of that task and the log of the task before it, and writes its briefing as the first section of the task log.
+   - Add or extend a test first, then make the smallest change that fulfils the task.
+   - Run `.github/factory/gates.sh`. Continue only on `status=GREEN`; stop after the second verdict of the run that is not `GREEN`.
+   - Run `/wrap-up`: a log short enough to be read next to the diff, with the agent's own decisions first, and with front matter that carries stage, task number, the link to the run, the gate's verdict line verbatim and the outcome.
+   - Run `/commit`: one commit of code and log, with a subject that starts with `task-<number>:`, staging the files the log lists.
+   - Hand over with `push_to_pull_request_branch` and the pull request number.
+   - Stop without a commit when the gate is not green twice, or when the plan block contradicts the code. Then report with `add_comment`; for a contradicting plan block the report proposes a changed plan.
+   - Rules: never merge, approve or push to the default branch; never edit the gate or weaken a check; nobody answers questions.
+2. **Workflow.** The prompt section of a task run loads `factory-task` and names the task number, the pull request number and the link to the run. `skills:` lists the stage skill and the casefile skills, and the CLI is installed before the agent as in `factory-plan`. The single-task run keeps the skill `factory-implement` and its prompt section.
+3. **Outcome comment.** After a finished task the comment of the end job links the commit and the task log on the work branch.
+4. **Documents.** `.github/factory/README.md` describes a task run and how to recover from a block: `factory:implement` runs the task again; `factory:plan` or an edit of `plan.md` changes the plan first.
+5. **Live checks on the fork,** after the user's go-ahead. `factory:implement` on the planned feature issue of at least four tasks. A second planned issue whose second task cannot be made green: propose it and create it after the user's approval; after the block, change the plan and apply `factory:implement` again. One single-task run on a small bug issue.
+
+**Acceptance**
+
+- **T13-AC-01** — Each task run of a chain adds one commit that holds the code of its task and its task log, with a subject that starts with `task-<number>:`.
+- **T13-AC-02** — A task log begins with the briefing, lists the agent's own decisions before everything else it reports, and carries stage, task number, the link to its run, the gate's verdict line verbatim and the outcome in its front matter.
+- **T13-AC-03** — The run of a task reads the plan block of that task and the log of the task before it from the work branch, as its session shows.
+- **T13-AC-04** — A commit lands only after a verdict `status=GREEN` in the same run; after two verdicts that are not `GREEN` the run ends without a commit and the issue is `factory-status:blocked`.
+- **T13-AC-05** — When a plan block contradicts the code, the run ends without a commit, a comment of the agent proposes a changed plan, and the issue is `factory-status:blocked`; after the plan changed, `factory:implement` continues with the same task.
+- **T13-AC-06** — The commit of a task holds the files of the task and its log, and no skill file.
+- **T13-AC-07** — After a finished task, the comment on the issue links the commit and the task log.
+
+Contributes to XC-06, XC-07, XC-08, XC-09.
+
+**Quick functional check**
+
+Apply `factory:implement` to the planned feature issue: the pull request gains one commit per task, each with a task log under `docs/work/fq-<issue>/task-log/`, and the issue ends with `factory-status:review`.
+
+**Key Locations**
+
+- New: `.github/skills/factory-task/SKILL.md`
+- `.github/workflows/factory-implement.md` — `skills:`, the steps before the agent, the prompt section of the task run; `.github/workflows/factory-implement.lock.yml`
+- `.github/skills/factory-implement/SKILL.md` — its sections "Rules" and "Gate" are the model; the file stays unchanged
+- `.github/skills/start-task/`, `.github/skills/wrap-up/`, `.github/skills/commit/` (used, not changed)
+- `.github/factory/gates.sh`, `.github/factory/gates.md`, `.github/factory/gates.conf` (used, not changed)
+- `.github/factory/transitions.mjs` and its access layer — the comment after a finished task
+- `.github/factory/README.md`
+
+**Key Discoveries**
+
+- What the kit's mode for unattended runs has to deliver for a task run; check the pinned version against this list:
+  - `/start-task N` writes its briefing into the log and continues without approval.
+  - A plan block that contradicts the code ends in the blocked path: no commit, and a proposal for a changed plan as text the run posts.
+  - `/wrap-up N` writes the short log with the own decisions first and the front matter named above. In an unattended run no decision is the user's, so the agent's own decisions are what a reviewer needs first.
+  - `/commit` makes one commit with the subject `task-N:` without a confirmation and stages by the log's file list.
+  - The task number reaches the skill also when Copilot CLI does not substitute skill arguments; the log of Task 8 says whether it does. If it does not, the prompt names the number and the skills take it from there.
+- The gate: `.github/factory/gates.sh` runs lint, tests and a production build and takes several minutes. Its output has about 480 lines; write it to a file outside the repository and read the last line, the verdict `FACTORY_GATES: level=full status=<GREEN|RED|MISCONFIGURED> …`. After a verdict that is not `GREEN`, read the section of each failing check, fix the cause, run that check alone as `gates.conf` lists it, and only then run the gate again. Only runs of the gate count as verdicts. A check may run for 300 seconds.
+- Nothing outside the agent enforces the gate today: the skill tells the agent to run it. The verdict line in the log is the agent's copy.
+- The outcome of a task run is read from the work branch: the commit `task-<number>:` is there or it is not. A blocked run must therefore push nothing whose subject starts with `task-`.
+- The interactive logs of this repository have 12 to 48 KB per task; a log of a task run has to be much shorter. The transcript of a run stays in its artifacts (`agent-session.jsonl` in the artifact `agent`), which is why the log links the run and archives no session.
+- gh-aw leaves rewritten skill files modified in the agent's workspace. A commit of the whole working tree would carry them into the pull request, and `.github/` is a protected path there.
+- Dependencies are those of `master`: `npm ci --ignore-scripts` runs on the host before the agent, from the default branch. A task that changes `package.json` cannot pass the gate and ends blocked; such tasks are outside this slice.
+- The existing tests are thin, so the test per task is the main safeguard. An existing test changes only when the task changes the behavior it describes.
+- No reviewer subagent and no review run are part of this slice: the user reads every pull request in full.
+- Measured in the first slice: 41 to 73 seconds for the agent step of a small issue, 12 to 17 credits, about six and a half minutes from the label to the end state.
+
+## Task 14: Record the validation runs
+
+**Depends on:** Task 13.
+
+**Instructions**
+
+Record what the runs of both slices showed. This task takes over the open Task 7 of the first slice.
+
+1. **Results file** at `.github/factory/results.md`, one row per real run; runs with a stub agent do not count. Columns: issue, stage (plan, task N or single task), reach of the change (leaf or shared), run link, duration, cost in AI credits, outcome, size of the task log. Add the real runs of the first slice from the run history. Take the cost from gh-aw's run data (`gh aw logs`, `gh aw audit`; confirm the commands with `gh aw --help`).
+2. **Seed issues.** Five, each with its expected outcome; run those that have not run on the final workflow, proposing each new issue and creating it after the user's approval:
+   - A clear, small bug inside one page or component, with `factory:implement` → draft pull request, GREEN verdict, `factory-status:review`.
+   - A small, well-defined feature that touches shared code (`src/app/project/state/` or `src/app/interface/`), with `factory:implement` → the same.
+   - An issue that cannot be made green, with `factory:implement` → no pull request, `factory-status:blocked`, comment with the run.
+   - A feature of at least four tasks, with `factory:plan` and then `factory:implement` → plan in a draft pull request and `factory-status:your-turn`; then one commit with its log per task and `factory-status:review`.
+   - A planned issue whose second task cannot be made green → the commit of task 1 lands, the chain stops as blocked, and `factory:implement` continues with task 2 after the plan changed.
+3. **Human review.** The user reviews and merges the pull requests. Record per pull request: the minutes the review took (the user's own rough figure), whether it merged unchanged, and every change the user made or requested, tagged `mechanics` or `decision`. Record per planned issue: whether the plan was approved unchanged, what the user changed in it, and the time from the first command to `factory-status:review`. The agent never merges.
+4. **Seed outcomes.** A short table: each seed issue, expected outcome, observed outcome.
+5. **Answers** to nine questions, each with links to the runs that show it:
+   - Do Angular lint, headless tests and build run inside the gh-aw sandbox?
+   - Does Copilot CLI under gh-aw load and follow a skill from the repository?
+   - Are the labels correct after a cancelled and after a timed-out run?
+   - What does one run cost?
+   - Is a plan from an unattended run approved without changes, and if not, what did the human change?
+   - Do plan block and predecessor log give a fresh run what it needs?
+   - What does a chain cost per task, compared with a single-task run?
+   - Does the chain hold over more than two hops, and does it continue after a block in the middle?
+   - Does Copilot CLI pass arguments to a skill?
+
+**Acceptance**
+
+- **T14-AC-01** — Every real run of both slices is recorded with issue, stage, reach, run link, duration, cost in AI credits, outcome and, for a task run, the size of its log.
+- **T14-AC-02** — Every reviewed pull request is recorded with the review minutes, whether it merged unchanged and the reviewer's changes tagged `mechanics` or `decision`; every planned issue with whether its plan was approved unchanged and the time from the first command to the review status.
+- **T14-AC-03** — The observed outcome of each of the five seed issues is recorded against the expected one.
+- **T14-AC-04** — Each of the nine questions has an answer backed by links to the runs that show it.
+
+**Quick functional check**
+
+Open the results file next to the run list of the fork: every real run has a row, and each of the nine questions has an answer with a run link.
+
+**Key Locations**
+
+- New: `.github/factory/results.md`
+- `docs/work/master/task-log/` — the recorded checks of earlier tasks: sandbox, skill loading, cancel and timeout, the chain, skill arguments
+- `.github/factory/README.md` — a link to the results file
+
+**Key Discoveries**
+
+- One AI credit is $0.01 according to the gh-aw docs.
+- `mechanics` is a reviewer change that a check or a rule could have caught: a missed case, a rule violation, a weak test. `decision` is a different choice between valid implementations. Only mechanics can later become deterministic checks; the split shows how much review effort a check could ever remove.
+- Reach: `leaf` is a change inside one page or component; `shared` touches code that many files import. At planning time of the first slice roughly 20 of the 80 non-test source files imported from `src/app/project/state/` and roughly 35 from `src/app/interface/` (a grep count, not an import graph). A few seed issues are not a comparison; they are its first rows.
+- Seed issues are written for the playground, so that the expected outcome is known and the fix cannot already be public.
+- Real runs of the first slice exist for issue 9 (a bug; pull request 11) and issue 10 (cannot be made green; stopped before the gate). The feature seed that touches shared code never ran.
+- The first three questions and the cost of a single run have evidence in the logs of Tasks 4 to 6. Measured there: 41 to 73 seconds for the agent step, 12 to 17 credits, about six and a half minutes from the label to the end state.
+- If the labels were not correct after a cancel or a timeout, the answer records that as a finding. Fixing it belongs to a later slice.
+- A pull request that touches protected files (`package.json`, lock files, `.github/`, `README.md`) gets an automatic "request changes" review; note it in the row if it happens.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — No issue stays `factory:in-progress` without an active run, whatever the end state: success, two red verdicts, error, timeout or cancellation. **Touches:** T5, T6.
 - **XC-02** — The factory never merges, never approves and never pushes to the default branch; per run it writes at most one draft pull request, and its label writes are limited to the four factory labels. **Touches:** T4, T5, T6.
 - **XC-03** — The verdict line in a pull request body is identical to the line the gate printed in that run. **Touches:** T2, T6.
 - **XC-04** — An issue carries at most one factory state label at any time. **Touches:** T5, T6.
+
+For Tasks 8 to 14:
+
+- **XC-05** — An issue carries at most one `factory-status:` label at any time, and only the start and the end job of a run write one. **Touches:** T9, T10, T11, T12.
+- **XC-06** — No issue stays `factory-status:running` after the last run of its command has ended, whatever the end: success, block, error, timeout or cancellation. **Touches:** T9, T10, T11, T12, T13.
+- **XC-07** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; its code writes go to branches `factory/fq-*` only. **Touches:** T10, T11, T12, T13.
+- **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch; nothing from a work branch is executed as configuration. **Touches:** T11, T12, T13.
+- **XC-09** — `factory:implement` on an issue without a pull request behaves as in the first slice after each of these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim. **Touches:** T10, T11, T13.
