@@ -36,10 +36,18 @@ export class IssueCommentComponent implements OnInit {
     if (!this.createMode || this.isEditing) {
       return;
     }
-    if (event.key === 'M') {
+    if (event.ctrlKey || event.metaKey || event.altKey || this.isTypingTarget(event.target)) {
+      return;
+    }
+    if (event.key === 'm' || event.key === 'M') {
       this.commentBoxRef.nativeElement.focus();
       this.isEditing = true;
     }
+  }
+
+  private isTypingTarget(target: EventTarget | null): boolean {
+    const el = target as HTMLElement | null;
+    return !!el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable);
   }
 
   ngOnInit(): void {
