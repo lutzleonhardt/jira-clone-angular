@@ -115,6 +115,7 @@ After the live checks the user asked what a plan run and a task run read, with t
 
 - **No run reads comments in this slice, and Task 12.2 stays as planned.** A plan run of Task 12.2 takes title and text of the issue, a task run the block of its task. The target design has every run read the comments written since the factory's last comment; the spec of the second slice left that out on 2026-12-08, because the filter by author is untested and a comment of anyone would otherwise be carried out. Recommended in the session and not objected to: probe the author filter first, then add a task of its own for a plan run that reads comments. No task was added.
 - **The spec of the later spec stage is to be a file on the work branch, not a comment updated in place.** Decided by the user and recorded in the improvements register. The user's example: a comment with the spec, a second comment that asks for a change, the command again; the updated spec would then stand above the comment it answers. It changes the target design of the spec stage and nothing in Tasks 12.2 to 14.
+- **Issue 26 and pull request 27 are closed, and the branch `factory/fq-26` is deleted,** on the user's word after the record of the live checks. This supersedes the line above that keeps them open.
 
 ### Review Focus
 
@@ -221,6 +222,8 @@ The live checks, on the fork against `59a83cf`, the head of `origin/master`, out
 
 Temporary probe of these checks: the one-time loop that found the dispatched run and waited for its end with `gh run watch`. It was typed as a command and is in no file.
 
+After the checks, on the user's word: `gh pr close 27`, `DELETE git/refs/heads/factory/fq-26` and `gh issue close 26` → pull request 27 and issue 26 are closed, the issue still with `factory-status:review`, and the branch is gone from the branch list.
+
 Not tested: a run of `factory-plan` behind an active run of `factory-implement` in the same group, and the reverse; a plan run that hits its timeout; a push of a later plan that cannot be applied; a first plan run on a work branch left without a pull request; a title with a mention on GitHub; a label event from a user without write access; the rendering of `labels.md`.
 
 ### Acceptance Coverage
@@ -266,7 +269,7 @@ Gotchas:
 - A first plan run on a work branch that was left without a pull request counts as moved by its new commit, because `recreate-ref` replaces the branch.
 - A plan run takes about five minutes from its label to its status and about nine until the run is completed on GitHub; gh-aw's last job follows the end job. It costs about 17 AI credits, like a task run.
 - Between the removal of the command label and `factory-status:running` with the start comment, the issue shows nothing new for twenty to thirty-five seconds.
-- State of the fork after the checks: `master` at `59a83cf`. Issue 26 "Factory live check: factory:plan, plain" carries `factory-status:review`; its draft pull request 27 from `factory/fq-26` is open, with the plan of three tasks and their three commits. `fixture.sh clean` does not remove them: the issue has another title than a fixture.
+- State of the fork: `master` at `59a83cf`. Issue 26 and its pull request 27 are closed and `factory/fq-26` is deleted. The work branches `factory/fq-9`, `factory/fq-15` and `factory/fq-22` of earlier checks are left.
 
 ### Git State
 
