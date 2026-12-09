@@ -1,0 +1,212 @@
+// Decides which run of the factory starts for an issue and which status label stands at its end.
+// Pure functions without imports: the caller reads the facts from GitHub and the work branch and
+// writes the labels and comments a decision names.
+// Tested by: node --test .github/factory/transitions.test.mjs
+
+/** One `factory:implement` starts at most this many task runs, the labeled run included. */
+export const MAX_TASK_RUNS = 10;
+
+const PLAN_COMMAND = 'factory:plan';
+const IMPLEMENT_COMMAND = 'factory:implement';
+const RUNNING = 'factory-status:running';
+const YOUR_TURN = 'factory-status:your-turn';
+const BLOCKED = 'factory-status:blocked';
+const REVIEW = 'factory-status:review';
+const STATUS_LABELS = [RUNNING, YOUR_TURN, BLOCKED, REVIEW];
+
+const UNKNOWN_EVENT_COMMENT =
+  'The factory started no run: the trigger or the command of this event is not one it knows. ' +
+  'Its commands are `factory:plan` and `factory:implement`.';
+const UNKNOWN_STATUS_COMMENT =
+  'The factory started no run: the status label of this issue is not one it knows. ' +
+  'Remove that label, then apply the command again.';
+const NO_PLAN_COMMENT =
+  'The factory started no run: the open pull request of this issue has no plan, ' +
+  'so there is no task to implement and no plan to update. Review the pull request. ' +
+  'To start over, close it and apply `factory:plan` or `factory:implement`.';
+const NO_OPEN_TASK_COMMENT =
+  'The factory started no run: the plan of this issue has no open task. Review the pull request. ' +
+  'To continue, add a task to the plan and apply `factory:implement`. ' +
+  'To start over, close the pull request and apply `factory:plan` or `factory:implement`.';
+const CAP_COMMENT =
+  `The chain ended after ${MAX_TASK_RUNS} task runs, the most one \`factory:implement\` starts, ` +
+  'and the plan still has an open task. Apply `factory:implement` to continue.';
+
+/** @typedef {{ number: string, title: string }} Task */
+
+/**
+ * What the caller found when a run starts.
+ * @typedef {object} StartFacts
+ * @property {'label' | 'dispatch'} trigger started by a command label, or dispatched by the chain
+ * @property {string | null} command the command label; not read for a dispatched run
+ * @property {string | null} status the status label of the issue, null for none
+ * @property {boolean} pullRequestOpen an open pull request from the work branch exists
+ * @property {string | null} planText the plan on the work branch, null for none
+ * @property {string[]} commitSubjects the subjects of the commits on the work branch
+ */
+
+/**
+ * 'settle' starts no agent and still sets a status label; 'ignore' and 'reject' change no label.
+ * @typedef {{ action: 'run', kind: 'plan' | 'single-task' }
+ *   | { action: 'run', kind: 'task', task: Task }
+ *   | { action: 'ignore' }
+ *   | { action: 'reject', comment: string }
+ *   | { action: 'settle', status: string }} StartDecision
+ */
+
+/**
+ * What the caller found when a run has ended.
+ * @typedef {object} EndFacts
+ * @property {'plan' | 'single-task' | 'task' | 'none'} kind 'none' when the start ran no agent
+ * @property {string | null} task the number of the task of a task run
+ * @property {number} taskRun which task run of its command this is, counted from 1
+ * @property {boolean} pullRequestOpen an open pull request from the work branch exists
+ * @property {boolean} branchMoved the head of the work branch is another commit than before the run
+ * @property {string | null} planText the plan on the work branch, null for none
+ * @property {string[]} commitSubjects the subjects of the commits on the work branch
+ */
+
+/**
+ * @typedef {object} EndDecision
+ * @property {string | null} status the status label to set, null to leave the labels as they are
+ * @property {number | null} nextTaskRun the count of the task run to dispatch, null for none
+ * @property {string | null} comment a comment for the issue, null for none
+ */
+
+/** @returns {Task | null} */
+function parseTaskHeading(line) {
+  const heading = /^## Task (\d+(?:\.\d+)?)(.*)$/.exec(line);
+  // The number ends at a colon, at white space or at the end of the line: "## Task 3.5.1" and
+  // "## Task 10x" are no tasks.
+  if (heading === null || !/^(?:[:\s]|$)/.test(heading[2])) {
+    return null;
+  }
+  const rest = heading[2].trim();
+  return { number: heading[1], title: rest.startsWith(':') ? rest.slice(1).trim() : '' };
+}
+
+function isDone(taskNumber, commitSubjects) {
+  // The colon closes the number, so "task-1:" does not finish Task 10 and "task-10:" not Task 1.
+  return commitSubjects.some((subject) => subject.startsWith(`task-${taskNumber}:`));
+}
+
+/**
+ * The tasks of a plan in the order of their headings, and the first one without its commit.
+ * @param {string | null} planText
+ * @param {string[]} commitSubjects
+ * @returns {{ tasks: Task[], nextTask: Task | null }}
+ */
+export function planProgress(planText, commitSubjects) {
+  const tasks = (planText ?? '')
+    .split(/\r?\n/)
+    .map(parseTaskHeading)
+    .filter((task) => task !== null);
+  const nextTask = tasks.find((task) => !isDone(task.number, commitSubjects)) ?? null;
+  return { tasks, nextTask };
+}
+
+/** @returns {StartDecision} */
+function reject(comment) {
+  return { action: 'reject', comment };
+}
+
+// The station is read from the pull request and the plan, never from the status label.
+/** @param {StartFacts} facts @returns {StartDecision} */
+function decideCommand({ command, pullRequestOpen, planText, commitSubjects }) {
+  if (!pullRequestOpen) {
+    return { action: 'run', kind: command === PLAN_COMMAND ? 'plan' : 'single-task' };
+  }
+  const { nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask === null) {
+    return reject(planText === null ? NO_PLAN_COMMENT : NO_OPEN_TASK_COMMENT);
+  }
+  if (command === PLAN_COMMAND) {
+    return { action: 'run', kind: 'plan' };
+  }
+  return { action: 'run', kind: 'task', task: nextTask };
+}
+
+// A chain keeps `factory-status:running` between two of its runs, so a dispatched run without that
+// label continues nothing.
+/** @param {StartFacts} facts @returns {StartDecision} */
+function decideDispatchedStart({ status, pullRequestOpen, planText, commitSubjects }) {
+  if (status !== RUNNING) {
+    return { action: 'ignore' };
+  }
+  // Without its pull request a task run has nothing to add its commit to.
+  if (!pullRequestOpen) {
+    return { action: 'settle', status: BLOCKED };
+  }
+  const { nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask === null) {
+    return { action: 'settle', status: REVIEW };
+  }
+  return { action: 'run', kind: 'task', task: nextTask };
+}
+
+/**
+ * @param {StartFacts} facts
+ * @returns {StartDecision}
+ */
+export function decideStart(facts) {
+  const { trigger, command, status } = facts;
+  if (status !== null && !STATUS_LABELS.includes(status)) {
+    return reject(UNKNOWN_STATUS_COMMENT);
+  }
+  if (trigger === 'dispatch') {
+    return decideDispatchedStart(facts);
+  }
+  if (trigger !== 'label' || (command !== PLAN_COMMAND && command !== IMPLEMENT_COMMAND)) {
+    return reject(UNKNOWN_EVENT_COMMENT);
+  }
+  if (status === RUNNING) {
+    return { action: 'ignore' };
+  }
+  return decideCommand(facts);
+}
+
+/** @returns {EndDecision} */
+function endWith(status, comment = null) {
+  return { status, nextTaskRun: null, comment };
+}
+
+/** @param {EndFacts} facts @returns {EndDecision} */
+function decideTaskRunEnd({ task, taskRun, planText, commitSubjects }) {
+  if (!isDone(task, commitSubjects)) {
+    return endWith(BLOCKED);
+  }
+  if (planProgress(planText, commitSubjects).nextTask === null) {
+    return endWith(REVIEW);
+  }
+  // A count that is no whole number from 1 on would never reach the cap.
+  if (!Number.isInteger(taskRun) || taskRun < 1) {
+    return endWith(BLOCKED);
+  }
+  if (taskRun >= MAX_TASK_RUNS) {
+    return endWith(YOUR_TURN, CAP_COMMENT);
+  }
+  return { status: RUNNING, nextTaskRun: taskRun + 1, comment: null };
+}
+
+/**
+ * The outcome of a run is read from the work branch and the pull request, not from a report of
+ * the agent.
+ * @param {EndFacts} facts
+ * @returns {EndDecision}
+ */
+export function decideEnd(facts) {
+  const { kind, pullRequestOpen, branchMoved, planText } = facts;
+  switch (kind) {
+    case 'none':
+      return { status: null, nextTaskRun: null, comment: null };
+    case 'plan':
+      return endWith(pullRequestOpen && planText !== null && branchMoved ? YOUR_TURN : BLOCKED);
+    case 'single-task':
+      return endWith(pullRequestOpen ? REVIEW : BLOCKED);
+    case 'task':
+      return decideTaskRunEnd(facts);
+    default:
+      // The run is over, so an unknown kind must not leave `factory-status:running` behind.
+      return endWith(BLOCKED);
+  }
+}
