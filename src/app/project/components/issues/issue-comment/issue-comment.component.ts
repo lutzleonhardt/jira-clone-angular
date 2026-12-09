@@ -36,7 +36,15 @@ export class IssueCommentComponent implements OnInit {
     if (!this.createMode || this.isEditing) {
       return;
     }
-    if (event.key === 'M') {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    // Plain "m" must not steal focus while the user types in another field.
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('input, textarea, select, [contenteditable]')) {
+      return;
+    }
+    if (event.key === 'm' || event.key === 'M') {
       this.commentBoxRef.nativeElement.focus();
       this.isEditing = true;
     }
