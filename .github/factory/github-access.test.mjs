@@ -8,6 +8,10 @@ import { describe, test } from 'node:test';
 import { createGitHubAccess } from './github-access.mjs';
 
 const PLAN_TEXT = '# Plan\n\n## Task 1: Add the model\n';
+const COMMITS = [
+  { sha: 'a1b2c3d', subject: 'docs: add the plan' },
+  { sha: 'e4f5a6b', subject: 'task-1: add the model' }
+];
 
 function failure(stderr) {
   return Object.assign(new Error('Command failed: gh'), { stderr });
@@ -22,7 +26,7 @@ function access(answers = {}) {
     labels: '["bug","factory-status:blocked"]\n',
     pullRequests: '[11]\n',
     plan: PLAN_TEXT,
-    comparison: '["docs: add the plan","task-1: add the model"]\n',
+    comparison: `${JSON.stringify(COMMITS)}\n`,
     ...answers
   };
   const kindOf = (args) => {
@@ -48,7 +52,7 @@ describe('facts of an issue', () => {
       labels: ['bug', 'factory-status:blocked'],
       pullRequest: 11,
       planText: PLAN_TEXT,
-      commitSubjects: ['docs: add the plan', 'task-1: add the model']
+      commits: COMMITS
     });
     const [labels, pullRequests, plan, comparison] = calls;
     assert.deepEqual(labels.slice(0, 5), ['issue', 'view', '7', '--repo', 'owner/repo']);
@@ -70,7 +74,7 @@ describe('facts of an issue', () => {
       labels: ['bug', 'factory-status:blocked'],
       pullRequest: null,
       planText: null,
-      commitSubjects: []
+      commits: []
     });
   });
 
@@ -118,6 +122,28 @@ describe('writes to an issue', () => {
         'owner/repo',
         '--body',
         'first line\n\nRun log: https://example.test/1'
+      ]
+    ]);
+  });
+});
+
+describe('next run of a chain', () => {
+  test('T11-AC-05: it is dispatched on the default branch with the issue and the context', () => {
+    const { calls, github } = access();
+    github.dispatchTaskRun({ actor: 'octocat', factory_task_run: '2' });
+    assert.deepEqual(calls, [
+      [
+        'workflow',
+        'run',
+        'factory-implement.lock.yml',
+        '--repo',
+        'owner/repo',
+        '--ref',
+        'master',
+        '-f',
+        'item_number=7',
+        '-f',
+        'aw_context={"actor":"octocat","factory_task_run":"2"}'
       ]
     ]);
   });

@@ -32,6 +32,11 @@ const NO_OPEN_TASK_COMMENT =
   'The factory started no run: the plan of this issue has no open task. Review the pull request. ' +
   'To continue, add a task to the plan and apply `factory:implement`. ' +
   'To start over, close the pull request and apply `factory:plan` or `factory:implement`.';
+const NO_PULL_REQUEST_COMMENT =
+  'The chain stopped: this issue has no open pull request any more, so a task run has nothing ' +
+  'to add its commit to. Apply `factory:plan` or `factory:implement` to start over.';
+const CHAIN_DONE_COMMENT =
+  'The chain ended: this issue has no open task left. Review the pull request.';
 const CAP_COMMENT =
   `The chain ended after ${MAX_TASK_RUNS} task runs, the most one \`factory:implement\` starts, ` +
   'and the plan still has an open task. Apply `factory:implement` to continue.';
@@ -51,11 +56,12 @@ const CAP_COMMENT =
 
 /**
  * 'settle' starts no agent and still sets a status label; 'ignore' and 'reject' change no label.
+ * Only 'ignore' carries no comment for the issue.
  * @typedef {{ action: 'run', kind: 'plan' | 'single-task' }
  *   | { action: 'run', kind: 'task', task: Task }
  *   | { action: 'ignore' }
  *   | { action: 'reject', comment: string }
- *   | { action: 'settle', status: string }} StartDecision
+ *   | { action: 'settle', status: string, comment: string }} StartDecision
  */
 
 /**
@@ -89,9 +95,18 @@ function parseTaskHeading(line) {
   return { number: heading[1], title: rest.startsWith(':') ? rest.slice(1).trim() : '' };
 }
 
-function isDone(taskNumber, commitSubjects) {
+/**
+ * A task is done by a commit whose subject starts with `task-<number>:`.
+ * @param {string} subject
+ * @param {string} taskNumber
+ */
+export function isTaskCommit(subject, taskNumber) {
   // The colon closes the number, so "task-1:" does not finish Task 10 and "task-10:" not Task 1.
-  return commitSubjects.some((subject) => subject.startsWith(`task-${taskNumber}:`));
+  return subject.startsWith(`task-${taskNumber}:`);
+}
+
+function isDone(taskNumber, commitSubjects) {
+  return commitSubjects.some((subject) => isTaskCommit(subject, taskNumber));
 }
 
 /**
@@ -139,11 +154,11 @@ function decideDispatchedStart({ status, pullRequestOpen, planText, commitSubjec
   }
   // Without its pull request a task run has nothing to add its commit to.
   if (!pullRequestOpen) {
-    return { action: 'settle', status: BLOCKED };
+    return { action: 'settle', status: BLOCKED, comment: NO_PULL_REQUEST_COMMENT };
   }
   const { nextTask } = planProgress(planText, commitSubjects);
   if (nextTask === null) {
-    return { action: 'settle', status: REVIEW };
+    return { action: 'settle', status: REVIEW, comment: CHAIN_DONE_COMMENT };
   }
   return { action: 'run', kind: 'task', task: nextTask };
 }

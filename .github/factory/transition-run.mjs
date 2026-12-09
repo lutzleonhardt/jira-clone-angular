@@ -1,8 +1,11 @@
 // Entry point of the start and the end job of a factory workflow. It reads the facts of the
-// issue, asks transitions.mjs for the decision and writes the labels and comments it names.
+// issue, asks transitions.mjs for the decision and writes the labels and comments it names; the
+// end job also starts the next run of a chain.
 // Usage: node transition-run.mjs <start|end>
-// Environment: GITHUB_REPOSITORY, ISSUE and GH_TOKEN. start also reads GITHUB_EVENT_NAME, COMMAND
-// and GITHUB_OUTPUT; end reads KIND and TASK, the outputs of start, and RUN_URL.
+// Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME and GH_TOKEN. start also reads COMMAND
+// and GITHUB_OUTPUT. end reads KIND and TASK, the outputs of start, and RUN_URL; for the context
+// of a chain it reads AW_CONTEXT in a dispatched run, and COMMAND, GITHUB_ACTOR, GITHUB_RUN_ID
+// and GITHUB_WORKFLOW_REF in a run started by a label.
 // Tested by: node --test .github/factory/transition-run.test.mjs
 
 import { appendFileSync } from 'node:fs';
@@ -15,25 +18,50 @@ import {
   RUNNING,
   STATUS_LABEL_PREFIX,
   decideEnd,
-  decideStart
+  decideStart,
+  isTaskCommit
 } from './transitions.mjs';
+
+// The factory's own key in the context of a run: which task run of its command the run is,
+// counted from 1.
+const TASK_RUN_KEY = 'factory_task_run';
 
 const IGNORED_COMMENT =
   `The factory ignored this command: the issue carries \`${RUNNING}\`, so a run is active. ` +
   'If no run is active, remove that label and apply the command again.';
+const NEXT_RUN_COMMENT = 'The next task run starts by itself.';
+const LAST_TASK_COMMENT = 'The plan has no open task left. Review the pull request.';
+const NO_COUNT_COMMENT =
+  'The chain stopped: this run cannot tell which task run of its command it is. ' +
+  'Apply `factory:implement` to continue.';
+const DISPATCH_FAILED_COMMENT =
+  'The chain stopped: the next task run could not be started. ' +
+  'Apply `factory:implement` to continue.';
 
 /** @typedef {import('./github-access.mjs').IssueFacts} IssueFacts */
+/** @typedef {import('./transitions.mjs').EndDecision} EndDecision */
 
 /**
- * The two writes a decision can ask for.
+ * The writes a decision can ask for.
  * @typedef {object} IssueWriter
  * @property {(change: { add: string[], remove: string[] }) => void} changeLabels
  * @property {(body: string) => void} comment
+ * @property {(context: Record<string, string>) => void} dispatchTaskRun
  */
 
 /**
  * What the start job hands to the later jobs; kind is 'none' when no agent may run.
  * @typedef {{ kind: string, task: string, pr_number: string }} StartOutputs
+ */
+
+/**
+ * A run as its end job knows it. context is what gh-aw calls `aw_context`: the next run of a
+ * chain receives it, and its role check validates the actor it names.
+ * @typedef {object} EndedRun
+ * @property {string} kind the kind the start job decided
+ * @property {string | null} task the number of the task of a task run
+ * @property {string} runUrl
+ * @property {Record<string, string>} context
  */
 
 function isStatusLabel(label) {
@@ -44,6 +72,11 @@ function isStatusLabel(label) {
 function currentStatus(labels) {
   const statuses = labels.filter(isStatusLabel);
   return statuses.includes(RUNNING) ? RUNNING : (statuses[0] ?? null);
+}
+
+/** @param {IssueFacts} facts */
+function subjectsOf(facts) {
+  return facts.commits.map((commit) => commit.subject);
 }
 
 /** @param {IssueWriter} writer @param {string[]} add @param {string[]} remove */
@@ -59,12 +92,65 @@ function replaceStatus(writer, labels, status, alsoRemove = []) {
   applyLabels(writer, labels.includes(status) ? [] : [status], [...others, ...alsoRemove]);
 }
 
-function blockedComment(kind, runUrl) {
-  const missing = kind === 'single-task' ? 'a pull request' : 'its result';
+function missingResult(kind, task) {
+  if (kind === 'single-task') {
+    return 'a pull request';
+  }
+  return kind === 'task' && task !== null ? `the commit of task ${task}` : 'its result';
+}
+
+function blockedComment({ kind, task, runUrl }) {
   return (
-    `This run ended without ${missing}, so the issue is now \`${BLOCKED}\`. ` +
+    `This run ended without ${missingResult(kind, task)}, so the issue is now \`${BLOCKED}\`. ` +
     `Apply \`factory:implement\` to retry.\n\nRun log: ${runUrl}`
   );
+}
+
+/** @param {EndDecision} decision @param {string} runUrl */
+function afterFinishedTask(decision, runUrl) {
+  if (decision.status === RUNNING) {
+    return NEXT_RUN_COMMENT;
+  }
+  if (decision.status === BLOCKED) {
+    return `${decision.comment ?? NO_COUNT_COMMENT}\n\nRun log: ${runUrl}`;
+  }
+  return decision.comment ?? LAST_TASK_COMMENT;
+}
+
+/**
+ * The one comment of a run that names its outcome: the commit of a finished task with what
+ * follows, or the run log of a run that did not reach its result. A single-task run that opened
+ * its pull request gets none, because gh-aw names that pull request.
+ * @param {EndDecision} decision
+ * @param {EndedRun} run
+ * @param {IssueFacts} facts
+ * @returns {string | null}
+ */
+function endComment(decision, run, facts) {
+  const commit =
+    run.kind === 'task'
+      ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
+      : undefined;
+  if (commit !== undefined) {
+    return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision, run.runUrl)}`;
+  }
+  return decision.status === BLOCKED ? blockedComment(run) : null;
+}
+
+// A chain whose next run does not start must not keep `factory-status:running`, so a failed
+// dispatch turns the decision into blocked.
+/** @returns {EndDecision} the decision as it was carried out */
+function dispatchNextRun(decision, context, writer) {
+  if (decision.nextTaskRun === null) {
+    return decision;
+  }
+  try {
+    writer.dispatchTaskRun({ ...context, [TASK_RUN_KEY]: String(decision.nextTaskRun) });
+    return decision;
+  } catch (error) {
+    console.error(`dispatch of the next task run failed: ${error.stderr ?? error.message}`);
+    return { status: BLOCKED, nextTaskRun: null, comment: DISPATCH_FAILED_COMMENT };
+  }
 }
 
 /**
@@ -80,7 +166,7 @@ export function startRun(facts, { trigger, command }, writer) {
     status: currentStatus(facts.labels),
     pullRequestOpen: facts.pullRequest !== null,
     planText: facts.planText,
-    commitSubjects: facts.commitSubjects
+    commitSubjects: subjectsOf(facts)
   });
   switch (decision.action) {
     case 'run':
@@ -88,6 +174,7 @@ export function startRun(facts, { trigger, command }, writer) {
       break;
     case 'settle':
       replaceStatus(writer, facts.labels, decision.status);
+      writer.comment(decision.comment);
       break;
     case 'reject':
       writer.comment(decision.comment);
@@ -109,19 +196,22 @@ export function startRun(facts, { trigger, command }, writer) {
 
 /**
  * @param {IssueFacts} facts
- * @param {{ kind: string, task: string | null, runUrl: string }} run
+ * @param {EndedRun} run
  * @param {IssueWriter} writer
- * @returns {import('./transitions.mjs').EndDecision}
+ * @returns {EndDecision} the decision as it was carried out
  */
-export function endRun(facts, { kind, task, runUrl }, writer) {
-  // Without taskRun and branchMoved, a plan run and a task run with a task left end as blocked.
-  const decision = decideEnd({
-    kind,
-    task,
+export function endRun(facts, run, writer) {
+  // Without branchMoved a plan run ends as blocked.
+  const decided = decideEnd({
+    kind: run.kind,
+    task: run.task,
+    taskRun: Number(run.context[TASK_RUN_KEY]),
     pullRequestOpen: facts.pullRequest !== null,
     planText: facts.planText,
-    commitSubjects: facts.commitSubjects
+    commitSubjects: subjectsOf(facts)
   });
+  // Before the label write: the status this run leaves depends on whether the next one started.
+  const decision = dispatchNextRun(decided, run.context, writer);
   // The command of an event the workflow dropped is still on the issue: only a run removes it.
   const commandsLeft = facts.labels.filter((label) => COMMAND_LABELS.includes(label));
   if (decision.status === null) {
@@ -129,10 +219,55 @@ export function endRun(facts, { kind, task, runUrl }, writer) {
   } else {
     replaceStatus(writer, facts.labels, decision.status, commandsLeft);
   }
-  if (decision.status === BLOCKED) {
-    writer.comment(blockedComment(kind, runUrl));
+  const comment = endComment(decision, run, facts);
+  if (comment !== null) {
+    writer.comment(comment);
   }
   return decision;
+}
+
+/**
+ * The context of this run for the next run of its chain. A run started by a label builds it; a
+ * dispatched run passes on what it received, so every run of a chain names the person who set
+ * the label. gh-aw takes strings only.
+ * @param {Record<string, string | undefined>} env
+ * @returns {Record<string, string>}
+ */
+export function chainContext(env) {
+  if (env.GITHUB_EVENT_NAME !== 'issues') {
+    const received = JSON.parse(env.AW_CONTEXT ?? '');
+    if (received === null || typeof received !== 'object' || Array.isArray(received)) {
+      throw new Error('AW_CONTEXT is not an object');
+    }
+    return received;
+  }
+  const context = {
+    run_id: env.GITHUB_RUN_ID,
+    repo: env.GITHUB_REPOSITORY,
+    workflow_id: env.GITHUB_WORKFLOW_REF,
+    actor: env.GITHUB_ACTOR,
+    event_type: 'issues',
+    trigger_label: env.COMMAND,
+    item_type: 'issue',
+    item_number: env.ISSUE,
+    [TASK_RUN_KEY]: '1'
+  };
+  const missing = Object.keys(context).filter((key) => !context[key]);
+  if (missing.length > 0) {
+    throw new Error(`the context of this run lacks ${missing.join(', ')}`);
+  }
+  return context;
+}
+
+// A run without a usable context still has to settle its labels; without the count of task
+// runs it dispatches nothing.
+function chainContextOrEmpty(env) {
+  try {
+    return chainContext(env);
+  } catch (error) {
+    console.error(`no context for a next run: ${error.message}`);
+    return {};
+  }
 }
 
 function requireEnv(name) {
@@ -167,14 +302,15 @@ function main() {
   }
   const github = createGitHubAccess({ repo: requireEnv('GITHUB_REPOSITORY'), issue });
   const facts = github.readFacts();
-  const { labels, pullRequest, planText, commitSubjects } = facts;
-  log('facts', { labels, pullRequest, plan: planText !== null, commits: commitSubjects.length });
+  const { labels, pullRequest, planText, commits } = facts;
+  log('facts', { labels, pullRequest, plan: planText !== null, commits: commits.length });
 
   if (step === 'end') {
     const run = {
       kind: requireEnv('KIND'),
       task: process.env.TASK || null,
-      runUrl: requireEnv('RUN_URL')
+      runUrl: requireEnv('RUN_URL'),
+      context: chainContextOrEmpty(process.env)
     };
     log('decision', endRun(facts, run, github));
     return;

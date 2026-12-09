@@ -175,7 +175,10 @@ describe('start decision for a dispatched run', () => {
         status: RUNNING,
         ...STATIONS[station]
       });
-      assert.deepEqual(decision, { action: 'settle', status: REVIEW }, station);
+      assert.deepEqual(Object.keys(decision), ['action', 'status', 'comment'], station);
+      assert.equal(decision.action, 'settle', station);
+      assert.equal(decision.status, REVIEW, station);
+      assert.match(decision.comment, /chain ended.*no open task/, station);
     }
   });
 
@@ -192,7 +195,10 @@ describe('start decision for a dispatched run', () => {
         status: RUNNING,
         ...facts
       });
-      assert.deepEqual(decision, { action: 'settle', status: BLOCKED });
+      assert.deepEqual(Object.keys(decision), ['action', 'status', 'comment']);
+      assert.equal(decision.action, 'settle');
+      assert.equal(decision.status, BLOCKED);
+      assert.match(decision.comment, /chain stopped.*no open pull request/);
     }
   });
 });

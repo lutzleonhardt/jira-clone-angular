@@ -1,15 +1,18 @@
-// Reads the facts of an issue from GitHub and writes its labels and comments, all through `gh`.
+// Reads the facts of an issue from GitHub, writes its labels and comments and starts the next run
+// of a chain, all through `gh`.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
 import { execFileSync } from 'node:child_process';
 
 const DEFAULT_BRANCH = 'master';
+// The compiled workflow every task run of a chain is a run of.
+const TASK_RUN_WORKFLOW = 'factory-implement.lock.yml';
 
 const LABEL_NAMES = '[.labels[].name]';
 // A pull request from a fork can carry the same branch name; it is not the work branch.
 const OWN_PULL_REQUEST_NUMBERS = '[.[] | select(.isCrossRepository | not) | .number]';
-const COMMIT_SUBJECTS = '[.commits[].commit.message | split("\\n")[0]]';
+const COMMITS = '[.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]';
 
 /**
  * What GitHub knows about an issue and its work branch `factory/fq-<issue>`.
@@ -17,8 +20,8 @@ const COMMIT_SUBJECTS = '[.commits[].commit.message | split("\\n")[0]]';
  * @property {string[]} labels the labels of the issue
  * @property {number | null} pullRequest the open pull request from the work branch, null for none
  * @property {string | null} planText the plan on the work branch, null for none
- * @property {string[]} commitSubjects the subjects of the commits the work branch has ahead of
- *   the default branch
+ * @property {{ sha: string, subject: string }[]} commits the commits the work branch has ahead
+ *   of the default branch, oldest first
  */
 
 /** @param {string[]} args @returns {string} the standard output of `gh` */
@@ -65,11 +68,11 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
     return apiOrNull(['-H', 'Accept: application/vnd.github.raw+json', path]);
   }
 
-  function readCommitSubjects() {
+  function readCommits() {
     // The comparison lists at most 250 commits.
     const comparison = `repos/${repo}/compare/${DEFAULT_BRANCH}...${workBranch}`;
-    const subjects = apiOrNull([comparison, '--jq', COMMIT_SUBJECTS]);
-    return subjects === null ? [] : JSON.parse(subjects);
+    const commits = apiOrNull([comparison, '--jq', COMMITS]);
+    return commits === null ? [] : JSON.parse(commits);
   }
 
   return {
@@ -79,7 +82,7 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
         labels: readLabels(),
         pullRequest: readPullRequest(),
         planText: readPlan(),
-        commitSubjects: readCommitSubjects()
+        commits: readCommits()
       };
     },
 
@@ -93,6 +96,16 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
     /** @param {string} body */
     comment(body) {
       gh(['issue', 'comment', issue, ...inRepo, '--body', body]);
+    },
+
+    /**
+     * Starts the next task run of the chain. Always on the default branch: a run takes the
+     * workflow and the factory scripts from the ref it is dispatched on.
+     * @param {Record<string, string>} context becomes the input `aw_context` of that run
+     */
+    dispatchTaskRun(context) {
+      const inputs = ['-f', `item_number=${issue}`, '-f', `aw_context=${JSON.stringify(context)}`];
+      gh(['workflow', 'run', TASK_RUN_WORKFLOW, ...inRepo, '--ref', DEFAULT_BRANCH, ...inputs]);
     }
   };
 }
