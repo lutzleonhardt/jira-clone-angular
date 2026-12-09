@@ -48,13 +48,13 @@ sequenceDiagram
 
 A dispatched run that finds no open pull request, or no open task, starts no agent: `transition_start` sets `factory-status:blocked` or `factory-status:review` with a comment.
 
-gh-aw posts no comment of its own in any run. The comment of `transition_end` is the one trace a run leaves on the issue, and it ends with the link to the run.
+gh-aw posts no comment of its own in any run. A run that starts an agent leaves two comments of the factory on the issue, one of `transition_start` when it begins and one of `transition_end` with its outcome; both end with the link to the run.
 
 ### Files Modified
 
-- `.github/workflows/factory-implement.md` (modified) — `checkout.fetch` for the work branches, the agent gated on `single-task` or `task`, `needs: [activation]` on `transition_start`, `transition_end` with `actions: write` and the context of a dispatched run, `title-prefix` on `create-pull-request`, `push-to-pull-request-branch`, a prompt with a kind line and one section per kind of run, and gh-aw's own comments switched off (`status-comment: false`, `activation-comments: false`)
+- `.github/workflows/factory-implement.md` (modified) — `checkout.fetch` for the work branches, the agent gated on `single-task` or `task`, `needs: [activation]` on `transition_start`, `transition_end` with `actions: write` and the context of a dispatched run, `title-prefix` on `create-pull-request`, `push-to-pull-request-branch`, a prompt with a kind line and one section per kind of run, gh-aw's own comments switched off (`status-comment: false`, `activation-comments: false`), and `RUN_URL` for `transition_start`
 - `.github/workflows/factory-implement.lock.yml` (modified) — recompiled
-- `.github/factory/transition-run.mjs` (modified) — the end step supplies the count of task runs, starts the next run and writes the one comment of a run with its run link, for a task run and for a single-task run; the start step posts the comment of a settled run; `chainContext` builds or passes on the context
+- `.github/factory/transition-run.mjs` (modified) — the end step supplies the count of task runs, starts the next run and writes the one comment of a run with its run link, for a task run and for a single-task run; the start step posts the start comment of a run and the comment of a settled run; `chainContext` builds or passes on the context
 - `.github/factory/transition-run.test.mjs` (modified) — 31 tests, 15 of them new and 2 of Task 10 replaced: the outcomes of a task run and the context of a chain
 - `.github/factory/github-access.mjs` (modified) — the facts carry `commits` with `sha` and `subject`; `dispatchTaskRun` calls `gh workflow run` on the default branch
 - `.github/factory/github-access.test.mjs` (modified) — the new shape of the facts and the dispatch call, 6 tests
@@ -110,11 +110,12 @@ The lines below were added after the first live check, in the same session as th
 Decided by the user after the first live check:
 
 - **gh-aw's own comments are switched off, and every run leaves one comment of the factory.** The user read issue 18 while the chain ran and found it confusing: the first run showed four comments (gh-aw's start comment, its "Commit pushed", the comment of `transition_end`, gh-aw's "completed successfully"), every later run one, and "completed successfully" stood in the middle of a chain that went on. gh-aw comments a run started by a label and no dispatched run. `on.status-comment: false` removes the start and the end comment, `safe-outputs.activation-comments: false` the link comments after a pull request and a push. Rejected: an entry in the improvements register with the comments left as they are.
+- **Every run that starts an agent gets a start comment with the link to its run.** With gh-aw's comments gone, the user missed the message that a run began, because it carried the link to follow the run. `transition_start` posts "Started task N.", or "Started a single-task run.", and `Run log:` with the link, in the step that sets `factory-status:running`, for a labeled and for a dispatched run alike. The comment names the number of the task and not its title: a title is text of the work branch and could mention a user.
 - **The second `factory:implement` on issue 18 came from `live-check.sh … again`,** not from the user: the script runs under the user's `gh` login, so the timeline names the user. No change followed.
 
 Made while building the change:
 
-- **Every end comment ends with `Run log: <url>`.** With gh-aw's start comment gone, nothing else on the issue links a run that succeeded.
+- **Every end comment ends with `Run log: <url>`,** like the start comment, so the outcome of a run can be followed back without scrolling to its start.
 - **A single-task run that opened its pull request now gets a comment of `transition_end`:** "Pull request #N is open. Review it." It replaces gh-aw's "Pull request created". This supersedes the decision of Task 10 that such a run gets no comment of the end step.
 - **`messages.append-only-comments` is removed.** It decided how gh-aw's end comment is written, and that comment no longer exists.
 - **The reaction on the issue stays.** gh-aw adds it in `activation`, for a run started by a label only; it is the first sign that a command was seen.
@@ -126,12 +127,12 @@ Made while building the change:
   - A task run whose commit is on the work branch starts the next run while a task is open and the count is below ten, and the issue keeps `factory-status:running`; without an open task it ends as `factory-status:review`, as the tenth run as `factory-status:your-turn`.
   - A task run without its commit, and one whose next run cannot be started, ends as `factory-status:blocked` with a comment and starts nothing.
   - Every dispatched run receives the context of the first run with only the count changed, so its role check names the person who set the label.
-  - Every run that started an agent leaves exactly one comment on the issue, written by `transition_end`, with its outcome and the link to its run; gh-aw adds none.
+  - Every run that starts an agent leaves two comments on the issue, one when it begins and one with its outcome, both with the link to its run; gh-aw adds none.
 - **Plan deviations:**
   - Instruction 2 and the Key Discovery "It cannot change the skills or the prompt" → after the switch the working tree holds the skills of the work branch, and the stub loads none → settled in Task 13; user.
   - Instruction 3, "asks for exactly this" → the stub may also report a failed step with `add_comment`; its switch is two commands, as Task 8 found.
   - Instruction 5, "the commit after a finished task, the run after a block" → also a comment for a settled run and for a failed dispatch, and every comment links its run.
-  - Not in the plan: gh-aw's start, end and link comments are switched off, and a single-task run gets its comment from `transition_end` → one picture for every kind of start; user.
+  - Not in the plan: gh-aw's start, end and link comments are switched off, `transition_start` posts a start comment, and a single-task run gets its end comment from `transition_end` → one picture for every kind of start; user.
   - Instruction 8 → the first check ran; the cancelled run and the timeout are open.
   - Not in the plan: a failed dispatch and an unusable context end as blocked; `fixture.sh clean`; the export `isTaskCommit`; `commits` in place of `commitSubjects`; the longer wait and the run lines of `live-check.sh`.
   - Key Locations: complete; `github-access.test.mjs` and `transition-run.test.mjs` are the tests of the access layer.

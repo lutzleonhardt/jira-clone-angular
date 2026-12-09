@@ -60,13 +60,13 @@ flowchart LR
 
 The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run and the commit of its task in the case of a task run, and that a human has to act.
 
-Every run that started an agent leaves exactly one comment on the issue, written by `transition_end`: what the run reached and the link to its run log. The comments gh-aw would add by itself, at the start and the end of a run and after a pull request or a push, are switched off in the workflow: a run the chain starts would get none of them, so the issue would show a different picture for the first run than for the others.
+Every run that starts an agent leaves two comments on the issue: `transition_start` says what started, `transition_end` what the run reached, and both link the run log. The comments gh-aw would add by itself, at the start and the end of a run and after a pull request or a push, are switched off in the workflow: a run the chain starts would get none of them, so the issue would show a different picture for the first run than for the others.
 
 No label locks an issue. After a pull request was merged or closed, `factory-status:review` stays on the issue and means nothing for the next command: with no open pull request, `factory:implement` starts a new single-task run.
 
 ## Starting and retrying
 
-Apply `factory:implement` to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label; on a blocked issue that is the retry. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes.
+Apply `factory:implement` to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label; on a blocked issue that is the retry. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes. The comment that links the run comes together with `factory-status:running`.
 
 Only actors with the role admin, maintainer or write start a run. A label event from anyone else starts nothing and leaves the labels as they are.
 

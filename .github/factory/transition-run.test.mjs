@@ -60,7 +60,7 @@ function recorder() {
 
 function start(issueFacts, event = LABELED) {
   const writer = recorder();
-  const { outputs } = startRun(issueFacts, event, writer);
+  const { outputs } = startRun(issueFacts, { runUrl: RUN_URL, ...event }, writer);
   return { outputs, writes: writer.writes };
 }
 
@@ -76,13 +76,16 @@ function commentsOf(writes) {
 describe('start step', () => {
   test('T10-AC-01: the command on an issue without a pull request starts a single-task run', () => {
     const { outputs, writes } = start(facts({ labels: ['bug'] }));
-    assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [] } }]);
+    assert.deepEqual(writes, [
+      { labels: { add: [RUNNING], remove: [] } },
+      { comment: `Started a single-task run.\n\nRun log: ${RUN_URL}` }
+    ]);
     assert.deepEqual(outputs, { kind: 'single-task', task: '', pr_number: '' });
   });
 
   test('T10-AC-02: on a blocked issue without a pull request the command starts a new run', () => {
     const { outputs, writes } = start(facts({ labels: ['bug', BLOCKED] }));
-    assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [BLOCKED] } }]);
+    assert.deepEqual(writes[0], { labels: { add: [RUNNING], remove: [BLOCKED] } });
     assert.equal(outputs.kind, 'single-task');
   });
 
@@ -104,7 +107,7 @@ describe('start step', () => {
 
   test('XC-05: a run removes every other status label in the call that sets running', () => {
     const { writes } = start(facts({ labels: [YOUR_TURN, 'bug', BLOCKED] }));
-    assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [YOUR_TURN, BLOCKED] } }]);
+    assert.deepEqual(writes[0], { labels: { add: [RUNNING], remove: [YOUR_TURN, BLOCKED] } });
   });
 
   test('with several status labels running wins, and the command is ignored', () => {
@@ -144,13 +147,13 @@ describe('start step', () => {
 
   test('T11-AC-01: a dispatched run of a chain starts the task run for the next open task', () => {
     const { outputs, writes } = start(chainFacts(TASK_1_DONE), DISPATCHED);
-    assert.deepEqual(writes, []);
+    assert.deepEqual(writes, [{ comment: `Started task 2.\n\nRun log: ${RUN_URL}` }]);
     assert.deepEqual(outputs, { kind: 'task', task: '2', pr_number: '14' });
   });
 
   test('a task run hands the number of its task and of the pull request to the later jobs', () => {
     const { outputs, writes } = start(chainFacts(TASK_1_DONE, [YOUR_TURN]));
-    assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [YOUR_TURN] } }]);
+    assert.deepEqual(writes[0], { labels: { add: [RUNNING], remove: [YOUR_TURN] } });
     assert.deepEqual(outputs, { kind: 'task', task: '2', pr_number: '14' });
   });
 });

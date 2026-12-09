@@ -6,7 +6,7 @@ on:
     events: [issues]
   roles: [admin, maintainer, write]
   # gh-aw posts no start and no end comment: a run the chain dispatches would get neither.
-  # What a run did is said by one comment of transition_end, for every kind of start.
+  # transition_start and transition_end comment a run instead, for every kind of start.
   status-comment: false
 
 engine: copilot
@@ -91,6 +91,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number || inputs.item_number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       COMMAND: ${{ github.event.label.name }}
     steps:
       # No ref: the commit this workflow file comes from, which for a label event is the head

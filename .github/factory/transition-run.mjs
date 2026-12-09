@@ -2,10 +2,10 @@
 // issue, asks transitions.mjs for the decision and writes the labels and comments it names; the
 // end job also starts the next run of a chain.
 // Usage: node transition-run.mjs <start|end>
-// Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME and GH_TOKEN. start also reads COMMAND
-// and GITHUB_OUTPUT. end reads KIND and TASK, the outputs of start, and RUN_URL; for the context
-// of a chain it reads AW_CONTEXT in a dispatched run, and COMMAND, GITHUB_ACTOR, GITHUB_RUN_ID
-// and GITHUB_WORKFLOW_REF in a run started by a label.
+// Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME, RUN_URL and GH_TOKEN. start also
+// reads COMMAND and GITHUB_OUTPUT. end reads KIND and TASK, the outputs of start; for the
+// context of a chain it reads AW_CONTEXT in a dispatched run, and COMMAND, GITHUB_ACTOR,
+// GITHUB_RUN_ID and GITHUB_WORKFLOW_REF in a run started by a label.
 // Tested by: node --test .github/factory/transition-run.test.mjs
 
 import { appendFileSync } from 'node:fs';
@@ -136,8 +136,8 @@ function outcomeText(decision, run, facts) {
 }
 
 /**
- * The one comment a run leaves on the issue: its outcome and the link to the run. gh-aw's own
- * comments are switched off in the workflow, so this is the only trace of a run on the issue.
+ * The comment at the end of a run: its outcome and the link to the run. gh-aw's own comments
+ * are switched off in the workflow, so the start and the end comment are all a run shows.
  * @param {EndDecision} decision
  * @param {EndedRun} run
  * @param {IssueFacts} facts
@@ -164,13 +164,19 @@ function dispatchNextRun(decision, context, writer) {
   }
 }
 
+// The first trace of a run on the issue, and the link to follow it while it runs.
+function startedComment(decision, runUrl) {
+  const what = decision.kind === 'task' ? `task ${decision.task.number}` : `a ${decision.kind} run`;
+  return `Started ${what}.\n\nRun log: ${runUrl}`;
+}
+
 /**
  * @param {IssueFacts} facts
- * @param {{ trigger: string, command: string | null }} event
+ * @param {{ trigger: string, command: string | null, runUrl: string }} event
  * @param {IssueWriter} writer
  * @returns {{ decision: import('./transitions.mjs').StartDecision, outputs: StartOutputs }}
  */
-export function startRun(facts, { trigger, command }, writer) {
+export function startRun(facts, { trigger, command, runUrl }, writer) {
   const decision = decideStart({
     trigger,
     command,
@@ -182,6 +188,7 @@ export function startRun(facts, { trigger, command }, writer) {
   switch (decision.action) {
     case 'run':
       replaceStatus(writer, facts.labels, RUNNING);
+      writer.comment(startedComment(decision, runUrl));
       break;
     case 'settle':
       replaceStatus(writer, facts.labels, decision.status);
@@ -316,11 +323,12 @@ function main() {
   const { labels, pullRequest, planText, commits } = facts;
   log('facts', { labels, pullRequest, plan: planText !== null, commits: commits.length });
 
+  const runUrl = requireEnv('RUN_URL');
   if (step === 'end') {
     const run = {
       kind: requireEnv('KIND'),
       task: process.env.TASK || null,
-      runUrl: requireEnv('RUN_URL'),
+      runUrl,
       context: chainContextOrEmpty(process.env)
     };
     log('decision', endRun(facts, run, github));
@@ -328,7 +336,8 @@ function main() {
   }
   const event = {
     trigger: triggerOf(requireEnv('GITHUB_EVENT_NAME')),
-    command: process.env.COMMAND || null
+    command: process.env.COMMAND || null,
+    runUrl
   };
   const { decision, outputs } = startRun(facts, event, github);
   log('decision', decision);
