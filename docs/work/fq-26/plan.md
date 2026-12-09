@@ -9,3 +9,7 @@ Append the line `line 1` to the file `docs/work/fq-26/notes.txt`. Create the fil
 ## Task 2: Add line 2 to the notes
 
 Append the line `line 2` to the file `docs/work/fq-26/notes.txt`. Create the file when it does not exist. Change no other file.
+
+## Task 3: Add line 3 to the notes
+
+Append the line `line 3` to the file `docs/work/fq-26/notes.txt`. Create the file when it does not exist. Change no other file.
