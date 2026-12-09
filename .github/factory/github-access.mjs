@@ -1,5 +1,5 @@
-// Reads the facts of an issue from GitHub, writes its labels and comments and starts the next run
-// of a chain, all through `gh`.
+// Reads the facts of an issue and the bot's comments on its pull request from GitHub, writes its
+// labels and comments and starts the next run of a chain, all through `gh`.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
@@ -13,6 +13,8 @@ const LABEL_NAMES = '[.labels[].name]';
 // A pull request from a fork can carry the same branch name; it is not the work branch.
 const OWN_PULL_REQUEST_NUMBERS = '[.[] | select(.isCrossRepository | not) | .number]';
 const COMMITS = '[.commits[] | {sha, subject: (.commit.message | split("\\n")[0])}]';
+// Anyone can comment on a pull request of a public repository; only the bot's text is trusted.
+const BOT_COMMENT_BODIES = '[.[] | select(.user.login == "github-actions[bot]") | .body]';
 
 /**
  * What GitHub knows about an issue and its work branch `factory/fq-<issue>`.
@@ -84,6 +86,13 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
         planText: readPlan(),
         commits: readCommits()
       };
+    },
+
+    /** @param {number} pullRequest @returns {string[]} what the Actions bot commented on it */
+    readBotComments(pullRequest) {
+      // One page: the oldest 100 comments of the pull request.
+      const comments = `repos/${repo}/issues/${pullRequest}/comments?per_page=100`;
+      return JSON.parse(gh(['api', comments, '--jq', BOT_COMMENT_BODIES]));
     },
 
     /** Adds and removes labels in one call. @param {{ add: string[], remove: string[] }} change */

@@ -27,11 +27,13 @@ function access(answers = {}) {
     pullRequests: '[11]\n',
     plan: PLAN_TEXT,
     comparison: `${JSON.stringify(COMMITS)}\n`,
+    comments: '["Commit pushed: `e4f5a6b`"]\n',
     ...answers
   };
   const kindOf = (args) => {
     if (args[0] === 'issue') return 'labels';
     if (args[0] === 'pr') return 'pullRequests';
+    if (args.some((arg) => arg.includes('/comments'))) return 'comments';
     return args.some((arg) => arg.includes('/contents/')) ? 'plan' : 'comparison';
   };
   const gh = (args) => {
@@ -83,6 +85,21 @@ describe('facts of an issue', () => {
     assert.throws(() => access({ plan: denied }).github.readFacts(), denied);
     assert.throws(() => access({ comparison: denied }).github.readFacts(), denied);
     assert.throws(() => access({ pullRequests: denied }).github.readFacts(), denied);
+  });
+});
+
+describe('comments on a pull request', () => {
+  test('only the comments of the Actions bot are read', () => {
+    const { calls, github } = access();
+    assert.deepEqual(github.readBotComments(11), ['Commit pushed: `e4f5a6b`']);
+    assert.deepEqual(calls, [
+      [
+        'api',
+        'repos/owner/repo/issues/11/comments?per_page=100',
+        '--jq',
+        '[.[] | select(.user.login == "github-actions[bot]") | .body]'
+      ]
+    ]);
   });
 });
 
