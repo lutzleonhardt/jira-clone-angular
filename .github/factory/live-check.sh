@@ -2,18 +2,16 @@
 # Applies factory:implement to an issue and prints every change of the issue's labels until
 # the runs this started have ended, then their jobs and the new comments. It starts real
 # runs, which cost AI credits, and it reports what happened without judging it.
-# Usage: live-check.sh <owner/repo> <issue|new> [plain|again|cancel|review]
+# Usage: live-check.sh <owner/repo> <issue|new> [plain|again|cancel]
 #   new     instead of an issue number: create a throwaway issue for this check
 #   plain   apply the label and watch (default)
-#   again   apply the label a second time as soon as factory:in-progress is set
-#   cancel  cancel the run as soon as factory:in-progress is set
-#   review  set factory:awaiting-review right after the label, as an open pull request
-#           would; the label is removed again when the script ends
+#   again   apply the label a second time as soon as factory-status:running is set
+#   cancel  cancel the run as soon as factory-status:running is set
 
 set -euo pipefail
 
 usage() {
-  printf 'usage: %s <owner/repo> <issue|new> [plain|again|cancel|review]\n' "${0##*/}" >&2
+  printf 'usage: %s <owner/repo> <issue|new> [plain|again|cancel]\n' "${0##*/}" >&2
   exit 2
 }
 
@@ -22,7 +20,7 @@ usage() {
 repo=$1
 issue=$2
 scenario=${3:-plain}
-[[ $scenario =~ ^(plain|again|cancel|review)$ ]] || usage
+[[ $scenario =~ ^(plain|again|cancel)$ ]] || usage
 
 workflow='factory-implement.lock.yml'
 poll_seconds=5
@@ -70,11 +68,6 @@ comments_before=$(gh issue view "$issue" --repo "$repo" --json comments --jq '.c
 say "labels: ${before:-none}"
 set_label --add-label factory:implement
 say 'applied factory:implement'
-if [[ $scenario == review ]]; then
-  trap 'set_label --remove-label factory:awaiting-review' EXIT
-  set_label --add-label factory:awaiting-review
-  say 'applied factory:awaiting-review'
-fi
 
 expected_runs=1
 [[ $scenario == again ]] && expected_runs=2
@@ -91,7 +84,7 @@ for ((poll = 0; poll < max_polls; poll++)); do
     last=$now
   fi
 
-  if [[ $acted == false && " $now " == *' factory:in-progress '* ]]; then
+  if [[ $acted == false && " $now " == *' factory-status:running '* ]]; then
     if [[ $scenario == again ]]; then
       set_label --add-label factory:implement
       say 'applied factory:implement again'

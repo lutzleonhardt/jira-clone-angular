@@ -17,10 +17,12 @@ label() {
   gh label create "$1" --repo "$repo" --color "$2" --description "$3" --force
 }
 
+label 'factory:plan' '5319e7' 'Command: start a plan run for this issue'
 label 'factory:implement' '1d76db' 'Command: start an implement run for this issue'
-label 'factory:in-progress' 'fbca04' 'State: a factory run is active'
-label 'factory:awaiting-review' '0e8a16' 'State: draft PR opened, waiting for human review'
-label 'factory:blocked' 'd93f0b' 'State: run ended without a PR; re-apply factory:implement to retry'
+label 'factory-status:running' 'fbca04' 'Status: a factory run is active'
+label 'factory-status:your-turn' 'c5def5' 'Status: the factory has stopped; the next command is yours'
+label 'factory-status:blocked' 'd93f0b' 'Status: the last run did not reach its result; apply the command to retry'
+label 'factory-status:review' '0e8a16' 'Status: the draft PR waits for human review'
 
 gh repo edit "$repo" --enable-issues
 
@@ -33,7 +35,7 @@ gh api --method PUT "repos/$repo/actions/permissions/workflow" \
 
 printf '== labels ==\n'
 gh label list --repo "$repo" --limit 1000 --json name,color,description \
-  --jq 'map(select(.name | startswith("factory:"))) | sort_by(.name)[] | [.name, .color, .description] | @tsv'
+  --jq 'map(select(.name | startswith("factory:") or startswith("factory-status:"))) | sort_by(.name)[] | [.name, .color, .description] | @tsv'
 
 printf '== issues ==\n'
 gh repo view "$repo" --json hasIssuesEnabled

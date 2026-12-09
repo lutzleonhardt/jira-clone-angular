@@ -1,0 +1,98 @@
+// Reads the facts of an issue from GitHub and writes its labels and comments, all through `gh`.
+// The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
+// upstream.
+
+import { execFileSync } from 'node:child_process';
+
+const DEFAULT_BRANCH = 'master';
+
+const LABEL_NAMES = '[.labels[].name]';
+// A pull request from a fork can carry the same branch name; it is not the work branch.
+const OWN_PULL_REQUEST_NUMBERS = '[.[] | select(.isCrossRepository | not) | .number]';
+const COMMIT_SUBJECTS = '[.commits[].commit.message | split("\\n")[0]]';
+
+/**
+ * What GitHub knows about an issue and its work branch `factory/fq-<issue>`.
+ * @typedef {object} IssueFacts
+ * @property {string[]} labels the labels of the issue
+ * @property {number | null} pullRequest the open pull request from the work branch, null for none
+ * @property {string | null} planText the plan on the work branch, null for none
+ * @property {string[]} commitSubjects the subjects of the commits the work branch has ahead of
+ *   the default branch
+ */
+
+/** @param {string[]} args @returns {string} the standard output of `gh` */
+function runGh(args) {
+  return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+/**
+ * @param {object} options
+ * @param {string} options.repo owner/name
+ * @param {string} options.issue the number of the issue
+ * @param {(args: string[]) => string} [options.gh] runs `gh`; replaced in the test
+ */
+export function createGitHubAccess({ repo, issue, gh = runGh }) {
+  const workBranch = `factory/fq-${issue}`;
+  const inRepo = ['--repo', repo];
+
+  // A missing branch or file is a fact. Every other failure stays an error: read as "nothing
+  // there", it would start a run on an issue that has a pull request or a plan.
+  function apiOrNull(args) {
+    try {
+      return gh(['api', ...args]);
+    } catch (error) {
+      if (String(error.stderr).includes('HTTP 404')) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  function readLabels() {
+    const names = gh(['issue', 'view', issue, ...inRepo, '--json', 'labels', '--jq', LABEL_NAMES]);
+    return JSON.parse(names);
+  }
+
+  function readPullRequest() {
+    const open = ['--head', workBranch, '--state', 'open'];
+    const numbers = ['--json', 'number,isCrossRepository', '--jq', OWN_PULL_REQUEST_NUMBERS];
+    return JSON.parse(gh(['pr', 'list', ...inRepo, ...open, ...numbers]))[0] ?? null;
+  }
+
+  function readPlan() {
+    const path = `repos/${repo}/contents/docs/work/fq-${issue}/plan.md?ref=${workBranch}`;
+    return apiOrNull(['-H', 'Accept: application/vnd.github.raw+json', path]);
+  }
+
+  function readCommitSubjects() {
+    // The comparison lists at most 250 commits.
+    const comparison = `repos/${repo}/compare/${DEFAULT_BRANCH}...${workBranch}`;
+    const subjects = apiOrNull([comparison, '--jq', COMMIT_SUBJECTS]);
+    return subjects === null ? [] : JSON.parse(subjects);
+  }
+
+  return {
+    /** @returns {IssueFacts} */
+    readFacts() {
+      return {
+        labels: readLabels(),
+        pullRequest: readPullRequest(),
+        planText: readPlan(),
+        commitSubjects: readCommitSubjects()
+      };
+    },
+
+    /** Adds and removes labels in one call. @param {{ add: string[], remove: string[] }} change */
+    changeLabels({ add, remove }) {
+      const added = add.flatMap((label) => ['--add-label', label]);
+      const removed = remove.flatMap((label) => ['--remove-label', label]);
+      gh(['issue', 'edit', issue, ...inRepo, ...added, ...removed]);
+    },
+
+    /** @param {string} body */
+    comment(body) {
+      gh(['issue', 'comment', issue, ...inRepo, '--body', body]);
+    }
+  };
+}

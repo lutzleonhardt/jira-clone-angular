@@ -17,12 +17,10 @@ engine: copilot
 skills:
   - .github/skills/factory-implement
 
-# A label event on an issue that is in progress or awaiting review is a duplicate and
-# starts no job. This reads the labels of the event payload, a snapshot from the moment
-# the label was applied; label_start reads them again when the run actually starts.
-if: >-
-  !contains(github.event.issue.labels.*.name, 'factory:in-progress') &&
-  !contains(github.event.issue.labels.*.name, 'factory:awaiting-review')
+# A command applied while a run is active starts no job. This reads the labels of the event
+# payload, a snapshot from the moment the label was applied; transition_start reads them
+# again when the run actually starts. A dispatched run has no payload and passes.
+if: "!contains(github.event.issue.labels.*.name, 'factory-status:running')"
 
 permissions:
   contents: read
@@ -32,8 +30,11 @@ permissions:
 # One run per issue at a time. label_command also generates a workflow_dispatch
 # trigger with item_number, so the group has to resolve on both paths.
 concurrency:
-  group: factory-implement-${{ github.event.issue.number || inputs.item_number }}
+  group: factory-${{ github.event.issue.number || inputs.item_number }}
   cancel-in-progress: false
+  # Keeps every waiting run, in the order of arrival. By default GitHub keeps only the
+  # latest one and cancels the others.
+  queue: max
   # Gives each issue its own slot for the generated conclusion job; without it
   # the conclusion jobs of all runs queue in one group.
   job-discriminator: ${{ github.event.issue.number || inputs.item_number }}
@@ -64,65 +65,64 @@ max-ai-credits: 300
 jobs:
   agent:
     timeout-minutes: 30
-    needs: [label_start]
-    if: needs.label_start.outputs.started == 'true'
-  # label_start and label_finish are the only writers of the factory state labels; the
-  # agent has no permission to change labels. Without a needs of its own, label_start
-  # runs after activation, which means after the role check.
-  label_start:
+    needs: [transition_start]
+    if: needs.transition_start.outputs.kind == 'single-task'
+  # transition_start and transition_end are the only writers of the status labels; the agent
+  # has no permission to change labels. Both call .github/factory/transition-run.mjs, which
+  # decides with transitions.mjs. Without a needs of its own, transition_start runs after
+  # activation, which means after the role check.
+  transition_start:
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
+      pull-requests: read
     outputs:
-      started: ${{ steps.claim.outputs.started }}
+      kind: ${{ steps.transition.outputs.kind }}
+      task: ${{ steps.transition.outputs.task }}
+      pr_number: ${{ steps.transition.outputs.pr_number }}
     env:
       GH_TOKEN: ${{ github.token }}
-      ISSUE: ${{ github.event.issue.number }}
+      ISSUE: ${{ github.event.issue.number || inputs.item_number }}
+      COMMAND: ${{ github.event.label.name }}
     steps:
-      - name: Claim the issue
-        id: claim
-        run: |
-          labels=$(gh issue view "$ISSUE" --repo "$GITHUB_REPOSITORY" --json labels --jq '.labels[].name')
-          state=$(grep -m 1 -xE 'factory:(in-progress|awaiting-review)' <<<"$labels" || true)
-          if [[ -n $state ]]; then
-            body=$(printf 'Ignored this `factory:implement` event: the issue already carries `%s`.' "$state")
-            gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body"
-            echo "started=false" >>"$GITHUB_OUTPUT"
-            exit 0
-          fi
-          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label factory:blocked --add-label factory:in-progress
-          echo "started=true" >>"$GITHUB_OUTPUT"
-  label_finish:
-    needs: [label_start, agent, detection, safe_outputs]
+      # No ref: the commit this workflow file comes from, which for a label event is the head
+      # of the default branch. The scripts never come from a work branch.
+      - name: Check out the factory scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - name: Decide and mark the start
+        id: transition
+        run: node .github/factory/transition-run.mjs start
+  transition_end:
+    needs: [transition_start, agent, detection, safe_outputs]
     # Lets the job run although detection did not succeed. In return it may read job
     # results only, and outputs of jobs that run before the agent only through env.
     detection-gate: status-only
-    if: always() && needs.label_start.result == 'success'
+    if: always() && needs.transition_start.result == 'success'
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions:
+      contents: read
       issues: write
+      pull-requests: read
     env:
       GH_TOKEN: ${{ github.token }}
-      ISSUE: ${{ github.event.issue.number }}
+      ISSUE: ${{ github.event.issue.number || inputs.item_number }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-      STARTED: ${{ needs.label_start.outputs.started }}
-      # Empty unless safe_outputs created a pull request in this run.
-      PR_NUMBER: ${{ needs.safe_outputs.outputs.created_pr_number }}
+      KIND: ${{ needs.transition_start.outputs.kind }}
+      TASK: ${{ needs.transition_start.outputs.task }}
     steps:
-      # factory:implement is still on the issue when a duplicate event was skipped
-      # during this run: only activation removes it, and a skipped run has none.
-      - name: Set the end state
-        run: |
-          [[ $STARTED == true ]] || exit 0
-          if [[ -n $PR_NUMBER ]]; then
-            gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label factory:in-progress --remove-label factory:implement --add-label factory:awaiting-review
-            exit 0
-          fi
-          gh issue edit "$ISSUE" --repo "$GITHUB_REPOSITORY" --remove-label factory:in-progress --remove-label factory:implement --add-label factory:blocked
-          body=$(printf 'This run ended without a pull request, so the issue is now `factory:blocked`. Re-apply `factory:implement` to retry.\n\nRun log: %s' "$RUN_URL")
-          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body "$body"
+      - name: Check out the factory scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/factory
+          persist-credentials: false
+      - name: Decide and mark the end
+        run: node .github/factory/transition-run.mjs end
 
 safe-outputs:
   # The only way a run writes code: one draft pull request from factory/fq-<issue> to
@@ -147,7 +147,7 @@ safe-outputs:
   messages:
     append-only-comments: true
   # No run files an issue of its own. After a failed run gh-aw also skips the update of
-  # the status comment; label_finish is what marks the triggering issue then.
+  # the status comment; transition_end is what marks the triggering issue then.
   report-missing-tool:
     create-issue: false
   report-incomplete:

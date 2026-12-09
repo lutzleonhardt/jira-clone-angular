@@ -8,9 +8,13 @@ export const MAX_TASK_RUNS = 10;
 
 const PLAN_COMMAND = 'factory:plan';
 const IMPLEMENT_COMMAND = 'factory:implement';
-const RUNNING = 'factory-status:running';
+export const COMMAND_LABELS = [PLAN_COMMAND, IMPLEMENT_COMMAND];
+
+/** Every label with this prefix counts as a status label of an issue, known or not. */
+export const STATUS_LABEL_PREFIX = 'factory-status:';
+export const RUNNING = 'factory-status:running';
 const YOUR_TURN = 'factory-status:your-turn';
-const BLOCKED = 'factory-status:blocked';
+export const BLOCKED = 'factory-status:blocked';
 const REVIEW = 'factory-status:review';
 const STATUS_LABELS = [RUNNING, YOUR_TURN, BLOCKED, REVIEW];
 
@@ -156,7 +160,7 @@ export function decideStart(facts) {
   if (trigger === 'dispatch') {
     return decideDispatchedStart(facts);
   }
-  if (trigger !== 'label' || (command !== PLAN_COMMAND && command !== IMPLEMENT_COMMAND)) {
+  if (trigger !== 'label' || !COMMAND_LABELS.includes(command)) {
     return reject(UNKNOWN_EVENT_COMMENT);
   }
   if (status === RUNNING) {
