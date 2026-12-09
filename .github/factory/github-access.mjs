@@ -1,5 +1,6 @@
 // Reads the facts of an issue and the bot's comments on its pull request from GitHub, writes its
-// labels and comments and starts the next run of a chain, all through `gh`.
+// labels and comments and starts the next run of a chain, all through `gh`. It also knows where
+// the work of an issue lives: the work branch and the plan on it.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
@@ -39,6 +40,7 @@ function runGh(args) {
  */
 export function createGitHubAccess({ repo, issue, gh = runGh }) {
   const workBranch = `factory/fq-${issue}`;
+  const planPath = `docs/work/fq-${issue}/plan.md`;
   const inRepo = ['--repo', repo];
 
   // A missing branch or file is a fact. Every other failure stays an error: read as "nothing
@@ -66,7 +68,7 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
   }
 
   function readPlan() {
-    const path = `repos/${repo}/contents/docs/work/fq-${issue}/plan.md?ref=${workBranch}`;
+    const path = `repos/${repo}/contents/${planPath}?ref=${workBranch}`;
     return apiOrNull(['-H', 'Accept: application/vnd.github.raw+json', path]);
   }
 
@@ -86,6 +88,14 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
         planText: readPlan(),
         commits: readCommits()
       };
+    },
+
+    /**
+     * @param {string} serverUrl the address of GitHub, as `https://github.com`
+     * @returns {string} where a browser shows the plan on the work branch
+     */
+    planUrl(serverUrl) {
+      return `${serverUrl}/${repo}/blob/${workBranch}/${planPath}`;
     },
 
     /** @param {number} pullRequest @returns {string[]} what the Actions bot commented on it */

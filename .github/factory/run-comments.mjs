@@ -1,0 +1,128 @@
+// The wording of the comments a run leaves on its issue. Pure functions: the start and the end
+// step read the facts and post the text.
+// Tested through the steps: node --test .github/factory/transition-run.test.mjs
+
+import { BLOCKED, RUNNING, isTaskCommit, planProgress } from './transitions.mjs';
+
+export const IGNORED_COMMENT =
+  `The factory ignored this command: the issue carries \`${RUNNING}\`, so a run is active. ` +
+  'If no run is active, remove that label and apply the command again.';
+const NEXT_RUN_COMMENT = 'The next task run starts by itself.';
+const LAST_TASK_COMMENT = 'The plan has no open task left. Review the pull request.';
+const NO_COUNT_COMMENT =
+  'The chain stopped: this run cannot tell which task run of its command it is. ' +
+  'Apply `factory:implement` to continue.';
+export const DISPATCH_FAILED_COMMENT =
+  'The chain stopped: the next task run could not be started. ' +
+  'Apply `factory:implement` to continue.';
+
+// A comment holds at most 65,536 characters. These two bounds keep the task list far below it.
+const MAX_LISTED_TASKS = 50;
+const MAX_TITLE_LENGTH = 120;
+
+/** @typedef {import('./github-access.mjs').IssueFacts} IssueFacts */
+/** @typedef {import('./transitions.mjs').EndDecision} EndDecision */
+/** @typedef {import('./transitions.mjs').Task} Task */
+/** @typedef {import('./transition-run.mjs').EndedRun} EndedRun */
+
+/**
+ * The first trace of a run on the issue, and the link to follow it while it runs.
+ * @param {{ kind: string, task?: Task }} decision a decision that starts a run
+ * @param {string} runLink
+ */
+export function startedComment(decision, runLink) {
+  const what = decision.kind === 'task' ? `task ${decision.task.number}` : `a ${decision.kind} run`;
+  return `Started ${what}.\n\nRun: ${runLink}`;
+}
+
+function missingResult(kind, task) {
+  if (kind === 'single-task') {
+    return 'a pull request';
+  }
+  if (kind === 'plan') {
+    return 'a new commit that holds the plan on the branch of an open pull request';
+  }
+  return kind === 'task' && task !== null ? `the commit of task ${task}` : 'its result';
+}
+
+function blockedText({ kind, task }) {
+  const retry = kind === 'plan' ? 'factory:plan' : 'factory:implement';
+  return (
+    `This run ended without ${missingResult(kind, task)}, so the issue is now \`${BLOCKED}\`. ` +
+    `Apply \`${retry}\` to retry.`
+  );
+}
+
+/** @param {EndDecision} decision */
+function afterFinishedTask(decision) {
+  if (decision.status === RUNNING) {
+    return NEXT_RUN_COMMENT;
+  }
+  if (decision.status === BLOCKED) {
+    return decision.comment ?? NO_COUNT_COMMENT;
+  }
+  return decision.comment ?? LAST_TASK_COMMENT;
+}
+
+// A title is text of the work branch, and this comment is posted with the token of the job. As a
+// code span the title mentions nobody and forms no link.
+function titleSpan(title) {
+  const plain = title.replaceAll('`', "'");
+  const short = plain.length > MAX_TITLE_LENGTH ? `${plain.slice(0, MAX_TITLE_LENGTH)}…` : plain;
+  return `\`${short}\``;
+}
+
+/** @param {Task} task */
+function taskLine({ number, title }) {
+  return title === '' ? `- Task ${number}` : `- Task ${number}: ${titleSpan(title)}`;
+}
+
+/** @param {EndedRun} run @param {IssueFacts} facts */
+function planReadyText(run, facts) {
+  const { tasks } = planProgress(facts.planText, []);
+  const where = `Read ${run.planLink} in pull request #${facts.pullRequest}.`;
+  if (tasks.length === 0) {
+    const nothing = 'The plan of this issue names no task, so `factory:implement` starts nothing.';
+    return `${nothing}\n\n${where}`;
+  }
+  const listed = tasks.slice(0, MAX_LISTED_TASKS).map(taskLine);
+  const unlisted = tasks.length - listed.length;
+  const more = unlisted > 0 ? [`- … and ${unlisted} more`] : [];
+  const count = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
+  const approve = 'Apply `factory:implement` to approve the plan and start its open tasks.';
+  const list = [`The plan of this issue has ${count}:`, '', ...listed, ...more];
+  return [...list, '', `${where} ${approve}`].join('\n');
+}
+
+/** @returns {string | null} what the run reached, null for a run without an agent */
+function outcomeText(decision, run, facts) {
+  if (run.kind === 'plan' && decision.status !== BLOCKED) {
+    return planReadyText(run, facts);
+  }
+  const commit =
+    run.kind === 'task'
+      ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
+      : undefined;
+  if (commit !== undefined) {
+    return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision)}`;
+  }
+  return decision.status === BLOCKED ? blockedText(run) : null;
+}
+
+/**
+ * The comment at the end of a run: its outcome, its usage when known and the link to the run.
+ * A single-task run that opened its pull request gets none, because gh-aw names that pull
+ * request on the issue.
+ * @param {EndDecision} decision
+ * @param {EndedRun} run
+ * @param {IssueFacts} facts
+ * @returns {string | null}
+ */
+export function endComment(decision, run, facts) {
+  const outcome = outcomeText(decision, run, facts);
+  if (outcome === null) {
+    return null;
+  }
+  const usage = run.usage === null ? '' : `Usage: ${run.usage}\n`;
+  return `${outcome}\n\n${usage}Run: ${run.runLink}`;
+}

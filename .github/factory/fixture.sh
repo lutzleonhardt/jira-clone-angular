@@ -53,7 +53,8 @@ create() {
   printf 'issue %s: %s\n' "$issue" "$url"
   printf 'branch %s from %s at %s, with a plan of %s tasks\n' "$branch" "$base_branch" "${base_sha:0:7}" "$task_count"
   printf 'draft pull request %s\n' "$pr"
-  printf 'next: %s/live-check.sh %s %s plain %s\n' "$(dirname "$0")" "$repo" "$issue" "$task_count"
+  printf 'next: %s/live-check.sh %s %s implement plain %s\n' "$(dirname "$0")" "$repo" "$issue" \
+    "$task_count"
 }
 
 # Every step runs although an earlier one failed, so that one missing piece does not keep the

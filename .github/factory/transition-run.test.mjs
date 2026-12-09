@@ -13,9 +13,12 @@ const BLOCKED = 'factory-status:blocked';
 const REVIEW = 'factory-status:review';
 
 const LABELED = { trigger: 'label', command: 'factory:implement' };
+const PLAN_LABELED = { trigger: 'label', command: 'factory:plan' };
 const DISPATCHED = { trigger: 'dispatch', command: null };
 const RUN_URL = 'https://github.com/owner/repo/actions/runs/1';
 const RUN_LINK = `[Factory implement #7](${RUN_URL})`;
+const PLAN_URL = 'https://github.com/owner/repo/blob/factory/fq-7/docs/work/fq-7/plan.md';
+const PLAN_LINK = `[the plan](${PLAN_URL})`;
 // gh-aw escapes the tildes, and they stay escaped in the comment of the factory.
 const USAGE = 'copilot · auto (Claude Sonnet 5.5) · \\~16 AIC · ⌖ \\~1 AIC · ⊞ 5.2K';
 
@@ -25,6 +28,8 @@ const TASK_1_DONE = [
   { sha: 'e4f5a6b', subject: 'task-1: add the model' }
 ];
 const TASK_2_DONE = [...TASK_1_DONE, { sha: 'c7d8e9f', subject: 'task-2: add the view' }];
+// The work branch after a plan run: one commit, the plan.
+const PLAN_COMMITTED = [TASK_1_DONE[0]];
 
 // The context of a run started by a label, and of the ninth and the tenth run of its chain.
 const FIRST_RUN = {
@@ -68,7 +73,14 @@ function start(issueFacts, event = LABELED) {
 }
 
 function end(issueFacts, run, writer = recorder()) {
-  const defaults = { task: null, runLink: RUN_LINK, usage: null, context: FIRST_RUN };
+  const defaults = {
+    task: null,
+    headBefore: '',
+    runLink: RUN_LINK,
+    planLink: PLAN_LINK,
+    usage: null,
+    context: FIRST_RUN
+  };
   endRun(issueFacts, { ...defaults, ...run }, writer);
   return writer.writes;
 }
@@ -95,7 +107,13 @@ describe('start step', () => {
       { labels: { add: [RUNNING], remove: [] } },
       { comment: `Started a single-task run.\n\nRun: ${RUN_LINK}` }
     ]);
-    assert.deepEqual(outputs, { kind: 'single-task', task: '', pr_number: '' });
+    assert.deepEqual(outputs, {
+      kind: 'single-task',
+      task: '',
+      pr_number: '',
+      plan_run: '',
+      head: ''
+    });
   });
 
   test('T10-AC-02: on a blocked issue without a pull request the command starts a new run', () => {
@@ -117,7 +135,13 @@ describe('start step', () => {
     const { outputs, writes } = start(issueFacts);
     assert.equal(writes.length, 1);
     assert.match(writes[0].comment, /has no plan/);
-    assert.deepEqual(outputs, { kind: 'none', task: '', pr_number: '11' });
+    assert.deepEqual(outputs, {
+      kind: 'none',
+      task: '',
+      pr_number: '11',
+      plan_run: '',
+      head: 'a1b2c3d'
+    });
   });
 
   test('XC-05: a run removes every other status label in the call that sets running', () => {
@@ -163,13 +187,65 @@ describe('start step', () => {
   test('T11-AC-01: a dispatched run of a chain starts the task run for the next open task', () => {
     const { outputs, writes } = start(chainFacts(TASK_1_DONE), DISPATCHED);
     assert.deepEqual(writes, [{ comment: `Started task 2.\n\nRun: ${RUN_LINK}` }]);
-    assert.deepEqual(outputs, { kind: 'task', task: '2', pr_number: '14' });
+    assert.deepEqual(outputs, {
+      kind: 'task',
+      task: '2',
+      pr_number: '14',
+      plan_run: '',
+      head: 'e4f5a6b'
+    });
   });
 
   test('a task run hands the number of its task and of the pull request to the later jobs', () => {
     const { outputs, writes } = start(chainFacts(TASK_1_DONE, [YOUR_TURN]));
     assert.deepEqual(writes[0], { labels: { add: [RUNNING], remove: [YOUR_TURN] } });
-    assert.deepEqual(outputs, { kind: 'task', task: '2', pr_number: '14' });
+    assert.equal(outputs.kind, 'task');
+    assert.equal(outputs.task, '2');
+    assert.equal(outputs.pr_number, '14');
+  });
+});
+
+describe('start step of a plan run', () => {
+  test('T12.1-AC-01: the command on an issue without a pull request starts a first plan', () => {
+    const { outputs, writes } = start(facts({ labels: ['bug'] }), PLAN_LABELED);
+    assert.deepEqual(writes, [
+      { labels: { add: [RUNNING], remove: [] } },
+      { comment: `Started a plan run.\n\nRun: ${RUN_LINK}` }
+    ]);
+    assert.deepEqual(outputs, {
+      kind: 'plan',
+      task: '',
+      pr_number: '',
+      plan_run: 'first',
+      head: ''
+    });
+  });
+
+  test('T12.1-AC-02: with a plan that has an open task it starts a later plan run', () => {
+    const { outputs, writes } = start(chainFacts(TASK_1_DONE, [YOUR_TURN]), PLAN_LABELED);
+    assert.deepEqual(writes[0], { labels: { add: [RUNNING], remove: [YOUR_TURN] } });
+    assert.deepEqual(outputs, {
+      kind: 'plan',
+      task: '',
+      pr_number: '14',
+      plan_run: 'later',
+      head: 'e4f5a6b'
+    });
+  });
+
+  test('T12.1-AC-04: a plan without an open task rejects the command and starts no run', () => {
+    const { outputs, writes } = start(chainFacts(TASK_2_DONE, [REVIEW]), PLAN_LABELED);
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].comment, /started no run.*no open task.*add a task to the plan/);
+    assert.equal(outputs.kind, 'none');
+    assert.equal(outputs.plan_run, '');
+  });
+
+  test('a work branch left without a pull request hands its head to a first plan run', () => {
+    const left = facts({ planText: PLAN_TEXT, commits: PLAN_COMMITTED });
+    const { outputs } = start(left, PLAN_LABELED);
+    assert.equal(outputs.plan_run, 'first');
+    assert.equal(outputs.head, 'a1b2c3d');
   });
 });
 
@@ -219,6 +295,100 @@ describe('end step', () => {
   test('a status label that already stands is not added again', () => {
     const writes = end(facts({ labels: [REVIEW], pullRequest: 12 }), { kind: 'single-task' });
     assert.deepEqual(writes, []);
+  });
+});
+
+describe('end step of a plan run', () => {
+  const planned = (overrides = {}) =>
+    facts({
+      labels: [RUNNING],
+      pullRequest: 14,
+      planText: PLAN_TEXT,
+      commits: PLAN_COMMITTED,
+      ...overrides
+    });
+
+  test('T12.1-AC-01: a first plan ends as your-turn, and the comment lists the tasks', () => {
+    const writes = end(planned(), { kind: 'plan' });
+    assert.equal(writes.length, 2);
+    assert.deepEqual(writes[0], { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
+    assert.equal(
+      writes[1].comment,
+      [
+        'The plan of this issue has 2 tasks:',
+        '',
+        '- Task 1: `Add the model`',
+        '- Task 2: `Add the view`',
+        '',
+        `Read ${PLAN_LINK} in pull request #14. ` +
+          'Apply `factory:implement` to approve the plan and start its open tasks.',
+        '',
+        `Run: ${RUN_LINK}`
+      ].join('\n')
+    );
+  });
+
+  test('T12.1-AC-02: a later plan with a new commit ends as your-turn, with its usage', () => {
+    const run = { kind: 'plan', headBefore: 'a1b2c3d', usage: USAGE };
+    const writes = end(planned({ commits: TASK_1_DONE }), run);
+    assert.deepEqual(writes[0], { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
+    assert.match(writes[1].comment, /^The plan of this issue has 2 tasks:/);
+    assert.ok(writes[1].comment.endsWith(`Usage: ${USAGE}\nRun: ${RUN_LINK}`));
+  });
+
+  test('T12.1-AC-03: without a new commit, a plan or a pull request it ends blocked', () => {
+    const outcomes = [
+      { issueFacts: planned(), headBefore: 'a1b2c3d' },
+      { issueFacts: planned({ planText: null }), headBefore: '' },
+      { issueFacts: planned({ pullRequest: null }), headBefore: '' },
+      { issueFacts: planned({ planText: null, commits: [] }), headBefore: '' }
+    ];
+    for (const { issueFacts, headBefore } of outcomes) {
+      const writes = end(issueFacts, { kind: 'plan', headBefore });
+      const message = JSON.stringify({ ...issueFacts, headBefore });
+      assert.equal(writes.length, 2, message);
+      assert.deepEqual(writes[0], { labels: { add: [BLOCKED], remove: [RUNNING] } }, message);
+      assert.match(writes[1].comment, /without a new commit that holds the plan/, message);
+      assert.match(writes[1].comment, /Apply `factory:plan` to retry/, message);
+      assert.ok(writes[1].comment.endsWith(`Run: ${RUN_LINK}`), message);
+    }
+  });
+
+  test('T12.1-AC-05: a title with a mention, a link or markup is listed as literal text', () => {
+    const planText = [
+      '## Task 1: Ask @octocat and see [the docs](https://example.test)',
+      '## Task 2: Use `code` and <b>bold</b>',
+      '## Task 3'
+    ].join('\n');
+    const [, { comment }] = end(planned({ planText }), { kind: 'plan' });
+    const first = '- Task 1: `Ask @octocat and see [the docs](https://example.test)`\n';
+    assert.ok(comment.includes(first));
+    assert.ok(comment.includes("- Task 2: `Use 'code' and <b>bold</b>`\n"));
+    assert.ok(comment.includes('- Task 3\n'));
+    // Every backtick of the list opens or closes the span of one title.
+    const list = comment.split('\n').filter((line) => line.startsWith('- Task'));
+    assert.deepEqual(list.map((line) => line.split('`').length - 1), [2, 2, 0]);
+  });
+
+  test('a long title is cut, and a long plan lists its first fifty tasks', () => {
+    const title = 'x'.repeat(200);
+    const headings = Array.from({ length: 53 }, (_, index) => `## Task ${index + 1}: ${title}`);
+    const [, { comment }] = end(planned({ planText: headings.join('\n') }), { kind: 'plan' });
+    assert.match(comment, /^The plan of this issue has 53 tasks:/);
+    assert.ok(comment.includes(`- Task 50: \`${'x'.repeat(120)}…\`\n- … and 3 more\n`));
+    assert.ok(!comment.includes('- Task 51:'));
+  });
+
+  test('a plan without a task heading ends as your-turn and says that nothing starts', () => {
+    const writes = end(planned({ planText: '# Plan\n' }), { kind: 'plan' });
+    assert.deepEqual(writes[0], { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
+    assert.match(writes[1].comment, /^The plan of this issue names no task/);
+    assert.ok(writes[1].comment.includes(`Read ${PLAN_LINK} in pull request #14.`));
+  });
+
+  test('a plan run dispatches nothing', () => {
+    const writes = end(planned(), { kind: 'plan', context: {} });
+    assert.deepEqual(writes.map((write) => Object.keys(write)[0]), ['labels', 'comment']);
   });
 });
 

@@ -88,6 +88,17 @@ describe('facts of an issue', () => {
   });
 });
 
+describe('plan of an issue', () => {
+  test('T12.1-AC-01: its address names the work branch and makes no call', () => {
+    const { calls, github } = access();
+    assert.equal(
+      github.planUrl('https://github.com'),
+      'https://github.com/owner/repo/blob/factory/fq-7/docs/work/fq-7/plan.md'
+    );
+    assert.deepEqual(calls, []);
+  });
+});
+
 describe('comments on a pull request', () => {
   test('only the comments of the Actions bot are read', () => {
     const { calls, github } = access();

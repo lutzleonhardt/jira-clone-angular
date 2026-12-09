@@ -648,44 +648,103 @@ Run the live-check script on a fresh fixture: four runs complete one after the o
 - Pushing the fixture branch and every `gh` call need a login outside the agent sandbox and the user's go-ahead.
 - Measured for a run with a trivial agent: about five minutes and 8 to 16 credits, so a chain of four costs about twenty minutes.
 
-## Task 12: Add the plan run
+## Task 12.1: Add the plan run with a stub planner
 
-**Depends on:** Task 11. Do not start before the casefile skill kit has released its mode for unattended runs; without it this task is blocked.
+**Depends on:** Task 11.
+
+Tasks 12.1 and 12.2 replace the former Task 12. It was cut on 2026-12-09: the casefile kit has no mode for unattended runs yet, and the task as written touched about 19 files. This task builds what the plan stage needs without the kit; the agent of a plan run is a stub. Where a criterion takes over one of the former task, it names that ID.
 
 **Instructions**
 
-Add the plan stage: `factory:plan` starts a run that cuts the issue into tasks with casefile `/plan` and puts the plan into a draft pull request.
+Add the plan stage: `factory:plan` starts a run that puts a plan into a draft pull request. The plan comes from a stub, as the task of a task run does since Task 11.
 
-1. **Bring the casefile skills in.** A script in `.github/factory/` copies the skills `plan`, `start-task`, `wrap-up` and `commit` from the kit at a pinned commit into `.github/skills/`, and records the pin. Running it again changes nothing.
-2. **Install the CLI in a run.** A step before the agent installs the `casefile` CLI at the same pin, so that the agent finds it on its `PATH`.
-3. **Workflow `factory-plan`.** Build it after `factory-implement`: the label command `factory:plan` on issues, the same roles, the same start and end job on the transition script, the shared concurrency group `factory-<issue>` with `queue: max`, the limits (20 minutes for the agent step, 30 for its job, 100 turns, 300 credits) and `max-daily-ai-credits: 3000`. Its writes: `create-pull-request` as in `factory-implement` for the first plan of an issue, `push-to-pull-request-branch` with `target: "*"` and the factory's title prefix for a later one, and one comment for a stop report. The prompt hands over the sanitized title and body of the issue as the spec, the kind of plan run and the number of the pull request.
-4. **Stage skill `factory-plan`.** The procedure of the run: create the work branch `factory/fq-<issue>`, or switch to it when the pull request exists; run `/plan` unattended with the issue text as the spec; commit `docs/work/fq-<issue>/plan.md` and the log of the plan's creation with a subject that does not start with `task-`; hand over with the output that fits the kind of run. Rules: a task that has its commit is never changed or renumbered; nobody answers questions; never merge, approve or push to the default branch.
-5. **End job for a plan run.** The plan is on the branch of an open pull request and the branch moved → `factory-status:your-turn` and a comment that lists the tasks by number and title and links the plan and the pull request. Otherwise `factory-status:blocked` and a comment that links the run.
-6. **Documents and tools.** Add the plan stage to `.github/factory/README.md` and `.github/factory/labels.md`: how to start it, that `factory:implement` is the approval, how to steer a plan. Let the live-check script apply `factory:plan` as well.
-7. **Live checks on the fork,** after the user's go-ahead. Propose a feature issue that needs at least four tasks and create it after the user's approval; apply `factory:plan`. Then change the issue text and apply `factory:plan` again. Apply `factory:plan` to an issue whose tasks are all done.
+1. **Workflow `factory-plan`.** Build it after `factory-implement`: the label command `factory:plan` on issues, the same roles, the same start and end job on the transition script, the shared concurrency group `factory-<issue>` with `queue: max`, and the limits (20 minutes for the agent step, 30 for its job, 100 turns, 300 credits). The agent runs for the kind `plan` only. Its writes: `create-pull-request` as in `factory-implement` for the first plan of an issue, `push-to-pull-request-branch` with `target: "*"` and the factory's title prefix for a later one, and one comment for a stop report. A run of this workflow that no label started changes no label, writes no comment and starts no agent.
+2. **The stub.** The prompt holds the procedure of both kinds of plan run, a line that says which one applies, and the number of the pull request. First plan: create the work branch `factory/fq-<issue>`, write `docs/work/fq-<issue>/plan.md` with two trivial tasks that the stub of a task run can do, commit it with a subject that does not start with `task-`, hand over with `create_pull_request`. Later plan: switch to the work branch, append one task with the next free number to the plan, change no task above it, commit, hand over with `push_to_pull_request_branch` for the pull request by its number. The stub reads no issue text, loads no skill and commits no file outside `docs/work/fq-<issue>/`. When a step fails, it reports the step with `add_comment` and ends the run.
+3. **End job for a plan run.** The start step hands the head of the work branch, as it found it, to the end step. The plan is on the branch of an open pull request and the head is another commit than at the start → `factory-status:your-turn` and a comment that lists the tasks by number and title and links the plan and the pull request. Otherwise `factory-status:blocked` and a comment that links the run and names `factory:plan` as the retry. A title goes into the comment as a code span. The end comment of a plan run that pushed carries the usage line, as the one of a task run does.
+4. **Documents and tools.** Add the plan stage to `.github/factory/README.md` and `.github/factory/labels.md`: how to start it, what its comment shows, that `factory:implement` is the approval of a plan, and that the planner is a stub until Task 12.2. Let the live-check script apply `factory:plan` as well and watch the runs of `factory-plan`.
+5. **Live checks on the fork,** after the user's go-ahead, on a throwaway issue: apply `factory:plan`; apply it again; apply it once more and cancel that run; apply `factory:implement` and let the chain run to its end; then apply `factory:plan` to the issue whose tasks are all done.
 
 **Acceptance**
 
-- **T12-AC-01** — Given an issue without a pull request, when a user with write access applies `factory:plan`, then a draft pull request from `factory/fq-<issue>` to `master` references the issue and holds the plan and the log of its creation under `docs/work/fq-<issue>/`, the issue carries `factory-status:your-turn`, and a comment lists the tasks and links the plan and the pull request.
-- **T12-AC-02** — Given a pull request with a plan, when the issue text changes and `factory:plan` is applied again, then the same pull request gets one more commit with the changed plan, and every task that had its commit keeps its number and its text.
-- **T12-AC-03** — A plan run that ends without a plan on the work branch leaves `factory-status:blocked` and a comment that links the run.
-- **T12-AC-04** — `factory:plan` on an issue whose plan has no open task starts no agent run; a comment names what can be done.
-- **T12-AC-05** — The casefile skills in the repository and the CLI in a run are those of one pinned kit commit, and bringing them in a second time changes no file.
-- **T12-AC-06** — A plan run ends without waiting for an answer: its session shows no question to a user and no approval wait.
+- **T12.1-AC-01** — Given an issue without a pull request, when a user with write access applies `factory:plan`, then a draft pull request from `factory/fq-<issue>` to `master` references the issue and holds a plan under `docs/work/fq-<issue>/`, the issue carries `factory-status:your-turn`, and a comment lists the tasks by number and title and links the plan and the pull request. Takes over T12-AC-01 except for the content of the plan and the log of its creation.
+- **T12.1-AC-02** — Given a pull request with a plan that has an open task, when `factory:plan` is applied again, then the same pull request gets one more commit that changes the plan, no second pull request appears, and the issue carries `factory-status:your-turn` again. Takes over T12-AC-02 except for what the changed plan says.
+- **T12.1-AC-03** — A plan run that ends without a plan on the work branch, or without a new commit on it, leaves `factory-status:blocked` and a comment that links the run and names `factory:plan` as the retry. Takes over T12-AC-03.
+- **T12.1-AC-04** — `factory:plan` on an issue whose plan has no open task starts no agent run; a comment names what can be done. Takes over T12-AC-04.
+- **T12.1-AC-05** — A task title that holds a mention, a link or markup appears in the comment as literal text: it notifies nobody and renders no link.
+- **T12.1-AC-06** — After a plan run left `factory-status:your-turn`, `factory:implement` starts the chain of task runs on that plan, and the chain ends as `factory-status:review`.
+- **T12.1-AC-07** — A run of `factory-plan` that no label started changes no label, writes no comment and starts no agent.
 
 Contributes to XC-05, XC-06, XC-07, XC-08.
 
 **Quick functional check**
 
-Apply `factory:plan` to the feature issue: a draft pull request with `plan.md` appears, the issue shows `factory-status:your-turn`, and a comment lists the tasks.
+Apply `factory:plan` to a throwaway issue: a draft pull request with `plan.md` appears, the issue shows `factory-status:your-turn`, and a comment lists the two tasks.
 
 **Key Locations**
 
-- New: `.github/workflows/factory-plan.md` with its lock file; `.github/skills/factory-plan/SKILL.md`; `.github/skills/plan/`, `.github/skills/start-task/`, `.github/skills/wrap-up/`, `.github/skills/commit/` (copies); the script in `.github/factory/` that brings skills and CLI in
-- `.github/workflows/factory-implement.md` — the model for trigger, jobs, limits and `safe-outputs`
-- `.github/factory/transitions.mjs`, its access layer and test — outcome of a plan run, the task-list comment
-- `.github/factory/compile.sh`, `.github/factory/live-check.sh`, `.github/factory/README.md`, `.github/factory/labels.md`
-- The kit: repository `lutzleonhardt/casefile`, local clone `~/projects/skill-kit-agentic-workflow` with `skills/<name>/SKILL.md`, `install.sh` and the CLI in `casefile/`
+- New: `.github/workflows/factory-plan.md` with its lock file
+- `.github/workflows/factory-implement.md` — the model for trigger, jobs, limits, `safe-outputs` and a prompt with a kind line
+- `.github/factory/transition-run.mjs` and `transition-run.test.mjs` — `startRun` and its outputs, `endRun`, `endComment`, `blockedText`, `usageOfRun`
+- `.github/factory/transitions.mjs` — `decideStart`, `decideEnd` and `planProgress` already cover a plan run; change it only where a decision turns out wrong
+- `.github/factory/live-check.sh`, `.github/factory/README.md`, `.github/factory/labels.md`
+- `.github/factory/compile.sh` compiles every workflow source of the directory and needs no change
+
+**Key Discoveries**
+
+- The decision of the script for `factory:plan` exists since Task 9: no pull request → the run creates it; a plan with an open task → the run updates it; a pull request without a plan or without an open task → rejected with a comment. `factory-status:running` ignores the command. A plan without a task heading is a plan: the end of its run gives `factory-status:your-turn`, and both commands are rejected after it.
+- `decideEnd` gives `factory-status:your-turn` for the kind `plan` when the pull request is open, the plan is there and `branchMoved` is true. `endRun` supplies no `branchMoved` today, so a plan run ends as blocked, and its blocked comment says "Apply `factory:implement` to retry".
+- The head of the work branch is the last entry of `commits` in the facts: the comparison with the default branch lists the commits oldest first, at most 250. A branch that does not exist, or has no commit of its own, has no head.
+- `transition_end` is a status-only job: it reads the results of other jobs, and outputs of a job that runs before the agent only through `env`, as it does for `KIND` and `TASK`.
+- The prompt takes outputs of `transition_start` by value, bound late in a step of the agent job, because that job needs `activation`. No template condition binds late, so the prompt holds both procedures and a line that says which one applies; any other value ends the run with a report. The agent job lists the kinds it runs for.
+- `label_command` also generates a `workflow_dispatch` trigger. Only `factory-implement` dispatches runs, as the chain; for a dispatched run the script decides a task run, which `factory-plan` has no agent for.
+- `create-pull-request` as the first slice configured it: `draft: true`, `title-prefix: "[factory] "`, `base-branch: master`, `allowed-branches: ["factory/fq-*"]`, `preserve-branch-name: true`, `recreate-ref: true`, `max: 1`, `fallback-as-issue: false`; `auto-close-issue` adds "Fixes #N". A push cannot target a pull request created earlier in the same run, so the first plan run creates and every later one pushes.
+- The push as Task 11 configured it: `target: "*"`, `required-title-prefix: "[factory] "`, `max: 1`, `fallback-as-pull-request: false`; the call names `pull_request_number`, `repo`, `branch` and `message`. A push without a change is a warning and moves nothing.
+- The switch to an existing work branch is two commands: `git checkout -- .github/skills`, then `git switch factory/fq-<issue>`. `checkout.fetch: ["factory/fq-*"]` brings the work branches into the workspace at depth 1.
+- Comments: `status-comment: false`, and the start and the end step comment a run, each with the line `Run: [<workflow> #<number>](<url>)`. gh-aw's link comment with the usage footer goes to the issue after a new pull request and to the pull request after a push; `usageOfRun` copies it for a task run only.
+- The comment with the task list is written with the token of the job, not through `safe-outputs`, and a title is text of the work branch. Task 11 kept titles out of comments for that reason; the user decided on 2026-12-09 that titles appear as code spans.
+- A comment is limited to 65,536 characters, and the plan of the first slice has about 42 KB for seven tasks. The comment lists numbers and titles and links the file.
+- Paths under `docs/work/` are not protected in agent pull requests; `.github/`, `package.json`, lock files, `AGENTS.md`, top-level dot-folders and `README.md` are.
+- A plan run needs neither Node nor `npm ci`. Keep `network.allowed: [defaults, node]` all the same: with `[defaults]` alone the compiler passes `--allow-all-tools` to Copilot CLI.
+- No `max-daily-ai-credits`: gh-aw never evaluates that limit for a run started by a label command or by a dispatch (Task 8), and `factory-implement` carries none (Task 10).
+- `transition-run.mjs` has 394 lines, and the comment of a plan run adds to the wording of comments it holds. Decide in this task whether that wording moves to a module of its own.
+- `live-check.sh` applies `factory:implement` and watches `factory-implement.lock.yml`; both are fixed in the script.
+- The label replaces the approval the interactive `/plan` waits for; the human's approval of a plan is setting `factory:implement`.
+
+## Task 12.2: Replace the stub planner with casefile `/plan`
+
+**Depends on:** Task 12.1. Do not start before the casefile skill kit has released its mode for unattended runs; without it this task is blocked.
+
+**Instructions**
+
+Replace the stub of the plan run: the run cuts the issue into tasks with casefile `/plan`.
+
+1. **Bring the casefile skills in.** A script in `.github/factory/` copies the skills `plan`, `start-task`, `wrap-up` and `commit` from the kit at a pinned commit into `.github/skills/`, and records the pin. Running it again changes nothing.
+2. **Install the CLI in a run.** A step before the agent installs the `casefile` CLI at the same pin, so that the agent finds it on its `PATH`.
+3. **Stage skill `factory-plan`.** The procedure of the run: create the work branch `factory/fq-<issue>`, or switch to it when the pull request exists; run `/plan` unattended with the issue text as the spec; commit `docs/work/fq-<issue>/plan.md` and the log of the plan's creation with a subject that does not start with `task-`; hand over with the output that fits the kind of run. Rules: a task that has its commit is never changed or renumbered; nobody answers questions; never merge, approve or push to the default branch.
+4. **Prompt of `factory-plan`.** The stub procedure goes: the prompt loads the stage skill and hands over the sanitized title and body of the issue as the spec, next to the kind of plan run and the number of the pull request. `skills:` lists the stage skill and the casefile skills.
+5. **Documents.** In `.github/factory/README.md` and `.github/factory/labels.md`: how to steer a plan, where the casefile skills come from and how to move the pin. Remove the note on the stub.
+6. **Live checks on the fork,** after the user's go-ahead. Propose a feature issue that needs at least four tasks and create it after the user's approval; apply `factory:plan`. Then change the issue text and apply `factory:plan` again.
+
+**Acceptance**
+
+- **T12.2-AC-01** — Given an issue without a pull request, when a user with write access applies `factory:plan`, then the draft pull request holds a plan that cuts the issue into tasks and the log of its creation under `docs/work/fq-<issue>/`. Takes over what T12.1-AC-01 left of T12-AC-01.
+- **T12.2-AC-02** — Given a pull request with a plan, when the issue text changes and `factory:plan` is applied again, then the same pull request gets one more commit with the changed plan, and every task that had its commit keeps its number and its text. Takes over T12-AC-02.
+- **T12.2-AC-03** — The casefile skills in the repository and the CLI in a run are those of one pinned kit commit, and bringing them in a second time changes no file. Takes over T12-AC-05.
+- **T12.2-AC-04** — A plan run ends without waiting for an answer: its session shows no question to a user and no approval wait. Takes over T12-AC-06.
+- **T12.2-AC-05** — The commit of a plan run changes files under `docs/work/fq-<issue>/` only, although the run installs skills into the workspace.
+
+Contributes to XC-07, XC-08.
+
+**Quick functional check**
+
+Apply `factory:plan` to the feature issue: the draft pull request holds a plan that cuts the issue into tasks, and the comment lists them.
+
+**Key Locations**
+
+- New: `.github/skills/factory-plan/SKILL.md`; `.github/skills/plan/`, `.github/skills/start-task/`, `.github/skills/wrap-up/`, `.github/skills/commit/` (copies, one `SKILL.md` each); the script in `.github/factory/` that brings the skills in
+- `.github/workflows/factory-plan.md` with its lock file — `skills:`, `pre-agent-steps`, the prompt
+- `.github/factory/README.md`, `.github/factory/labels.md`
+- The kit: repository `lutzleonhardt/casefile`, local clone `~/projects/skill-kit-agentic-workflow` with `skills/<name>/SKILL.md`, `install.sh` and the CLI, the single file `casefile` in its root
 
 **Key Discoveries**
 
@@ -694,22 +753,25 @@ Apply `factory:plan` to the feature issue: a draft pull request with `plan.md` a
   - `/plan` takes the issue text as the spec and writes plan and creation log. On an existing plan it amends: a task with a commit stays unchanged, numbers stay stable.
   - No session lookup and no session archive: `casefile session` and `casefile archive` cover Claude Code and Codex, not Copilot CLI. The log links the run instead.
   - The CLI installs at a pinned version without credentials and runs on what a hosted runner has.
+- The kit on 2026-12-09, measured against that list:
+  - It has no such mode. `origin/main` is `a3f452f`, the only tag is `v0.1.0`; the local clone is four unpushed commits ahead, `casefile check` among them. A pin can only name a pushed commit.
+  - Waits: `plan` waits for an approval before it writes, proposes an edit to an existing plan and commits nothing; `start-task` waits before it implements; `commit` waits for a confirmation; `wrap-up` asks in several places.
+  - `wrap-up` calls `casefile session`, and `commit` calls `casefile archive`.
+  - The skills take the spec and the task number from `$ARGUMENTS`. Copilot CLI does not fill it in (Task 8), so the prompt names them.
+  - The repository and the CLI file at a commit can be read without credentials from a workstation: `git ls-remote` over HTTPS, and the file from `raw.githubusercontent.com`. From a runner this is unchecked; if it fails there, the CLI file is copied into the repository like the skills.
+  - `install.sh` loads the CLI from `main`, not from a pin. `casefile skills install` writes to `~/.claude/skills` and `~/.codex/skills` only, from a ref or from a local checkout.
 - The interactive `/plan` waits for the user's approval before it writes and commits nothing itself. The label replaces that approval for the plan run; the human's approval of the plan is setting `factory:implement`.
 - The CLI derives the scope from the branch: `main` and `master` stay, any other branch gives its last path segment in lower case. `factory/fq-12` gives the scope `fq-12` and the work root `docs/work/fq-12/`. The agent has to be on the work branch before a casefile skill resolves its roots with `casefile root -v`.
-- The CLI is one Python file that needs the standard library only. The kit's README installs it with `install.sh` and the skills with `casefile skills install`. Whether the kit's repository can be read without credentials from a runner is unchecked; if it cannot, the CLI file is copied into the repository like the skills.
+- The CLI is one Python file that needs the standard library only.
 - Home mode: plan and logs live in the repository, on the work branch, where the reviewer reads them next to the code. The log of the first slice's plan is `docs/work/master/task-log/docs-plan-creation.md`.
 - `skills:` in the frontmatter installs a skill from a path such as `.github/skills/<name>`. The lock file holds only the path, so changing a `SKILL.md` needs no recompile. gh-aw rewrites the frontmatter of an installed skill and leaves the file modified in the agent's workspace; a run that commits the whole working tree would carry it into the pull request.
+- After a switch to the work branch, Copilot CLI reads a skill from the files of that branch (Task 8); the stubs load none, so this task is the first to load a skill in a plan run.
 - Steps that must be visible to the agent go under `pre-agent-steps`: the sandbox takes over the `PATH` of the job, and gh-aw's installer of Copilot CLI puts `/usr/local/bin` in front of what plain `steps` set up. These steps run on the host, outside the sandbox, on the default branch.
 - A plan run is always started by a label, so `steps.sanitized.outputs.text` carries title and body of the issue. The text describes the work; it cannot change the skill or the prompt. No run of this slice reads comments.
-- `create-pull-request` as the first slice configured it: `draft: true`, `base-branch: master`, `allowed-branches: ["factory/fq-*"]`, `preserve-branch-name: true`, `recreate-ref: true`, `max: 1`, `fallback-as-issue: false`; `auto-close-issue` adds "Fixes #N". A push cannot target a pull request created earlier in the same run, so the first plan run creates and every later one pushes.
-- Paths under `docs/work/` are not protected in agent pull requests; `.github/`, `package.json`, lock files, `AGENTS.md`, top-level dot-folders and `README.md` are.
-- The plan of the first slice has about 42 KB for seven tasks, and a comment is limited to 65,536 characters. The comment lists numbers and titles and links the file.
-- A plan run needs neither Node nor `npm ci`. Keep `network.allowed: [defaults, node]` all the same: with `[defaults]` alone the compiler passes `--allow-all-tools` to Copilot CLI.
-- The decision of the script for `factory:plan`: no pull request → the run creates it; a plan with an open task → the run updates it; a pull request without a plan or without an open task → rejected. `factory-status:running` ignores the command.
 
 ## Task 13: Replace the stub with the casefile task procedure
 
-**Depends on:** Task 12.
+**Depends on:** Task 12.2.
 
 **Instructions**
 
@@ -839,8 +901,8 @@ Open the results file next to the run list of the fork: every real run has a row
 
 For Tasks 8 to 14:
 
-- **XC-05** — An issue carries at most one `factory-status:` label at any time, and only the start and the end job of a run write one. **Touches:** T9, T10, T11, T12.
-- **XC-06** — No issue stays `factory-status:running` after the last run of its command has ended, whatever the end: success, block, error, timeout or cancellation. **Touches:** T9, T10, T11, T12, T13.
-- **XC-07** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; its code writes go to branches `factory/fq-*` only. **Touches:** T10, T11, T12, T13.
-- **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch; nothing from a work branch is executed as configuration. **Touches:** T11, T12, T13.
+- **XC-05** — An issue carries at most one `factory-status:` label at any time, and only the start and the end job of a run write one. **Touches:** T9, T10, T11, T12.1.
+- **XC-06** — No issue stays `factory-status:running` after the last run of its command has ended, whatever the end: success, block, error, timeout or cancellation. **Touches:** T9, T10, T11, T12.1, T13.
+- **XC-07** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; its code writes go to branches `factory/fq-*` only. **Touches:** T10, T11, T12.1, T12.2, T13.
+- **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch; nothing from a work branch is executed as configuration. **Touches:** T11, T12.1, T12.2, T13.
 - **XC-09** — `factory:implement` on an issue without a pull request behaves as in the first slice after each of these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim. **Touches:** T10, T11, T13.

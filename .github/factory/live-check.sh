@@ -1,35 +1,40 @@
 #!/usr/bin/env bash
-# Applies factory:implement to an issue and prints every change of the issue's labels until
-# the runs this started have ended, then their jobs, the commits of the issue's pull request
-# and the new comments. It starts real runs, which cost AI credits, and it reports what
-# happened without judging it.
-# Usage: live-check.sh <owner/repo> <issue|new> [plain|again|cancel] [runs]
-#   new     instead of an issue number: create a throwaway issue for this check
-#   plain   apply the label and watch (default)
-#   again   apply the label a second time as soon as factory-status:running is set
-#   cancel  cancel the first run as soon as factory-status:running is set
-#   runs    how many runs the command is expected to start: 1 by default, the number of open
-#           tasks for an issue with a plan, as fixture.sh creates one
+# Applies a command label of the factory to an issue and prints every change of the issue's
+# labels until the runs this started have ended, then their jobs, the commits of the issue's
+# pull request and the new comments. It starts real runs, which cost AI credits, and it
+# reports what happened without judging it.
+# Usage: live-check.sh <owner/repo> <issue|new> <plan|implement> [plain|again|cancel] [runs]
+#   new        instead of an issue number: create a throwaway issue for this check
+#   plan       apply factory:plan and watch the runs of the workflow factory-plan
+#   implement  apply factory:implement and watch the runs of the workflow factory-implement
+#   plain      apply the label and watch (default)
+#   again      apply the label a second time as soon as factory-status:running is set
+#   cancel     cancel the first run as soon as factory-status:running is set
+#   runs       how many runs the command is expected to start: 1 by default, for
+#              factory:implement the number of open tasks of an issue with a plan
 
 set -euo pipefail
 
 usage() {
-  printf 'usage: %s <owner/repo> <issue|new> [plain|again|cancel] [runs]\n' "${0##*/}" >&2
+  printf 'usage: %s <owner/repo> <issue|new> <plan|implement> [plain|again|cancel] [runs]\n' \
+    "${0##*/}" >&2
   exit 2
 }
 
-[[ $# -ge 2 && $# -le 4 ]] || usage
+[[ $# -ge 3 && $# -le 5 ]] || usage
 [[ $1 =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && $2 =~ ^([0-9]+|new)$ ]] || usage
+[[ $3 =~ ^(plan|implement)$ ]] || usage
 repo=$1
 issue=$2
-scenario=${3:-plain}
+label="factory:$3"
+scenario=${4:-plain}
 [[ $scenario =~ ^(plain|again|cancel)$ ]] || usage
-expected_runs=${4:-1}
+expected_runs=${5:-1}
 [[ $expected_runs =~ ^[1-9][0-9]*$ ]] || usage
 # The second label event is a run of its own, although every job of it is skipped.
 [[ $scenario == again ]] && expected_runs=$((expected_runs + 1))
 
-workflow='factory-implement.lock.yml'
+workflow="factory-$3.lock.yml"
 poll_seconds=5
 max_polls=480
 # A chain that was blocked or cancelled starts no next run and never reaches the expected
@@ -62,23 +67,23 @@ new_runs() {
 
 if [[ $issue == new ]]; then
   # gh prints the URL of the new issue; its last segment is the number.
-  url=$(gh issue create --repo "$repo" --title "Factory live check: $scenario" \
+  url=$(gh issue create --repo "$repo" --title "Factory live check: $label, $scenario" \
     --body 'Throwaway issue for a live check of the factory workflow.')
   issue=${url##*/}
   say "created issue $issue: $url"
 fi
 
 before=$(labels)
-if [[ " $before " == *' factory:implement '* ]]; then
-  printf 'factory:implement is already on issue %s; applying it again starts nothing\n' "$issue" >&2
+if [[ " $before " == *" $label "* ]]; then
+  printf '%s is already on issue %s; applying it again starts nothing\n' "$label" "$issue" >&2
   exit 1
 fi
 known_runs=" $(gh run list --repo "$repo" --workflow "$workflow" --limit 20 --json databaseId --jq '.[].databaseId' | tr '\n' ' ')"
 comments_before=$(gh issue view "$issue" --repo "$repo" --json comments --jq '.comments | length')
 
 say "labels: ${before:-none}"
-set_label --add-label factory:implement
-say 'applied factory:implement'
+set_label --add-label "$label"
+say "applied $label"
 
 acted=false
 ended=false
@@ -101,8 +106,8 @@ for ((poll = 0; poll < max_polls; poll++)); do
 
   if [[ $acted == false && " $now " == *' factory-status:running '* ]]; then
     if [[ $scenario == again ]]; then
-      set_label --add-label factory:implement
-      say 'applied factory:implement again'
+      set_label --add-label "$label"
+      say "applied $label again"
       acted=true
     elif [[ $scenario == cancel && -n $runs ]]; then
       run_id=${runs%% *}
