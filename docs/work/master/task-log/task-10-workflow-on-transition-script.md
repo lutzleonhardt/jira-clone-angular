@@ -8,7 +8,9 @@ Replaced the inline state handling of `factory-implement` by two jobs that call 
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks of instruction 8 have not run: they need this commit on `origin/master`, so every acceptance criterion is verified locally only. No independent review has been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks of instruction 8 ran on GitHub on 2026-12-09 against the commit `e53a074` and ended as expected. T10-AC-06 is read from the compiled workflow only, and T10-AC-05 is reduced by a decision of the user. No independent review has been performed.
+
+The code landed as `e53a074` before the checks, which need it on `origin/master`; their results land as a commit of their own.
 
 ### Runtime model
 
@@ -65,6 +67,7 @@ sequenceDiagram
 - `git show af512ac:.github/workflows/factory-probe.md` — a status-only job and a job in front of `activation`, as run
 - `.github/aw/actions-lock.json`, `.prettierrc`, `.editorconfig`, `handoff.md`
 - The screenshot of the design artifact "Factory label flow" the user showed
+- Through `gh`, after the live checks: the job logs of `transition_start` and `transition_end` of the runs 48290821483, 48294028240, 48295732076 and 48297339522, pull request 17, the comments of issue 16, the label list and the open issues and pull requests of the fork; the bodies of the issues 9 and 10 before them
 
 ### Key Decisions
 
@@ -99,6 +102,15 @@ Made while building:
 
 The user asked how the parts call each other. The workflow job calls `transition-run.mjs`; that reads and writes through `github-access.mjs` and asks `transitions.mjs`, which calls nothing.
 
+— session 2026-12-09
+
+The lines below were added after the live checks, in the same session as the lines above.
+
+- **The bug issue and the second command during a run were one call:** `live-check.sh … 15 again`. Instruction 8 lists them as two checks; together they need one agent run instead of two.
+- **New seed issues, as the plan says.** The issues 15 and 16 are copies of the issues 9 and 10, created by the user with `gh issue create`. Issue 9 with its open pull request 11 served the check of a rejected command as it was.
+- **Who ran what.** The user ran `bootstrap.sh` in another session and started the first three checks from the prompt of this session. The check on issue 9 ran from the session outside the sandbox, after the user sent the command: inside it `gh` reaches no host and has no login.
+- **No change after the checks.** Every run ended as the decision says. What the footer of gh-aw promises in a pull request body is promoted to the register.
+
 ### Review Focus
 
 - **Behavior claims:**
@@ -112,17 +124,18 @@ The user asked how the parts call each other. The workflow job calls `transition
   - Instruction 1, "posting the comment of a rejected or ignored command" → an ignored dispatched run gets no comment → it answers no command.
   - Key Discovery, "they need one of the default branch" → checkout without `ref` → the commit of the run, see Key Decisions.
   - Instruction 6, "replace it by a call on an issue that has one" → the scenario is removed and `labels.md` names the call.
-  - Instruction 8 → not run yet.
+  - Instruction 8, "A small bug issue …" and "The command twice in quick succession" as two checks → one call, with the second label applied while the run was active → one agent run less.
   - Key Locations: `transitions.test.mjs` is unchanged; the two new test files are not named.
   - Not in the plan: the filter on pull requests from forks, the check of `ISSUE`, the renamed and the added register entries.
 - **Assumptions / choices:**
-  - `gh issue edit` with `--add-label` and `--remove-label` in one call was not checked for being one mutation; Task 5 saw no issue with two state labels at a resolution of five seconds.
+  - `gh issue edit` with `--add-label` and `--remove-label` in one call was not checked for being one mutation; Task 5 saw no issue with two state labels at a resolution of five seconds, and neither did the live checks of this task.
   - `gh` writes its 404 as `HTTP 404` on standard error. Seen with gh 2.106.0 for the plan of issue 9 and the comparison of issue 10.
   - The comparison `master...factory/fq-<issue>` lists at most 250 commits.
   - `ubuntu-slim` ships Node 24; the scripts were run with Node 20.20.2 and use nothing newer.
 - **Scope notes:**
   - Read access to the fork from this session, outside the sandbox: the four reads of `github-access.mjs` for the issues 9 and 10. Nothing was written.
-  - `docs/improvements.md`: two entries closed, two renamed, two added.
+  - `docs/improvements.md`: two entries closed, two renamed, three added.
+  - State outside the repository changed by the bootstrap and the live checks: six labels created; the issues 15 and 16; the draft pull request 17 with the branch `factory/fq-15`; comments of four runs, two of them on issue 9; about 22 credits for the run on issue 15, the two agent runs on issue 16 were not read.
 - **Read next:**
   - `.github/factory/transition-run.mjs`, `startRun` and `endRun` — the whole mapping from a decision to writes.
   - `.github/factory/github-access.mjs`, `apiOrNull` — the line between "nothing there" and an error.
@@ -164,31 +177,59 @@ Temporary probes, all in the session's scratch directory and never in the reposi
 
 `casefile check` → `no checks in docs/checks`, exit 0.
 
-Not tested: any run on GitHub; the writes `gh issue edit` and `gh issue comment` against GitHub; Node 24; the rendering of `labels.md` on GitHub.
+— session 2026-12-09
+
+The lines below were added after the live checks, in the same session as the lines above. The checks ran on the fork against the commit `e53a074`, the head of `origin/master`; `bootstrap.sh` had run before. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. The decisions are the lines `facts:` and `decision:` of the job logs.
+
+- **Bug issue, with a second command during the run.** `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular 15 again`.
+  - Labels: none at 11:23:02; `factory:implement` applied at 11:23:04 and gone at 11:23:49; `factory-status:running` at 11:24:15; `factory:implement` applied again at 11:24:17; `factory-status:review` alone at 11:29:50.
+  - Run 48290821483: all eight jobs succeeded. `transition_start`: facts `{"labels":[],"pullRequest":null,"plan":false,"commits":0}`, decision `{"action":"run","kind":"single-task"}`. `transition_end`: the labels `factory:implement` and `factory-status:running`, `"pullRequest":17`, decision `factory-status:review`.
+  - Run 48291025368, the second label event: every job skipped.
+  - Comments: 11:23:45 the start comment, 11:29:34 "Pull request created: #17", 11:30:05 gh-aw's "completed successfully"; none of `transition_end`.
+  - Pull request 17: draft, open, `factory/fq-15` → `master`. Its body: one sentence, the link to issue 15, the verdict line `FACTORY_GATES: level=full status=GREEN passed=3 failed=0 failing=none skipped=none misconfigured=none`, "Own decisions" with two entries, "Deliberately left out" with none; then gh-aw's "Fixes #15" and its footer, which names about 21 credits for the agent and about 1 for detection.
+  - The timeline of issue 15 shows the label changes of `transition_start` and `activation` as one entry of `github-actions`: `factory-status:running` added, `factory:implement` removed (screenshot of the user).
+- **Issue that cannot be made green.** `… live-check.sh … 16`.
+  - Labels: none; `factory:implement` applied at 11:41:56 and gone at 11:42:35; `factory-status:running` at 11:43:01; `factory-status:blocked` at 11:48:30.
+  - Run 48294028240: all eight jobs succeeded. `transition_start`: `single-task`. `transition_end`: the label `factory-status:running`, no pull request, decision `factory-status:blocked`.
+  - Comments: 11:42:30 the start comment; 11:48:10 the agent, "Stopped without a change: the issue's requirements contradict each other, so no implementation can satisfy both."; 11:48:26 `transition_end`; 11:48:43 "completed successfully".
+- **The command again on the blocked issue.** The same call.
+  - Labels: `factory-status:blocked`; `factory:implement` applied at 11:52:01 and gone at 11:52:46; `factory-status:running` at 11:53:31, without `factory-status:blocked`; `factory-status:blocked` at 11:58:36.
+  - Run 48295732076: all eight jobs succeeded. `transition_start`: the label `factory-status:blocked`, decision `single-task`. `transition_end`: `factory-status:blocked`.
+  - The comment of `transition_end`, in full: "This run ended without a pull request, so the issue is now `factory-status:blocked`. Apply `factory:implement` to retry.", an empty line, "Run log: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/48295732076".
+- **The command on an issue whose pull request is open.** `… live-check.sh … 9`.
+  - Labels: `factory:awaiting-review`; `factory:implement` applied at 12:01:35 and gone at 12:02:27; `factory:awaiting-review` at the end.
+  - Run 48297339522: `pre_activation`, `activation`, `transition_start` and `transition_end` succeeded; `agent`, `detection`, `safe_outputs` and `conclusion` skipped. `transition_start`: facts `{"labels":["factory:awaiting-review"],"pullRequest":11,"plan":false,"commits":1}`, decision `reject`. `transition_end`: `{"status":null,"nextTaskRun":null,"comment":null}`.
+  - Comments: 12:02:21 the start comment; 12:02:41 "The factory started no run: the open pull request of this issue has no plan, …". No end comment of gh-aw, because `conclusion` was skipped.
+- The fork after the four checks, through `gh`:
+  - Labels with the prefix `factory`: `factory:plan` 5319e7, `factory:implement` 1d76db, `factory-status:running` fbca04, `factory-status:your-turn` c5def5, `factory-status:blocked` d93f0b, `factory-status:review` 0e8a16, and the three of the first slice.
+  - Open issues: 15 (`factory-status:review`), 16 (`factory-status:blocked`), 9 (`factory:awaiting-review`), 10 (`factory:blocked`). Open pull requests: 17 and 11, both drafts.
+  - `master` is at `e53a074`.
+- All four runs executed the scripts with the Node of `ubuntu-slim`; its version was not read.
+- Inside the sandbox `live-check.sh` ends at its first request: `api.github.com` is denied there, and `gh` has no login.
+
+Not tested: a cancelled run, a timeout and a failed agent under the new jobs; a command that passes the event filter and finds `factory-status:running` when its run starts; a dispatched run; a label event from a user without write access; the rendering of `labels.md` on GitHub.
 
 ### Acceptance Coverage
 
-Every line waits for the live checks of instruction 8.
-
-- **T10-AC-01** — partial: the start step sets `factory-status:running` and hands on `single-task`, the end step sets `factory-status:review` with a pull request open (tests with the ID in `transition-run.test.mjs`). The run itself, the draft pull request and its body are not verified.
-- **T10-AC-02** — partial: tests with the ID for the end without a pull request (label, comment with the run link) and for the start on a blocked issue. No live run.
-- **T10-AC-03** — partial: the `if:` in the lock file, and the test with the ID for the read at the start of a run. No live run.
-- **T10-AC-04** — partial: test with the ID, and the stand-in run with the real `gh` arguments; the facts of issue 9 read from the fork give exactly this case. No live run.
-- **T10-AC-05** — partial: `bootstrap.sh` creates `factory:plan` and the four status labels, shown against the stand-in. Dropped by the user's decision: deleting the three old labels and relabeling open issues.
+- **T10-AC-01** — partial: verified live. Issue 15, run 48290821483: one draft pull request, 17, from `factory/fq-15` with the five-part body, and the issue ended with `factory-status:review`. The label writes of both steps have tests with the ID in `transition-run.test.mjs`; the run as a whole has no automated test.
+- **T10-AC-02** — partial: verified live. Issue 16 ended run 48294028240 with `factory-status:blocked` and a comment that links the run; the command again started run 48295732076. Tests with the ID for both steps.
+- **T10-AC-03** — partial: verified live for a command applied during a run: run 48291025368 skipped every job, and the status stayed `factory-status:running` until the active run ended. The read at the start of a run is covered by the test with the ID only.
+- **T10-AC-04** — partial: verified live. Issue 9, run 48297339522: no agent job, the comment of the rejection, the label unchanged. Test with the ID.
+- **T10-AC-05** — partial: `factory:plan` and the four status labels exist on the fork with their fixed colors. Dropped by the user's decision: deleting the three old labels and relabeling open issues; the old labels are still there.
 - **T10-AC-06** — partial: read from the lock file only. `transition_start` needs `activation`, which requires `activated == 'true'`; `transition_end` requires the success of `transition_start`. No second account, as for T5-AC-07.
-- **XC-05** (contribution) — test with the ID: one call sets the status and removes every other one. Label writes exist in `transition-run.mjs` only, called by the two transition jobs.
-- **XC-06** (contribution) — two tests with the ID: no kind of run leaves `factory-status:running` at the end. Not covered, as in the first slice: a forced cancellation and a failing `transition_end`.
-- **XC-07** (contribution) — the two new jobs have `contents: read`; `safe-outputs` is unchanged.
-- **XC-09** (contribution) — not verified before the live check of T10-AC-01.
+- **XC-05** (contribution) — test with the ID: one call sets the status and removes every other one. Label writes exist in `transition-run.mjs` only, called by the two transition jobs. Live: at the five seconds between two polls no issue showed two status labels, the change from blocked to running included.
+- **XC-06** (contribution) — two tests with the ID, and live for a successful and for a blocked run. Not covered: a cancellation, a timeout, a failed agent, a forced cancellation and a failing `transition_end`.
+- **XC-07** (contribution) — the two new jobs have `contents: read`; `safe-outputs` is unchanged. Live: pull request 17 is a draft from `factory/fq-15`, and `master` of the fork is unchanged after the four runs.
+- **XC-09** (contribution) — verified live for this task: pull request 17 has the five-part body with the verdict line of the gate.
 
 ### Open Issues
 
-- The live checks of instruction 8 have not run: bug issue, issue that cannot be made green and its retry, a second command during a run, the command on an issue with an open pull request (→ Task 10, after the push)
 - The end step supplies no `taskRun`, dispatches nothing and does not post the comment of an end decision (→ Task 11)
 - The end step supplies no `branchMoved`, which needs the head of the work branch at the start as an output of `transition_start` (→ Task 12)
 - `labels.md` says that `factory:plan` starts nothing and that a task run ends as blocked; both sentences and the diagram change with the chain and the plan run (→ Task 11, Task 12)
 - Promoted: a drawn SVG of the label flow in place of the Mermaid diagram (→ improvements register)
 - Promoted: the three state labels of the first slice stay on the fork (→ improvements register)
+- Promoted: gh-aw's footer in a pull request body says "Add label factory:implement to run again", and the factory rejects that command while the pull request is open (→ improvements register)
 
 ### Context for Next Task
 
@@ -210,46 +251,31 @@ Gotchas:
 - As soon as the prompt names an output of `transition_start`, the compiler makes `activation` wait for that job (Task 8). It then needs `needs: [pre_activation]` and `if: needs.pre_activation.outputs.activated == 'true'`, or a job with `issues: write` starts with the role check. It then also runs before gh-aw removes the command label and posts the start comment.
 - The checkout has no `ref`: a dispatched run takes the scripts from the ref it was dispatched on. The chain has to dispatch on the default branch.
 - The blocked comment says "Apply `factory:implement` to retry" for every kind of run; a plan run needs another text.
-- `gh issue edit` and `gh issue comment` have run against the stand-in only.
-- The fork still has the labels `factory:in-progress`, `factory:awaiting-review` and `factory:blocked`; the issues 9 and 10 carry one each and no status label. `bootstrap.sh` has to run on the fork before the first label is applied: a run fails when it adds a label the repository does not have.
-- `compile.sh` works inside the session sandbox although a request to `api.github.com` is denied.
+- State of the fork after the live checks: `master` at `e53a074`; the six labels of the bootstrap exist, next to the three of the first slice. Open are issue 15 (`factory-status:review`, draft pull request 17), issue 16 (`factory-status:blocked`), issue 9 (`factory:awaiting-review`, draft pull request 11) and issue 10 (`factory:blocked`).
+- On another repository `bootstrap.sh` has to run before the first label is applied: a run fails when it adds a label the repository does not have.
+- Measured: about six and a half minutes from the label to the end status of a run with an agent, a little over a minute for a rejected command; about 21 credits for the agent on the bug issue.
+- A rejected or ignored run has no end comment of gh-aw, because `conclusion` is skipped with the agent; the comment of `transition_start` is the last word on the issue.
+- `compile.sh` works inside the session sandbox although a request to `api.github.com` is denied. `live-check.sh` and every other `gh` call need a run outside it.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md                    |  10 +-
- .github/factory/bootstrap.sh                 |  10 +-
- .github/factory/labels.md                    |  69 ++++++----
- .github/factory/live-check.sh                |  19 +--
- .github/factory/transitions.mjs              |  10 +-
- .github/workflows/factory-implement.lock.yml | 181 +++++++++++++--------------
- .github/workflows/factory-implement.md       |  96 +++++++-------
- docs/improvements.md                         |  10 +-
- 8 files changed, 211 insertions(+), 194 deletions(-)
+ docs/improvements.md                               |   1 +
+ .../task-10-workflow-on-transition-script.md       | 110 +++++++++++++--------
+ 2 files changed, 69 insertions(+), 42 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
- M .github/factory/README.md
- M .github/factory/bootstrap.sh
- M .github/factory/labels.md
- M .github/factory/live-check.sh
- M .github/factory/transitions.mjs
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
  M docs/improvements.md
-?? .github/factory/github-access.mjs
-?? .github/factory/github-access.test.mjs
-?? .github/factory/transition-run.mjs
-?? .github/factory/transition-run.test.mjs
-?? docs/work/master/task-log/task-10-workflow-on-transition-script.md
+ M docs/work/master/task-log/task-10-workflow-on-transition-script.md
 ?? handoff.md
 ```
 
-HEAD is `59240b2`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the leftover of the spec session and no part of this task.
+HEAD is `e53a074`, the commit of the code and of the first form of this log, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the leftover of the spec session and no part of this task.
 
 ### Sessions
 
