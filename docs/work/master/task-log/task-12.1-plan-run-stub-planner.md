@@ -8,7 +8,7 @@ Built the plan stage without the casefile kit: `factory:plan` has its workflow `
 
 DONE
 
-The implementation is complete in the working tree and compiles with gh-aw v1.2.2 without warnings. The live checks of instruction 5 have not run: they need the code on `origin/master` and the user's go-ahead, so they follow the commit and the push, as in Tasks 5, 10 and 11. No run of `factory-plan` has been seen on GitHub. No independent review has been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The code landed as `59a83cf` and was pushed by the user. The live checks of instruction 5 ran on GitHub on 2026-12-09, on issue 26 of the fork, and ended as expected: a first plan, a later plan, a cancelled plan run, the chain of task runs on the plan, and the command on the finished plan. A sixth check, a dispatched run of `factory-plan`, showed that a run without a label does nothing. No independent review has been performed.
 
 ### Runtime model
 
@@ -57,6 +57,7 @@ A command that starts no plan run ends in `transition_start`: rejected with a co
 - `.github/factory/labels.md` (modified) — a section on the plan run, the diagram, the retry and the usage sentences, the live-check section
 - `.github/factory/README.md` (modified) — a section on planning an issue, the retry sentence, the table of parts
 - `docs/work/master/plan.md` (modified) — Task 12 cut into Tasks 12.1 and 12.2, the dependency of Task 13, the `Touches` of XC-05 to XC-08
+- `docs/improvements.md` (modified) — one entry added: the spec of the later spec stage as a file on the work branch
 - `docs/work/master/task-log/task-12.1-plan-run-stub-planner.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -65,6 +66,7 @@ A command that starts no plan run ends in `transition_start`: rejected with a co
 - `docs/work/master/task-log/task-11-chain-task-runs.md` in full; the hits of a search for the plan run, the kit and the daily limit in `task-8`, `task-9`, `task-10`, `chore-probe-chain-and-subagent` and `docs-second-slice-spec-and-plan`
 - `.github/factory/transitions.mjs`, `.github/workflows/factory-implement.md`, `.github/factory/compile.sh`, `.prettierrc`
 - The kit, local clone `~/projects/skill-kit-agentic-workflow`: `install.sh`, the command table and `cmd_skills` of the CLI file `casefile`, the workflow and the approval steps of `skills/plan/SKILL.md`, and by search the waits, the calls of `casefile session` and `casefile archive` and the uses of `$ARGUMENTS` in the skills `plan`, `start-task`, `wrap-up` and `commit`
+- `docs/specs/playground-second-slice.md` and the design document `~/projects/software-factory/design/target-design-and-roadmap.md` — by search the lines on comments, the handoff comment and the spec stage, for the user's question after the live checks
 - gh-aw at the tag `v1.2.2`, read from `raw.githubusercontent.com` into the session's temporary directory: `actions/setup/js/runtime_import.cjs` (`processExpressions`) and `markdown_metadata.cjs` (`transformMarkdownContent`)
 
 ### Key Decisions
@@ -101,6 +103,19 @@ Made while building:
 - **No committed test for `live-check.sh` and `fixture.sh`,** as decided in Tasks 3, 5, 10 and 11.
 - **The live checks follow the commit and the push,** as in Tasks 5, 10 and 11.
 
+— session 2026-12-09
+
+The lines below were added after the live checks, in the same session as the lines above.
+
+- **A dispatched run of `factory-plan` was started as a sixth check.** Instruction 5 does not name it. It costs no AI credits, because no agent runs, and it is the only way to see T12.1-AC-07 on GitHub.
+- **The record of the live checks is a commit of its own,** as in Tasks 10 and 11: the code had to be on `origin/master` before the first run.
+- **Issue 26 and its pull request 27 stay open on the fork** until the user decides; closing them is a change on GitHub.
+
+After the live checks the user asked what a plan run and a task run read, with the example of a comment that asks for another order of the tasks:
+
+- **No run reads comments in this slice, and Task 12.2 stays as planned.** A plan run of Task 12.2 takes title and text of the issue, a task run the block of its task. The target design has every run read the comments written since the factory's last comment; the spec of the second slice left that out on 2026-12-08, because the filter by author is untested and a comment of anyone would otherwise be carried out. Recommended in the session and not objected to: probe the author filter first, then add a task of its own for a plan run that reads comments. No task was added.
+- **The spec of the later spec stage is to be a file on the work branch, not a comment updated in place.** Decided by the user and recorded in the improvements register. The user's example: a comment with the spec, a second comment that asks for a change, the command again; the updated spec would then stand above the comment it answers. It changes the target design of the spec stage and nothing in Tasks 12.2 to 14.
+
 ### Review Focus
 
 - **Behavior claims:**
@@ -111,18 +126,18 @@ Made while building:
   - The former Task 12 → cut into Tasks 12.1 and 12.2 before any code → its start condition did not hold and it touched about 19 files; user.
   - Key Locations of 12.1 → also `github-access.mjs` with its test, `fixture.sh` and the new `run-comments.mjs` → the path of the plan is owned by the access layer, the script prints a call of `live-check.sh`, and the block left the move of the wording to this task.
   - Instruction 3, "lists the tasks by number and title" → at most fifty tasks, a title cut after 120 characters → the limit of a comment.
-  - Instruction 5, the live checks → not run yet → they need the commit on `origin/master`.
+  - Instruction 5, the live checks → run as written, and a dispatched run of `factory-plan` in addition → T12.1-AC-07 could not be seen otherwise.
   - Not in the plan: the context of a chain is built for a task run only; the outputs `plan_run` and `head`.
 - **Assumptions / choices:**
-  - gh-aw fills expressions in inside the fenced blocks of the prompt. `processExpressionText` of `v1.2.2` replaces by a pattern over the whole text and knows no code fence; no run has shown it. If it does not hold, the stub writes a plan with a literal expression, and the task runs would name a wrong file.
-  - The concurrency group `factory-<issue>` holds across the two workflows, because a group is a name of the repository. Not seen on GitHub.
-  - A dispatched run of `factory-plan` does nothing: read from the conditions of `transition_start`, `agent` and `transition_end` in the lock file. What gh-aw's `conclusion` job does in such a run is not known.
-  - The model copies the plan as given and appends a task with the next number. A wrong copy shows in the task list of the comment.
+  - gh-aw fills expressions in inside the fenced blocks of the prompt. Confirmed live: the plan of issue 26 names `#26` and `docs/work/fq-26/notes.txt`.
+  - The concurrency group `factory-<issue>` holds across the two workflows, because a group is a name of the repository. Not seen on GitHub: no check started a run of one workflow while a run of the other was active.
+  - The model copies the plan as given and appends a task with the next number. It did in the two plan runs that reached the agent; a wrong copy would show in the task list of the comment.
   - The newest commit of the comparison is the head of the work branch; the comparison lists at most 250 commits.
 - **Scope notes:**
   - `transition-run.mjs` is shared with `factory-implement`: its end step no longer builds the context of a chain for a single-task run. The lock file of `factory-implement` is unchanged.
   - `live-check.sh` has a new required argument; every documented call changed.
   - `docs/work/master/plan.md` changed outside the block of this task: Task 12.2, the dependency of Task 13, four `Touches` lines.
+  - `docs/improvements.md`: one entry added, by the user's decision on the spec stage.
 - **Read next:**
   - `.github/workflows/factory-plan.md`, the `if` of `transition_start` and the prompt — whether a later plan can be read as a first one, and what a run without a label does.
   - `.github/factory/run-comments.mjs`, `planReadyText` and `titleSpan` — what passes from the plan into a comment of the factory.
@@ -166,25 +181,65 @@ Temporary probe, in the session's scratch directory and never in the repository;
 
 Not tested: every run on GitHub. In particular the two hand-overs of the stub, the expressions inside the fenced blocks of the prompt, a run of `factory-plan` behind a run of `factory-implement` in the same group, a dispatched run of `factory-plan`, the rendering of a title as a code span and of `labels.md`.
 
+— session 2026-12-09
+
+The lines below were added after the live checks, in the same session as the lines above. The paragraph "Not tested" above is overtaken by them.
+
+The live checks, on the fork against `59a83cf`, the head of `origin/master`, outside the session sandbox, which has no `gh` login. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. Every call of `live-check.sh` ended with exit 0.
+
+- **A first plan.** `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular new plan` → issue 26.
+  - Labels: none; `factory:plan` applied at 18:11:48 and gone at 18:12:29; `factory-status:running` at 18:12:49; `factory-status:your-turn` at 18:17:48.
+  - Run 48370862891 (event `issues`, "Factory plan #1"): all eight jobs succeeded; seen completed at 18:21:00. `transition_start`: no pull request, no plan, no commit, decision `{"action":"run","kind":"plan"}`. The step `Resolve deferred prompt expressions` of the agent job has the values `first` and an empty pull request number and prints `[substitutePlaceholders] 2 substitution(s)`. `transition_end`: pull request 27, a plan, one commit, decision `factory-status:your-turn`.
+  - Pull request 27: draft, open, `factory/fq-26` → `master`, title `[factory] Plan of issue 26`, body "Holds the plan of issue #26.", gh-aw's "Fixes #26" and its footer. One commit, `5e7ef7c` "docs: add the plan of issue 26", one file, `docs/work/fq-26/plan.md`.
+  - The plan on the work branch equals the block of the prompt, with the expressions filled in: "# Plan: stand-in for issue #26" and `docs/work/fq-26/notes.txt` in both tasks.
+  - Comments on issue 26: 18:12:51 "Started a plan run." with `Run: [Factory plan #1](…)`; 18:16:53 gh-aw's "Pull request created: #27" with the footer `copilot · auto (Claude Sonnet 5.5) · \~16 AIC · ⌖ \~1 AIC · ⊞ 5.2K`; 18:17:51 "The plan of this issue has 2 tasks:", the two titles as code spans, "Read [the plan](…/blob/factory/fq-26/docs/work/fq-26/plan.md) in pull request #27. Apply `factory:implement` to approve the plan and start its open tasks." and the run link, without a usage line.
+- **A later plan.** `live-check.sh … 26 plan`.
+  - Labels: `factory-status:your-turn`; `factory:plan` applied at 18:21:22 and gone at 18:22:09; `factory-status:running` at 18:22:28; `factory-status:your-turn` at 18:26:45.
+  - Run 48372806708 (event `issues`): all eight jobs succeeded. `transition_start`: `factory-status:your-turn`, pull request 27, one commit, decision plan. The deferred values are `later` and `27`. `transition_end`: two commits, decision `factory-status:your-turn`.
+  - Pull request 27 is still the only pull request of the branch, a draft. Its second commit `79d2d79` "docs: add task 3 to the plan of issue 26" changes `plan.md` by four added lines and no removed one: the block of Task 3 behind the unchanged Tasks 1 and 2.
+  - gh-aw's "Commit pushed: `79d2d79`" on pull request 27 at 18:26:27. The end comment on the issue at 18:26:47 lists three tasks and ends with `Usage: copilot · auto (Claude Sonnet 5.5) · \~16 AIC · ⌖ \~1 AIC · ⊞ 5.2K` above the run link.
+  - The watch read no status label once, at 18:26:46. The events of the issue have the removal of `factory-status:running` and the addition of `factory-status:your-turn` in the same second, 18:26:45; two status labels were never read.
+- **A cancelled plan run.** `live-check.sh … 26 plan cancel`.
+  - Labels: `factory-status:your-turn`; `factory:plan` applied at 18:27:49 and gone at 18:28:42; `factory-status:running` at 18:29:16; `gh run cancel` at 18:29:22; `factory-status:blocked` at 18:30:47.
+  - Run 48374112317: `agent` and `safe_outputs` cancelled; `detection`, `transition_end` and `conclusion` succeeded; the run as a whole is `cancelled`.
+  - Comments: 18:29:17 "Started a plan run."; 18:30:49 "This run ended without a new commit that holds the plan on the branch of an open pull request, so the issue is now `factory-status:blocked`. Apply `factory:plan` to retry." with the run link.
+  - Pull request 27 kept its two commits.
+- **The chain on the plan.** `live-check.sh … 26 implement plain 3`, on the blocked issue.
+  - Labels: `factory-status:blocked`; `factory:implement` applied at 18:31:37 and gone at 18:32:25; `factory-status:running` at 18:32:57; `factory-status:review` at 18:53:16.
+  - Runs 48374901903 (event `issues`), 48376227744 and 48377763600 (event `workflow_dispatch`), "Factory implement #47" to "#49": all eight jobs of each succeeded.
+  - Pull request 27 after the chain: `5e7ef7c`, `79d2d79`, `f3cfb1f` "task-1: add line 1 to notes", `ef9f022` "task-2: add line 2 to notes", `131e471` "task-3: add line 3 to notes". Files: `docs/work/fq-26/notes.txt` and `plan.md`; `notes.txt` holds `line 1` to `line 3`.
+  - Comments: "Started task 1." at 18:32:58 and "Task 1 is done: f3cfb1f…" at 18:38:13; the same for task 2 at 18:39:50 and 18:45:52 and for task 3 at 18:47:20 and 18:53:17. Each end comment has a usage line: about 16, 16 and 15 AI credits for the agent and about 1 for detection.
+- **The command on the finished plan.** `live-check.sh … 26 plan`.
+  - Labels: `factory-status:review`; `factory:plan` applied at 18:55:27 and gone at 18:56:01; `factory-status:review` stays.
+  - Run 48379691257: `pre_activation`, `activation`, `transition_start` and `transition_end` succeeded; `agent`, `detection`, `safe_outputs` and `conclusion` skipped. `transition_start`: five commits, decision `reject`. `transition_end`: decision without a status.
+  - Comment at 18:56:21: "The factory started no run: the plan of this issue has no open task. Review the pull request. To continue, add a task to the plan and apply `factory:implement`. To start over, close the pull request and apply `factory:plan` or `factory:implement`."
+- **A run without a label.** `gh workflow run factory-plan.lock.yml --repo lutzleonhardt/jira-clone-angular --ref master -f item_number=26`.
+  - Run 48380018685 (event `workflow_dispatch`): `pre_activation` and `activation` succeeded; `transition_start`, `agent`, `safe_outputs`, `detection`, `transition_end` and `conclusion` skipped.
+  - Issue 26 before and after: `factory-status:review` and 14 comments. Pull request 27: open, a draft, five commits.
+- The newest issue or pull request of the fork after the checks is number 27: no run filed anything.
+- Usage of the checks, from the footers of gh-aw: about 17 AI credits for each of the five runs whose agent finished, about 84 in all; the cancelled run shows none.
+
+Temporary probe of these checks: the one-time loop that found the dispatched run and waited for its end with `gh run watch`. It was typed as a command and is in no file.
+
+Not tested: a run of `factory-plan` behind an active run of `factory-implement` in the same group, and the reverse; a plan run that hits its timeout; a push of a later plan that cannot be applied; a first plan run on a work branch left without a pull request; a title with a mention on GitHub; a label event from a user without write access; the rendering of `labels.md`.
+
 ### Acceptance Coverage
 
-- **T12.1-AC-01** — partial: tests with the ID in `transition-run.test.mjs` (start as a first plan, end as `factory-status:your-turn` with the full comment) and in `github-access.test.mjs` (the address of the plan); the probe. The draft pull request and the run on GitHub wait for the live checks.
-- **T12.1-AC-02** — partial: tests with the ID (start as a later plan with the head handed on, end with a new commit and the usage line); the probe. One more commit on the same pull request waits for the live checks.
-- **T12.1-AC-03** — partial: test with the ID over four ends (the head unchanged, no plan, no pull request, no branch); the probe. A cancelled plan run waits for the live checks.
-- **T12.1-AC-04** — partial: test with the ID (rejected, kind `none`, the comment names what can be done). That the agent job then does not run is read from its `if` in the lock file; live check pending.
-- **T12.1-AC-05** — passed: test with the ID: a mention, a link, markup and backticks in titles stay inside one code span each. How GitHub renders the span was not seen.
-- **T12.1-AC-06** — partial: the start of a task run on an issue with `factory-status:your-turn` is the test "a task run hands the number of its task and of the pull request to the later jobs" of Task 11. The chain on a plan the stub wrote waits for the live checks.
-- **T12.1-AC-07** — partial: read from the lock file: `transition_start` has `if: github.event_name == 'issues'`, the agent needs it, and `transition_end` requires its success. No such run was started.
-- **XC-05** (contribution) — the start and the end job of `factory-plan` are its only writers of status labels; the agent job has read permissions. The test of Task 10 with the ID still passes, and the start of a later plan run removes `factory-status:your-turn` in the call that sets `factory-status:running`.
-- **XC-06** (contribution) — the test with the ID covers the kind `plan` with and without a pull request; every end of a plan run that is not `factory-status:your-turn` is `factory-status:blocked`. Live: pending.
-- **XC-07** (contribution) — read from the lock file: the pull request is a draft, its branch is limited to `factory/fq-*`, the push requires the title prefix and opens no pull request instead, and nothing merges, approves or marks as ready.
+- **T12.1-AC-01** — partial: verified live. Issue 26 had no pull request; run 48370862891 opened the draft pull request 27 from `factory/fq-26` to `master`, which references the issue and holds `docs/work/fq-26/plan.md`; the issue got `factory-status:your-turn` and the comment with the two tasks, the link to the plan and the pull request. Tests with the ID in `transition-run.test.mjs` and `github-access.test.mjs`; the run as a whole has no automated test.
+- **T12.1-AC-02** — partial: verified live. Run 48372806708 added `79d2d79` to the same pull request 27, four lines of plan and nothing else; no second pull request; `factory-status:your-turn` again. Tests with the ID.
+- **T12.1-AC-03** — partial: verified live for a cancelled run: run 48374112317 left `factory-status:blocked` and the comment that links the run and names `factory:plan`. A run without a plan on the branch was not provoked; the test with the ID covers four ends.
+- **T12.1-AC-04** — partial: verified live. Run 48379691257 skipped the agent job, and the comment names what can be done. Test with the ID.
+- **T12.1-AC-05** — passed: test with the ID: a mention, a link, markup and backticks in titles stay inside one code span each. On GitHub the titles of the stub were seen as code spans; none of them holds a mention.
+- **T12.1-AC-06** — partial: verified live. After the plan runs on issue 26, `factory:implement` started the runs 48374901903, 48376227744 and 48377763600, one per task of the plan the stub wrote, and the issue ended as `factory-status:review`. The command came on `factory-status:blocked`, after the cancelled plan run, not on `factory-status:your-turn`; the start decision does not read the status.
+- **T12.1-AC-07** — partial: verified live. The dispatched run 48380018685 skipped `transition_start`, the agent and `transition_end`; the labels and the 14 comments of issue 26 stayed. No automated test.
+- **XC-05** (contribution) — the start and the end job of `factory-plan` are its only writers of status labels; the agent job has read permissions. The test of Task 10 with the ID still passes, and the start of a later plan run removes `factory-status:your-turn` in the call that sets `factory-status:running`. Live: issue 26 never showed two status labels at the five seconds between two reads; once it showed none.
+- **XC-06** (contribution) — the test with the ID covers the kind `plan` with and without a pull request; every end of a plan run that is not `factory-status:your-turn` is `factory-status:blocked`. Live: after the cancellation issue 26 carried `factory-status:blocked`, not `factory-status:running`.
+- **XC-07** (contribution) — read from the lock file: the pull request is a draft, its branch is limited to `factory/fq-*`, the push requires the title prefix and opens no pull request instead, and nothing merges, approves or marks as ready. Live: pull request 27 is still a draft after one new pull request and four pushes.
 - **XC-08** (contribution) — the workflow, the prompt and the scripts of both jobs come from the default branch; the work branch is fetched as data, and the stub loads no skill.
 
 ### Open Issues
 
-- The live checks of instruction 5 have not run: `factory:plan`, again, once more with a cancellation, `factory:implement` to the end of the chain, `factory:plan` on the finished plan (→ this task, after commit and push)
-- A dispatched run of `factory-plan` was never started; `gh workflow run factory-plan.lock.yml` with an issue number costs no AI credits and would show T12.1-AC-07 (→ this task, with the live checks)
-- The stub planner and its note in `README.md` and `labels.md` go, and the text of the stub plan, which `fixture.sh` holds a second time, goes with it (→ Task 12.2)
+- The stub planner and its note in `README.md` and `labels.md` go; until then the text of a stub task exists twice, in the prompt of `factory-plan` and in `fixture.sh` (→ Task 12.2)
 - The kit's mode for unattended runs has to be built in the kit's repository; the block of Task 12.2 lists what it has to deliver and where the kit stands (→ Task 12.2)
 
 ### Context for Next Task
@@ -209,45 +264,28 @@ Gotchas:
 
 - The end comment of a plan run lists every task of the plan and does not say which ones are done.
 - A first plan run on a work branch that was left without a pull request counts as moved by its new commit, because `recreate-ref` replaces the branch.
-- The live checks cost about 17 AI credits per run that reaches the agent (Task 11): two plan runs, one cancelled one and a chain of three tasks.
-- State of the fork: unchanged by this session; nothing was pushed and no run was started.
+- A plan run takes about five minutes from its label to its status and about nine until the run is completed on GitHub; gh-aw's last job follows the end job. It costs about 17 AI credits, like a task run.
+- Between the removal of the command label and `factory-status:running` with the start comment, the issue shows nothing new for twenty to thirty-five seconds.
+- State of the fork after the checks: `master` at `59a83cf`. Issue 26 "Factory live check: factory:plan, plain" carries `factory-status:review`; its draft pull request 27 from `factory/fq-26` is open, with the plan of three tasks and their three commits. `fixture.sh clean` does not remove them: the issue has another title than a fixture.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md               |  30 ++++--
- .github/factory/fixture.sh              |   3 +-
- .github/factory/github-access.mjs       |  14 ++-
- .github/factory/github-access.test.mjs  |  11 ++
- .github/factory/labels.md               |  45 +++++---
- .github/factory/live-check.sh           |  51 +++++----
- .github/factory/transition-run.mjs      | 134 ++++++++----------------
- .github/factory/transition-run.test.mjs | 180 +++++++++++++++++++++++++++++++-
- docs/work/master/plan.md                | 126 ++++++++++++++++------
- 9 files changed, 420 insertions(+), 174 deletions(-)
+ docs/improvements.md                               |   1 +
+ .../task-log/task-12.1-plan-run-stub-planner.md    | 128 +++++++++++++--------
+ 2 files changed, 84 insertions(+), 45 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
- M .github/factory/README.md
- M .github/factory/fixture.sh
- M .github/factory/github-access.mjs
- M .github/factory/github-access.test.mjs
- M .github/factory/labels.md
- M .github/factory/live-check.sh
- M .github/factory/transition-run.mjs
- M .github/factory/transition-run.test.mjs
- M docs/work/master/plan.md
-?? .github/factory/run-comments.mjs
-?? .github/workflows/factory-plan.lock.yml
-?? .github/workflows/factory-plan.md
-?? docs/work/master/task-log/task-12.1-plan-run-stub-planner.md
+ M docs/improvements.md
+ M docs/work/master/task-log/task-12.1-plan-run-stub-planner.md
 ```
 
-HEAD is `0c7ef4b`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `59a83cf`, the code commit of this task, level with `origin/master`. Changed are this log, by the record of the live checks and of the decisions after them, and the improvements register, by one entry. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
