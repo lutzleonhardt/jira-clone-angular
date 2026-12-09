@@ -7,6 +7,8 @@ on:
   roles: [admin, maintainer, write]
   # gh-aw posts no start and no end comment: a run the chain dispatches would get neither.
   # transition_start and transition_end comment a run instead, for every kind of start.
+  # gh-aw's comment after a new pull request or a push stays: its footer names the model and
+  # the AI credits of the run.
   status-comment: false
 
 engine: copilot
@@ -167,9 +169,6 @@ safe-outputs:
   add-comment:
     max: 1
     pull-requests: false
-  # No comment of gh-aw that links the pull request or the pushed commit: a dispatched run
-  # would get none, and transition_end names both.
-  activation-comments: false
   # No run files an issue of its own; transition_end is what marks the triggering issue.
   report-missing-tool:
     create-issue: false

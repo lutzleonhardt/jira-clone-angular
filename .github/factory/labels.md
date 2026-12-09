@@ -60,7 +60,9 @@ flowchart LR
 
 The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run and the commit of its task in the case of a task run, and that a human has to act.
 
-Every run that starts an agent leaves two comments on the issue: `transition_start` says what started, `transition_end` what the run reached, and both link the run log. The comments gh-aw would add by itself, at the start and the end of a run and after a pull request or a push, are switched off in the workflow: a run the chain starts would get none of them, so the issue would show a different picture for the first run than for the others.
+Every run that starts an agent comments the issue itself: `transition_start` says what started, `transition_end` what the run reached, and both link the run log. The comments gh-aw would add at the start and the end of a run are switched off in the workflow: a run the chain starts would get neither, so the issue would show a different picture for the first run than for the others.
+
+One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task. After a new pull request it stands on the issue and names that pull request; a single-task run gets no end comment of `transition_end` for that reason.
 
 No label locks an issue. After a pull request was merged or closed, `factory-status:review` stays on the issue and means nothing for the next command: with no open pull request, `factory:implement` starts a new single-task run.
 

@@ -159,12 +159,9 @@ describe('start step', () => {
 });
 
 describe('end step', () => {
-  test('T10-AC-01: a single-task run with an open pull request ends as review and names it', () => {
+  test('T10-AC-01: a single-task run with an open pull request ends as review, no comment', () => {
     const writes = end(facts({ labels: [RUNNING], pullRequest: 12 }), { kind: 'single-task' });
-    assert.deepEqual(writes, [
-      { labels: { add: [REVIEW], remove: [RUNNING] } },
-      { comment: `Pull request #12 is open. Review it.\n\nRun log: ${RUN_URL}` }
-    ]);
+    assert.deepEqual(writes, [{ labels: { add: [REVIEW], remove: [RUNNING] } }]);
   });
 
   test('T10-AC-02: a single-task run without a pull request ends blocked with the run link', () => {
@@ -206,7 +203,7 @@ describe('end step', () => {
 
   test('a status label that already stands is not added again', () => {
     const writes = end(facts({ labels: [REVIEW], pullRequest: 12 }), { kind: 'single-task' });
-    assert.deepEqual(writes.map(Object.keys), [['comment']]);
+    assert.deepEqual(writes, []);
   });
 });
 

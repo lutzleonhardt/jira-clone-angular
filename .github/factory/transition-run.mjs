@@ -126,18 +126,12 @@ function outcomeText(decision, run, facts) {
   if (commit !== undefined) {
     return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision)}`;
   }
-  if (decision.status === BLOCKED) {
-    return blockedText(run);
-  }
-  if (run.kind === 'single-task') {
-    return `Pull request #${facts.pullRequest} is open. Review it.`;
-  }
-  return null;
+  return decision.status === BLOCKED ? blockedText(run) : null;
 }
 
 /**
- * The comment at the end of a run: its outcome and the link to the run. gh-aw's own comments
- * are switched off in the workflow, so the start and the end comment are all a run shows.
+ * The comment at the end of a run: its outcome and the link to the run. A single-task run that
+ * opened its pull request gets none, because gh-aw names that pull request on the issue.
  * @param {EndDecision} decision
  * @param {EndedRun} run
  * @param {IssueFacts} facts
