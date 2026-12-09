@@ -12,7 +12,7 @@ gh issue edit <number> --repo lutzleonhardt/jira-clone-angular --add-label facto
 
 Only actors with the role admin, maintainer or write start a run. The run works on the branch `factory/fq-<number>` and ends in one of two ways:
 
-- **A draft pull request to `master`.** Its body names the change in one sentence, links the issue, quotes the verdict line of the gate, and lists the agent's own decisions and what it deliberately left out. Read "Own decisions" first: the gate cannot judge a choice between two valid implementations. The issue gets `factory-status:review`.
+- **A draft pull request to `master`.** Its body names the change in one sentence, links the issue, quotes the verdict line of the gate, and lists the agent's own decisions and what it deliberately left out. Read "Own decisions" first: the gate cannot judge a choice between two valid implementations. The issue gets `factory-status:review` and a comment that names the pull request.
 - **No pull request.** The issue gets `factory-status:blocked` and a comment that links the run log. When the agent stopped by itself, for example after the second gate verdict that was not `GREEN`, a comment of the agent says why.
 
 ## A plan and its chain of task runs

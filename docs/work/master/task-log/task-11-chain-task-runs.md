@@ -8,7 +8,9 @@ Built the chain of task runs in `factory-implement`: a task run adds one commit 
 
 DONE
 
-The implementation is complete, compiles with gh-aw v1.2.2 without warnings and is tested locally. The live checks of instruction 8 have not run: they need this commit on `origin/master` and the user's go-ahead, and their results land as a commit of their own, as in Task 10. Until then nothing of the chain has run on GitHub, and T11-AC-06 is open. No independent review has been performed.
+The implementation is complete, compiles with gh-aw v1.2.2 without warnings and is tested locally. The first live check ran on GitHub on 2026-12-09 against the commit `2bdcef2` and ended as expected: a chain of four task runs with a second command applied while it ran. After it the user had gh-aw's own comments switched off; that change is tested locally and has not run on GitHub. Still open are the two other live checks of instruction 8, a task run cancelled by hand and a task run that hits its timeout, and with them T11-AC-03 and T11-AC-06. No independent review has been performed.
+
+The code landed as `2bdcef2` before the first check, which needs it on `origin/master`.
 
 ### Runtime model
 
@@ -22,7 +24,7 @@ sequenceDiagram
   participant Rn as Run 2 to n, workflow_dispatch
   U->>G: label factory:implement
   G->>R1: pre_activation checks the role of the person who set the label
-  R1->>G: activation removes the command label and posts the start comment
+  R1->>G: activation removes the command label
   R1->>G: transition_start reads labels, pull request, plan and commits
   Note over R1: kind task, task 1, pr_number, factory-status:running
   R1->>R1: agent, the stub: switch to factory/fq-N, do task 1, commit task-1, push_to_pull_request_branch
@@ -46,11 +48,13 @@ sequenceDiagram
 
 A dispatched run that finds no open pull request, or no open task, starts no agent: `transition_start` sets `factory-status:blocked` or `factory-status:review` with a comment.
 
+gh-aw posts no comment of its own in any run. The comment of `transition_end` is the one trace a run leaves on the issue, and it ends with the link to the run.
+
 ### Files Modified
 
-- `.github/workflows/factory-implement.md` (modified) — `checkout.fetch` for the work branches, the agent gated on `single-task` or `task`, `needs: [activation]` on `transition_start`, `transition_end` with `actions: write` and the context of a dispatched run, `title-prefix` on `create-pull-request`, `push-to-pull-request-branch`, and a prompt with a kind line and one section per kind of run
+- `.github/workflows/factory-implement.md` (modified) — `checkout.fetch` for the work branches, the agent gated on `single-task` or `task`, `needs: [activation]` on `transition_start`, `transition_end` with `actions: write` and the context of a dispatched run, `title-prefix` on `create-pull-request`, `push-to-pull-request-branch`, a prompt with a kind line and one section per kind of run, and gh-aw's own comments switched off (`status-comment: false`, `activation-comments: false`)
 - `.github/workflows/factory-implement.lock.yml` (modified) — recompiled
-- `.github/factory/transition-run.mjs` (modified) — the end step supplies the count of task runs, starts the next run and writes the one comment of a task run; the start step posts the comment of a settled run; `chainContext` builds or passes on the context
+- `.github/factory/transition-run.mjs` (modified) — the end step supplies the count of task runs, starts the next run and writes the one comment of a run with its run link, for a task run and for a single-task run; the start step posts the comment of a settled run; `chainContext` builds or passes on the context
 - `.github/factory/transition-run.test.mjs` (modified) — 31 tests, 15 of them new and 2 of Task 10 replaced: the outcomes of a task run and the context of a chain
 - `.github/factory/github-access.mjs` (modified) — the facts carry `commits` with `sha` and `subject`; `dispatchTaskRun` calls `gh workflow run` on the default branch
 - `.github/factory/github-access.test.mjs` (modified) — the new shape of the facts and the dispatch call, 6 tests
@@ -58,8 +62,8 @@ A dispatched run that finds no open pull request, or no open task, starts no age
 - `.github/factory/transitions.test.mjs` (modified) — the two settle tests expect the comment
 - `.github/factory/fixture.sh` (new) — `new` creates a throwaway issue, its work branch with a plan of four trivial tasks and the draft pull request, all through the API; `clean` removes a fixture
 - `.github/factory/live-check.sh` (modified) — an expected number of runs, the end after a minute without an open run, run changes while watching, the commits of the pull request in the report
-- `.github/factory/labels.md` (modified) — the chain: what continues by itself, what stops it, how to continue; the diagram and the live-check section
-- `.github/factory/README.md` (modified) — a section on a plan and its chain, the retry sentence, `fixture.sh` in the table of parts
+- `.github/factory/labels.md` (modified) — the chain: what continues by itself, what stops it, how to continue; the one comment of a run; the diagram and the live-check section
+- `.github/factory/README.md` (modified) — a section on a plan and its chain, the retry sentence, the comment after a pull request, `fixture.sh` in the table of parts
 - `docs/improvements.md` (modified) — one entry added
 - `docs/work/master/task-log/task-11-chain-task-runs.md` (new) — this log
 
@@ -99,28 +103,46 @@ Made while building:
 - **No committed test for `fixture.sh` and `live-check.sh`,** as decided in Tasks 3, 5 and 10.
 - **The live checks follow the commit and the push,** as in Tasks 5 and 10.
 
+— session 2026-12-09
+
+The lines below were added after the first live check, in the same session as the lines above.
+
+Decided by the user after the first live check:
+
+- **gh-aw's own comments are switched off, and every run leaves one comment of the factory.** The user read issue 18 while the chain ran and found it confusing: the first run showed four comments (gh-aw's start comment, its "Commit pushed", the comment of `transition_end`, gh-aw's "completed successfully"), every later run one, and "completed successfully" stood in the middle of a chain that went on. gh-aw comments a run started by a label and no dispatched run. `on.status-comment: false` removes the start and the end comment, `safe-outputs.activation-comments: false` the link comments after a pull request and a push. Rejected: an entry in the improvements register with the comments left as they are.
+- **The second `factory:implement` on issue 18 came from `live-check.sh … again`,** not from the user: the script runs under the user's `gh` login, so the timeline names the user. No change followed.
+
+Made while building the change:
+
+- **Every end comment ends with `Run log: <url>`.** With gh-aw's start comment gone, nothing else on the issue links a run that succeeded.
+- **A single-task run that opened its pull request now gets a comment of `transition_end`:** "Pull request #N is open. Review it." It replaces gh-aw's "Pull request created". This supersedes the decision of Task 10 that such a run gets no comment of the end step.
+- **`messages.append-only-comments` is removed.** It decided how gh-aw's end comment is written, and that comment no longer exists.
+- **The reaction on the issue stays.** gh-aw adds it in `activation`, for a run started by a label only; it is the first sign that a command was seen.
+- **The comment of an ignored command stays,** although its reason of Task 10, gh-aw's start comment as the last word, is gone: without it an ignored command would leave nothing on the issue.
+
 ### Review Focus
 
 - **Behavior claims:**
   - A task run whose commit is on the work branch starts the next run while a task is open and the count is below ten, and the issue keeps `factory-status:running`; without an open task it ends as `factory-status:review`, as the tenth run as `factory-status:your-turn`.
   - A task run without its commit, and one whose next run cannot be started, ends as `factory-status:blocked` with a comment and starts nothing.
   - Every dispatched run receives the context of the first run with only the count changed, so its role check names the person who set the label.
+  - Every run that started an agent leaves exactly one comment on the issue, written by `transition_end`, with its outcome and the link to its run; gh-aw adds none.
 - **Plan deviations:**
   - Instruction 2 and the Key Discovery "It cannot change the skills or the prompt" → after the switch the working tree holds the skills of the work branch, and the stub loads none → settled in Task 13; user.
   - Instruction 3, "asks for exactly this" → the stub may also report a failed step with `add_comment`; its switch is two commands, as Task 8 found.
-  - Instruction 5, "the commit after a finished task, the run after a block" → also a comment for a settled run and for a failed dispatch.
-  - Instruction 8 → not run yet; follows the commit and the push.
+  - Instruction 5, "the commit after a finished task, the run after a block" → also a comment for a settled run and for a failed dispatch, and every comment links its run.
+  - Not in the plan: gh-aw's start, end and link comments are switched off, and a single-task run gets its comment from `transition_end` → one picture for every kind of start; user.
+  - Instruction 8 → the first check ran; the cancelled run and the timeout are open.
   - Not in the plan: a failed dispatch and an unusable context end as blocked; `fixture.sh clean`; the export `isTaskCommit`; `commits` in place of `commitSubjects`; the longer wait and the run lines of `live-check.sh`.
   - Key Locations: complete; `github-access.test.mjs` and `transition-run.test.mjs` are the tests of the access layer.
 - **Assumptions / choices:**
-  - Late binding compiled and never ran. The compiled agent job has the step `Resolve deferred prompt expressions` with the three outputs of `transition_start`.
-  - The model picks its section by the kind line. A wrong pick in a task run ends as blocked, because the commit of the task is missing.
+  - The model picks its section by the kind line. A wrong pick in a task run ends as blocked, because the commit of the task is missing. Four of four task runs picked the right one.
+  - `activation-comments: false` was read in the source of gh-aw `v1.2.2` (`update_activation_comment.cjs`) and in the lock file; no run has shown it yet.
   - The comparison of the API lists commits oldest first, so the last match is the latest commit.
-  - GitHub turns the full SHA in a comment into a link; not looked at.
   - A dispatch counts as failed when `gh workflow run` fails. A run GitHub accepts and never starts is not seen.
   - `findLast` needs Node 18; the scripts ran with Node 20.20.2, the runner has Node 24.
 - **Scope notes:**
-  - The single-task run changes in four places: its pull request gets the title prefix, its prompt has the kind line and the task-run section, its agent job has the new step, and its checkout fetches the work branches. XC-09 needs a live check again.
+  - The single-task run changes in five places: its pull request gets the title prefix, its prompt has the kind line and the task-run section, its agent job has the new step, its checkout fetches the work branches, and its comments come from `transition_end` instead of gh-aw. XC-09 needs a live check again.
   - `docs/improvements.md`: one entry added.
 - **Read next:**
   - `.github/factory/transition-run.mjs`, `endRun` and `dispatchNextRun` — the order of dispatch, labels and comment, and what a failed dispatch leaves.
@@ -163,26 +185,56 @@ Temporary probes, all in the session's scratch directory and never in the reposi
   - `fixture.sh … clean 20` → `pr close`, `DELETE git/refs/heads/factory/fq-20`, `issue close`. For an issue with another title → "issue 9 is no chain fixture …", exit 1, no write. Six usage errors → exit 2.
   - `live-check.sh … 20 plain 3` with three simulated runs → the watch ends when the third run has completed and prints each change of the runs, the runs with their event, and the commits of the pull request. With four runs expected and one cancelled run → it ends after twelve polls without an open run. Without the fourth argument → it ends with the first completed run. Four usage errors → exit 2.
 
-Not tested: anything on GitHub. Open for the live checks: the late binding of the three values in the prompt of a labeled and of a dispatched run; whether the model follows the section of its kind; the stub with its switch, commit and push; the dispatch with the workflow token; three hops and more; a cancelled task run; a task run that hits its timeout; a command applied while a chain runs; the single-task run with the new prompt; the cap of ten runs, which no check of the plan covers; the rendering of `labels.md`.
+— session 2026-12-09
+
+The lines below were added after the first live check, in the same session as the lines above. Some lines above describe the code of `2bdcef2` and are overtaken: the lock file no longer has the top-level steps of gh-aw's comments, and a single-task run with a pull request now gets a comment.
+
+The first live check, on the fork against `2bdcef2`, the head of `origin/master`. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`.
+
+- `./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular new` → issue 18, the branch `factory/fq-18` from `master` at `2bdcef2` with the plan of four tasks, the draft pull request 19.
+- `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular 18 again 4` → exit 0.
+  - Labels: none at 13:14:54; `factory:implement` applied at 13:14:55 and gone at 13:15:34; `factory-status:running` at 13:15:54; `factory:implement` applied again at 13:15:56 and gone at 13:21:13, with `factory-status:running` still set; `factory-status:review` alone at 13:44:17.
+  - Task runs: 48310178893 (event `issues`), then 48311316883, 48312847739 and 48314274539 (event `workflow_dispatch`). All eight jobs of each succeeded. Seen completed at 13:22:30, 13:30:07, 13:37:37 and 13:45:03: about seven and a half minutes per run, thirty for the chain.
+  - Run 48310371141, the second label event: every job skipped. It waited as `pending` behind the first run, and the first dispatched run behind it.
+  - `transition_start` of the four runs: decision `{"action":"run","kind":"task"}` with the tasks 1, 2, 3 and 4; the facts show 1, 2, 3 and 4 commits. The first run found no status label, the three dispatched runs `factory-status:running`.
+  - `transition_end`: `nextTaskRun` 2, 3 and 4 with `factory-status:running`, then `{"status":"factory-status:review","nextTaskRun":null}`. The first one found the labels `factory:implement` and `factory-status:running`.
+- Late binding, in the job logs of the runs 48310178893 and 48311316883: the step `Resolve deferred prompt expressions` of the agent job has the values `19`, the task number and `task`, and prints `[substitutePlaceholders] 3 substitution(s)`. A placeholder `__GH_AW_DEFERRED_…__` appears in steps of `activation` only, where the prompt is printed before the binding.
+- The push calls: `push_to_pull_request_branch` with `pull_request_number` "19", `repo`, `branch` `factory/fq-18` and `message` `task-1: add line 1 to notes`, and the same with `task-2` in the second run.
+- Role check: "Validating centralized workflow_dispatch against originating actor 'lutzleonhardt'" in each of the three dispatched runs; "Repository permission level: admin" in the first run.
+- Pull request 19: draft, open, `factory/fq-18`. Commits `f72d08a` "docs: add the plan of the chain fixture", `b252fab` "task-1: add line 1 to notes", `9f2e740` "task-2: add line 2 to notes", `73a0173` "task-3: add line 3 to notes", `dad2df7` "task-4: add line 4 to notes". Files: `docs/work/fq-18/notes.txt` and `plan.md`; `notes.txt` holds `line 1` to `line 4`.
+- Comments on issue 18: 13:15:30 gh-aw's start comment; 13:20:52 gh-aw's "Commit pushed: `b252fab`"; 13:21:10 "Task 1 is done: b252fab…"; 13:22:13 gh-aw's "completed successfully"; 13:29:28, 13:37:03 and 13:44:15 "Task 2", "Task 3" and "Task 4 is done". The web interface shows the SHA of these comments as a link to the commit (screenshot of the user).
+- The newest issue or pull request of the fork after the check is number 19: the chain filed nothing.
+- Credits: about 16 for the agent and about 1 for detection in the first run, from the footer of gh-aw's comment; the dispatched runs were not read.
+- `gh` 2.106.0 prints a hint about `gh event listen` after a call for a pull request; it lands in the report of `live-check.sh` behind the commits.
+
+On the code after the comment change, inside the session sandbox:
+
+- `node --test .github/factory/*.test.mjs` → `tests 106`, `pass 106`, `fail 0`. `awk 'length > 100'` over the six `.mjs` files → no line.
+- `./.github/factory/compile.sh` → `Compiled 1 workflow: 1 succeeded, 0 warnings` for compile and for validate.
+- The lock file against the one of `2bdcef2`: the steps `Add comment with workflow run link` in `activation` and `Update reaction comment with completion status` in `conclusion` are gone, every mention of the append-only setting is gone, and the handler configuration carries the activation-comments setting. `activation` keeps `Add eyes reaction for immediate feedback` and `Remove trigger label`. The write permissions per job are unchanged.
+- `casefile check` → `no checks in docs/checks`, exit 0.
+
+Not tested: the comment change on GitHub, for a task run and for a single-task run; a cancelled task run; a task run that hits its timeout; the single-task run with the new prompt and the title prefix; the cap of ten runs, which no check of the plan covers; a failed dispatch and a dispatched run without its pull request on GitHub; the rendering of `labels.md`.
 
 ### Acceptance Coverage
 
-- **T11-AC-01** — partial: tests with the ID in `transition-run.test.mjs` for the start of a dispatched run, the dispatch of the next run with `factory-status:running` kept, and the end as review. The four runs on GitHub are open until the live check.
-- **T11-AC-02** — partial: `T11-AC-02: every outcome of a task run leaves exactly one comment`, over five outcomes. Not seen on an issue.
+- **T11-AC-01** — partial: verified live. Issue 18: the runs 48310178893, 48311316883, 48312847739 and 48314274539 followed each other without a human, each added one commit `task-1:` to `task-4:` in the order of the plan, the issue carried `factory-status:running` from 13:15:54 to the end of the last run and ended with `factory-status:review`. Tests with the ID in `transition-run.test.mjs`; the chain as a whole has no automated test.
+- **T11-AC-02** — partial: verified live for a finished task: each of the four runs left one comment "Task N is done". The test with the ID covers five outcomes. The comment of a blocked task run was not seen on an issue, and the comments were changed after the check.
 - **T11-AC-03** — partial: `T11-AC-03: a task run without its commit ends blocked and dispatches nothing`; the start decision for a blocked issue with a plan gives the same task again (stand-in run). Not seen on GitHub.
-- **T11-AC-04** — partial: the event filter on `factory-status:running` is unchanged, and `T11-AC-04: a command applied during a chain is removed, and the chain goes on`. Not seen on GitHub.
-- **T11-AC-05** — partial: the two tests with the ID for the context of a labeled and of a dispatched run, the test of the dispatch call, and the `if` of `transition_end` in the lock file. The role check of a dispatched run was seen for two hops in Task 8, not for this workflow.
+- **T11-AC-04** — partial: verified live. Run 48310371141 of the second label event skipped every job, and the chain continued with the run that waited behind it. Test with the ID for the removal of the command label.
+- **T11-AC-05** — partial: verified live for the role check: each of the three dispatched runs validated the actor `lutzleonhardt`. That a run without a successful activation dispatches nothing is read from the `if` of `transition_end` in the lock file; no second account. Tests with the ID for the context and the dispatch call.
 - **T11-AC-06** — skipped: it is the record of the timeout check, which needs a temporary commit on `origin/master`. Deliberate: the live checks follow the commit and the push.
-- **T11-AC-07** — partial: `fallback_as_pull_request: false` and the reporters without an issue, read from the lock file. That no task run replaces its work branch rests on the prompt; see Open Issues. Not seen on GitHub.
-- **XC-05** (contribution) — the start and the end step stay the only writers of status labels; a task run that goes on changes no status label. Tests of Task 10 with the ID still pass.
+- **T11-AC-07** — partial: verified live for four successful pushes: pull request 19 keeps its five commits in order, and nothing was filed after it. A push that cannot be applied was not provoked; `fallback_as_pull_request: false` and the reporters without an issue are read from the lock file. That no task run replaces its work branch rests on the prompt; see Open Issues.
+- **XC-05** (contribution) — the start and the end step stay the only writers of status labels; a task run that goes on changes no status label. Tests of Task 10 with the ID still pass. Live: at the five seconds between two polls issue 18 never showed two status labels.
 - **XC-06** (contribution) — three tests with the ID: a run without its result, a finished task without a readable count, a next run that cannot be started. Not covered: a dispatched run that never reaches `transition_start`.
-- **XC-07** (contribution) — the push is limited to pull requests with the title prefix, opens no pull request instead, and its only branches are `factory/fq-*`; nothing marks a pull request as ready. Read from the lock file.
+- **XC-07** (contribution) — the push is limited to pull requests with the title prefix, opens no pull request instead, and its only branches are `factory/fq-*`; nothing marks a pull request as ready. Read from the lock file. Live: pull request 19 is still a draft after four pushes.
 - **XC-08** (contribution) — partial: the dispatch names `--ref master`, the checkout stays the default branch, and the work branch is fetched as data. The skills in the working tree after the switch are those of the work branch; the stub loads none (→ Task 13).
-- **XC-09** (contribution) — open: the single-task run got the title prefix and a restructured prompt and was not run.
+- **XC-09** (contribution) — open: the single-task run got the title prefix, a restructured prompt and its comment from `transition_end`, and was not run.
 
 ### Open Issues
 
-- The live checks of instruction 8: one chain on a fresh fixture with a second command while it runs, a task run cancelled by hand and the command again, a task run that hits its timeout with a temporary commit and its revert; with them T11-AC-06 and a single-task run for XC-09 (→ Task 11, after the push)
+- The two other live checks of instruction 8: a task run cancelled by hand and the command again, a task run that hits its timeout with a temporary commit and its revert; with them T11-AC-03 and T11-AC-06 (→ Task 11, after the push)
+- A single-task run on GitHub with the new prompt, the title prefix and the comment of `transition_end`, for XC-09; the user has not approved that run yet (→ Task 11)
 - After the switch a task run reads skills from the work branch (→ Task 13)
 - The push handler has `protected_files_policy: request-review` and protects top-level dot folders; a task that changes `README.md`, `package.json` or a file under `.github/` was not tried (→ Task 13)
 - Promoted: a task run is kept from replacing its work branch by its prompt only (→ improvements register)
@@ -200,11 +252,10 @@ The interface:
 
 The live checks, as planned:
 
-- `./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular new`, then `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular <issue> again 4` for the chain with a second command.
-- A second fixture for the rest: the command, `gh run cancel` on the second run by hand, the command again; the timeout with a temporary commit as in Task 5 (`aebf8f6`, `a0010fa`) and its revert.
-- Estimated: eight agent runs, about 150 credits, about an hour.
-- What to look at first in run 1: the rendered prompt in the agent job. A placeholder `__GH_AW_DEFERRED_…__` left in it means the late binding failed; the run then ends as blocked.
-- In a labeled task run gh-aw posts "Commit pushed" next to the comment of `transition_end` (Task 8); a dispatched run shows the comment of `transition_end` only.
+- Done: the chain with a second command, on issue 18.
+- Open, on a second fixture: the command, `gh run cancel` on the second run by hand, the command again; the timeout with a temporary commit as in Task 5 (`aebf8f6`, `a0010fa`) and its revert.
+- Measured: about seven and a half minutes per task run, about 17 credits for the first one.
+- Where the late binding shows: the step `Resolve deferred prompt expressions` of the agent job. The prompt printed in `activation` still has the placeholders, by design.
 
 Gotchas:
 
@@ -212,49 +263,37 @@ Gotchas:
 - The fetch pattern `factory/fq-*` brings every work branch of the repository into the agent's workspace at depth 1, and into `safe_outputs`.
 - `fixture.sh clean` recognizes a fixture by the title of its issue.
 - The stand-in for `gh` of this session needs the real `jq`; the entry point passes `--jq` expressions that only `gh` or `jq` can evaluate.
-- State of the fork: unchanged by this task; nothing was pushed. The local `master` is at `f5b8088`, one commit ahead of the remote-tracking `origin/master`.
+- State of the fork after the first check: `master` at `2bdcef2`; issue 18 with `factory-status:review` and the draft pull request 19 from `factory/fq-18`, both open, next to the issues and pull requests the log of Task 10 lists.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md                    |  20 ++-
- .github/factory/github-access.mjs            |  29 +++-
- .github/factory/github-access.test.mjs       |  32 +++-
- .github/factory/labels.md                    |  49 +++++--
- .github/factory/live-check.sh                |  62 +++++---
- .github/factory/transition-run.mjs           | 180 ++++++++++++++++++++---
- .github/factory/transition-run.test.mjs      | 210 ++++++++++++++++++++++-----
- .github/factory/transitions.mjs              |  25 +++-
- .github/factory/transitions.test.mjs         |  10 +-
- .github/workflows/factory-implement.lock.yml | 172 +++++++++++++++++++---
- .github/workflows/factory-implement.md       |  80 ++++++++--
- docs/improvements.md                         |   1 +
- 12 files changed, 725 insertions(+), 145 deletions(-)
+ .github/factory/README.md                          |   2 +-
+ .github/factory/labels.md                          |   6 +-
+ .github/factory/transition-run.mjs                 |  43 ++++---
+ .github/factory/transition-run.test.mjs            |  26 ++--
+ .github/workflows/factory-implement.lock.yml       |  52 +-------
+ .github/workflows/factory-implement.md             |  24 ++--
+ .../master/task-log/task-11-chain-task-runs.md     | 138 +++++++++++++--------
+ 7 files changed, 150 insertions(+), 141 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
  M .github/factory/README.md
- M .github/factory/github-access.mjs
- M .github/factory/github-access.test.mjs
  M .github/factory/labels.md
- M .github/factory/live-check.sh
  M .github/factory/transition-run.mjs
  M .github/factory/transition-run.test.mjs
- M .github/factory/transitions.mjs
- M .github/factory/transitions.test.mjs
  M .github/workflows/factory-implement.lock.yml
  M .github/workflows/factory-implement.md
- M docs/improvements.md
-?? .github/factory/fixture.sh
-?? docs/work/master/task-log/task-11-chain-task-runs.md
+ M docs/work/master/task-log/task-11-chain-task-runs.md
 ?? handoff.md
 ```
 
-HEAD is `f5b8088`, one commit ahead of the remote-tracking `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the leftover of the spec session and no part of this task.
+HEAD is `2bdcef2`, the commit of the chain and of the first form of this log, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the leftover of the spec session and no part of this task.
 
 ### Sessions
 

@@ -156,9 +156,12 @@ describe('start step', () => {
 });
 
 describe('end step', () => {
-  test('T10-AC-01: a single-task run with an open pull request ends as review, no comment', () => {
+  test('T10-AC-01: a single-task run with an open pull request ends as review and names it', () => {
     const writes = end(facts({ labels: [RUNNING], pullRequest: 12 }), { kind: 'single-task' });
-    assert.deepEqual(writes, [{ labels: { add: [REVIEW], remove: [RUNNING] } }]);
+    assert.deepEqual(writes, [
+      { labels: { add: [REVIEW], remove: [RUNNING] } },
+      { comment: `Pull request #12 is open. Review it.\n\nRun log: ${RUN_URL}` }
+    ]);
   });
 
   test('T10-AC-02: a single-task run without a pull request ends blocked with the run link', () => {
@@ -172,10 +175,10 @@ describe('end step', () => {
 
   test('a command label that is still on the issue goes with the status change', () => {
     const labels = [RUNNING, 'factory:implement', 'bug', 'factory:plan'];
-    const writes = end(facts({ labels, pullRequest: 12 }), { kind: 'single-task' });
-    assert.deepEqual(writes, [
-      { labels: { add: [REVIEW], remove: [RUNNING, 'factory:implement', 'factory:plan'] } }
-    ]);
+    const [first] = end(facts({ labels, pullRequest: 12 }), { kind: 'single-task' });
+    assert.deepEqual(first, {
+      labels: { add: [REVIEW], remove: [RUNNING, 'factory:implement', 'factory:plan'] }
+    });
   });
 
   test('after a start without a run the status stays, and only command labels are removed', () => {
@@ -200,7 +203,7 @@ describe('end step', () => {
 
   test('a status label that already stands is not added again', () => {
     const writes = end(facts({ labels: [REVIEW], pullRequest: 12 }), { kind: 'single-task' });
-    assert.deepEqual(writes, []);
+    assert.deepEqual(writes.map(Object.keys), [['comment']]);
   });
 });
 
@@ -210,7 +213,7 @@ describe('end step of a task run', () => {
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0], { dispatch: { ...FIRST_RUN, factory_task_run: '2' } });
     const comment = 'Task 1 is done: e4f5a6b\n\nThe next task run starts by itself.';
-    assert.equal(writes[1].comment, comment);
+    assert.equal(writes[1].comment, `${comment}\n\nRun log: ${RUN_URL}`);
   });
 
   test('T11-AC-01: the last task ends the chain as review and dispatches nothing', () => {
@@ -220,7 +223,7 @@ describe('end step of a task run', () => {
     assert.match(writes[1].comment, /^Task 2 is done: c7d8e9f\n\nThe plan has no open task left/);
   });
 
-  test('T11-AC-02: every outcome of a task run leaves exactly one comment', () => {
+  test('T11-AC-02: every outcome of a task run leaves one comment that links the run', () => {
     const outcomes = [
       { commits: TASK_1_DONE, run: { task: '1' } },
       { commits: TASK_1_DONE, run: { task: '1', context: TENTH_RUN } },
@@ -229,8 +232,9 @@ describe('end step of a task run', () => {
       { commits: TASK_2_DONE, run: { task: '2' } }
     ];
     for (const { commits, run } of outcomes) {
-      const writes = end(chainFacts(commits), { kind: 'task', ...run });
-      assert.equal(commentsOf(writes).length, 1, JSON.stringify(run));
+      const comments = commentsOf(end(chainFacts(commits), { kind: 'task', ...run }));
+      assert.equal(comments.length, 1, JSON.stringify(run));
+      assert.ok(comments[0].endsWith(`Run log: ${RUN_URL}`), JSON.stringify(run));
     }
   });
 

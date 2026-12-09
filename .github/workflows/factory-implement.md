@@ -5,11 +5,9 @@ on:
     name: "factory:implement"
     events: [issues]
   roles: [admin, maintainer, write]
-  # The trigger is issues only, so comments of a run go to issues only. Write access to
-  # pull requests comes from create-pull-request alone.
-  status-comment:
-    issues: true
-    pull-requests: false
+  # gh-aw posts no start and no end comment: a run the chain dispatches would get neither.
+  # What a run did is said by one comment of transition_end, for every kind of start.
+  status-comment: false
 
 engine: copilot
 
@@ -75,9 +73,9 @@ jobs:
   # transition_start and transition_end are the only writers of the status labels; the agent
   # has no permission to change labels. Both call .github/factory/transition-run.mjs, which
   # decides with transitions.mjs.
-  # needs: [activation] keeps transition_start behind the role check and behind gh-aw's start
-  # comment. The prompt names outputs of this job, and without the needs the compiler moves
-  # such a job in front of activation. With it, a step of the agent job fills the values in.
+  # needs: [activation] keeps transition_start behind the role check and behind the removal of
+  # the command label. The prompt names outputs of this job, and without the needs the compiler
+  # moves such a job in front of activation. With it, a step of the agent job fills the values in.
   transition_start:
     needs: [activation]
     runs-on: ubuntu-slim
@@ -168,12 +166,10 @@ safe-outputs:
   add-comment:
     max: 1
     pull-requests: false
-  # The end of a run is a comment of its own instead of an edit of the start comment,
-  # so the issue shows the comments in the order they happened.
-  messages:
-    append-only-comments: true
-  # No run files an issue of its own. After a failed run gh-aw also skips the update of
-  # the status comment; transition_end is what marks the triggering issue then.
+  # No comment of gh-aw that links the pull request or the pushed commit: a dispatched run
+  # would get none, and transition_end names both.
+  activation-comments: false
+  # No run files an issue of its own; transition_end is what marks the triggering issue.
   report-missing-tool:
     create-issue: false
   report-incomplete:

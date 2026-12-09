@@ -99,42 +99,53 @@ function missingResult(kind, task) {
   return kind === 'task' && task !== null ? `the commit of task ${task}` : 'its result';
 }
 
-function blockedComment({ kind, task, runUrl }) {
+function blockedText({ kind, task }) {
   return (
     `This run ended without ${missingResult(kind, task)}, so the issue is now \`${BLOCKED}\`. ` +
-    `Apply \`factory:implement\` to retry.\n\nRun log: ${runUrl}`
+    'Apply `factory:implement` to retry.'
   );
 }
 
-/** @param {EndDecision} decision @param {string} runUrl */
-function afterFinishedTask(decision, runUrl) {
+/** @param {EndDecision} decision */
+function afterFinishedTask(decision) {
   if (decision.status === RUNNING) {
     return NEXT_RUN_COMMENT;
   }
   if (decision.status === BLOCKED) {
-    return `${decision.comment ?? NO_COUNT_COMMENT}\n\nRun log: ${runUrl}`;
+    return decision.comment ?? NO_COUNT_COMMENT;
   }
   return decision.comment ?? LAST_TASK_COMMENT;
 }
 
+/** @returns {string | null} what the run reached, null for a run without an agent */
+function outcomeText(decision, run, facts) {
+  const commit =
+    run.kind === 'task'
+      ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
+      : undefined;
+  if (commit !== undefined) {
+    return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision)}`;
+  }
+  if (decision.status === BLOCKED) {
+    return blockedText(run);
+  }
+  if (run.kind === 'single-task') {
+    return `Pull request #${facts.pullRequest} is open. Review it.`;
+  }
+  return null;
+}
+
 /**
- * The one comment of a run that names its outcome: the commit of a finished task with what
- * follows, or the run log of a run that did not reach its result. A single-task run that opened
- * its pull request gets none, because gh-aw names that pull request.
+ * The one comment a run leaves on the issue: its outcome and the link to the run. gh-aw's own
+ * comments are switched off in the workflow, so this is the only trace of a run on the issue.
  * @param {EndDecision} decision
  * @param {EndedRun} run
  * @param {IssueFacts} facts
  * @returns {string | null}
  */
 function endComment(decision, run, facts) {
-  const commit =
-    run.kind === 'task'
-      ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
-      : undefined;
-  if (commit !== undefined) {
-    return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision, run.runUrl)}`;
-  }
-  return decision.status === BLOCKED ? blockedComment(run) : null;
+  const outcome = outcomeText(decision, run, facts);
+  return outcome === null ? null : `${outcome}\n\nRun log: ${run.runUrl}`;
 }
 
 // A chain whose next run does not start must not keep `factory-status:running`, so a failed
