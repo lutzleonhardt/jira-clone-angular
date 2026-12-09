@@ -64,6 +64,8 @@ Every run that starts an agent comments the issue itself: `transition_start` say
 
 One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task, and the end comment of that task run repeats its usage figures on the issue; a run without a push shows none. After a new pull request it stands on the issue and names that pull request; a single-task run gets no end comment of `transition_end` for that reason.
 
+The usage figures read like `copilot · auto (Claude Sonnet 5.5) · ~16 AIC · ⌖ ~1 AIC · ⊞ 5.2K`: the engine and the model, then the AI credits of the agent, behind `⌖` the AI credits of gh-aw's threat detection, a model call of its own that checks the result of the agent, and behind `⊞` the tokens of the first request of the run, which is the weight of the prompt and the tools before any work. One AI credit (AIC) is 0.01 USD.
+
 No label locks an issue. After a pull request was merged or closed, `factory-status:review` stays on the issue and means nothing for the next command: with no open pull request, `factory:implement` starts a new single-task run.
 
 ## Starting and retrying

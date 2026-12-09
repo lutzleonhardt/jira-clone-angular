@@ -63,7 +63,7 @@ gh-aw posts no start and no end comment. A run that starts an agent is commented
 - `.github/factory/transitions.test.mjs` (modified) — the two settle tests expect the comment
 - `.github/factory/fixture.sh` (new) — `new` creates a throwaway issue, its work branch with a plan of four trivial tasks and the draft pull request, all through the API; `clean` removes a fixture
 - `.github/factory/live-check.sh` (modified) — an expected number of runs, the end after a minute without an open run, run changes while watching, the commits of the pull request in the report
-- `.github/factory/labels.md` (modified) — the chain: what continues by itself, what stops it, how to continue; the one comment of a run and its usage line; the diagram and the live-check section
+- `.github/factory/labels.md` (modified) — the chain: what continues by itself, what stops it, how to continue; the one comment of a run, its usage line and how the figures of that line read; the diagram and the live-check section
 - `.github/factory/README.md` (modified) — a section on a plan and its chain, the retry sentence, the comment after a pull request, `fixture.sh` in the table of parts
 - `docs/improvements.md` (modified) — one entry added
 - `docs/work/master/task-log/task-11-chain-task-runs.md` (new) — this log
@@ -135,6 +135,8 @@ Decided by the user:
 
 - **The factory's comments link the run by its name: `Run: [Factory implement #57](<url>)`.** The user asked for a link "like gh-aw's Factory implement" in place of the bare URL. The anchor is the name of the workflow and the number of the run, from `GITHUB_WORKFLOW` and `GITHUB_RUN_NUMBER`, which is what GitHub calls the run in its list. This supersedes "Every end comment ends with `Run log: <url>`" and the `Run log:` of the start comment.
 - **The end comment of a task run repeats the usage figures on the issue.** The user saw them on the pull request only and follows a chain on the issue. `transition_end` reads the comments of the pull request, takes the footer of the one gh-aw wrote for this run and adds it as `Usage: …` above the `Run:` line. A run without a push has no such comment and no usage line; the user accepted that gap.
+- **`labels.md` says how the usage figures read.** After the live check the user asked why the line has two credit figures and what `5.2K` stands for.
+- **The single-task run in the final mode is checked with Task 13,** not now; it stays the Open Issue it was.
 
 Made while building:
 
@@ -300,6 +302,7 @@ The follow-up session, on the code with the named run link and the usage line. E
   - gh-aw's comments on pull request 25, the source of the two usage lines: 16:52:55 for run 48353126673 and 17:00:26 for run 48354698332, each 18 to 19 seconds before the end comment of its run. Their footers equal those of the two earlier runs.
   - Pull request 25 after the check: `8dc0b2b` the plan, `91cd33f`, `036db3b`, `d849ea8` "task-3: add line 3 to notes", `72e4c4b` "task-4: add line 4 to notes".
   - No permission change was needed: the read of the comments ran with `pull-requests: read` of `transition_end`.
+- The fixture is removed after the check: `fixture.sh … clean 24` closed pull request 25 and issue 24, and `factory/fq-24` is gone from the branch list.
 - Not tested for this change beyond the unit tests and the probe: a footer outside the pattern, a failed read on GitHub, a pull request with more than 100 comments, a task run that pushed and ends as blocked.
 
 ### Acceptance Coverage
@@ -353,25 +356,26 @@ Gotchas:
 - The fetch pattern `factory/fq-*` brings every work branch of the repository into the agent's workspace at depth 1, and into `safe_outputs`.
 - `fixture.sh clean` recognizes a fixture by the title of its issue.
 - The stand-in for `gh` of this session needs the real `jq`; the entry point passes `--jq` expressions that only `gh` or `jq` can evaluate.
-- State of the fork after the checks: `master` at `86c8ebc`; issue 22 with `factory-status:review` and the draft pull request 23 from `factory/fq-22`, both open, next to the issues and pull requests the log of Task 10 lists. The fixtures 18 and 20 with their pull requests 19 and 21 are closed and their branches deleted. The fixture of the last two checks is still there: issue 24 with `factory-status:review` and the draft pull request 25 with the commits of all four tasks; `fixture.sh … clean 24` removes it.
+- State of the fork after the checks: `master` at `86c8ebc`, the last code commit, with the later commits of this log and of the usage sentence in `labels.md` on top; issue 22 with `factory-status:review` and the draft pull request 23 from `factory/fq-22`, both open, next to the issues and pull requests the log of Task 10 lists. The fixtures 18, 20 and 24 with their pull requests 19, 21 and 25 are closed and their branches deleted.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .../master/task-log/task-11-chain-task-runs.md     | 34 ++++++++++------------
- 1 file changed, 16 insertions(+), 18 deletions(-)
+ .github/factory/labels.md                            |  2 ++
+ docs/work/master/task-log/task-11-chain-task-runs.md | 16 ++++++++++------
+ 2 files changed, 12 insertions(+), 6 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
+ M .github/factory/labels.md
  M docs/work/master/task-log/task-11-chain-task-runs.md
-?? handoff.md
 ```
 
-HEAD is `86c8ebc`, level with `origin/master`: the named run link and the usage line, the fifth code commit of this task. Only this log is changed, by the record of the live check. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the handoff of the session before this one, a temporary file that is deleted and never committed.
+HEAD is `d62099d`, the record of the live check, one commit ahead of `origin/master` at `86c8ebc`, the fifth code commit of this task. Changed are `labels.md`, by the sentence on the usage figures, and this log. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. The handoff file of the session before this one is deleted.
 
 ### Sessions
 
