@@ -53,9 +53,6 @@ network:
 # A step of its own, not runtimes.node: that key also opens the firewall of the detection
 # job to the node ecosystem.
 pre-agent-steps:
-  # TEMPORARY, for the timeout live check: the sleep outlasts the job limit below.
-  - name: Sleep past the job timeout
-    run: sleep 600
   - name: Set up Node
     uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
     with:
@@ -70,7 +67,7 @@ max-turns: 100
 max-ai-credits: 300
 jobs:
   agent:
-    timeout-minutes: 2
+    timeout-minutes: 30
     needs: [transition_start]
     if: needs.transition_start.outputs.kind == 'single-task' || needs.transition_start.outputs.kind == 'task'
   # transition_start and transition_end are the only writers of the status labels; the agent
