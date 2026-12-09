@@ -8,9 +8,9 @@ Built the chain of task runs in `factory-implement`: a task run adds one commit 
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks of instruction 8 ran on GitHub on 2026-12-09 and ended as expected: a chain of four task runs with a second command applied while it ran, a task run cancelled by hand, a task run that hit its timeout, and the command again after each block. After the first check the user had gh-aw's own comments replaced by a start and an end comment of the factory; the later checks ran on that code. A single-task run closed the checks, for XC-09. After all checks the user asked for the usage figures of a run back, which gh-aw's link comment carries; that comment is switched on again, and a last check showed it on the pull request for a labeled and for a dispatched task run. A single-task run has not run on GitHub in this final mode. In a follow-up session the user asked for a named link to the run in the factory's comments and for the usage figures on the issue as well; both are built and unit-tested, and their live check is pending. No independent review has been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The live checks of instruction 8 ran on GitHub on 2026-12-09 and ended as expected: a chain of four task runs with a second command applied while it ran, a task run cancelled by hand, a task run that hit its timeout, and the command again after each block. After the first check the user had gh-aw's own comments replaced by a start and an end comment of the factory; the later checks ran on that code. A single-task run closed the checks, for XC-09. After all checks the user asked for the usage figures of a run back, which gh-aw's link comment carries; that comment is switched on again, and a last check showed it on the pull request for a labeled and for a dispatched task run. A single-task run has not run on GitHub in this final mode. In a follow-up session the user asked for a named link to the run in the factory's comments and for the usage figures on the issue as well; both are built, and a live check with a labeled and a dispatched task run showed them on issue 24. No independent review has been performed.
 
-The code landed in four commits, because every live check needs its code on `origin/master`: `2bdcef2` the chain, `f72a5f2` the end comments, `d330e20` the start comment, `443b48d` gh-aw's link comment. The named run link and the usage line follow as a fifth. The temporary commit of the timeout check, `0ceb182`, is reverted by `84bd502`.
+The code landed in five commits, because every live check needs its code on `origin/master`: `2bdcef2` the chain, `f72a5f2` the end comments, `d330e20` the start comment, `443b48d` gh-aw's link comment, `86c8ebc` the named run link and the usage line. The temporary commit of the timeout check, `0ceb182`, is reverted by `84bd502`.
 
 ### Runtime model
 
@@ -293,12 +293,19 @@ The follow-up session, on the code with the named run link and the usage line. E
   - The read of the comments fails with HTTP 403 → `no usage of this run: gh: Resource not accessible by integration (HTTP 403)` on standard error, the same dispatch, the same comment without the usage line. Exit 0.
   - The probe lived in the session's scratch directory, never in the repository, and is deleted.
 - `casefile check` → `no checks in docs/checks`, exit 0.
-- The live check of this change is pending: it needs the commit on `origin/master`.
+- **The named run link and the usage line,** live against `86c8ebc`, the head of `origin/master`, on the fixture of the last check: issue 24 with `factory-status:blocked`, the tasks 3 and 4 open, the draft pull request 25. `live-check.sh … 24 plain 2`, outside the sandbox → exit 0. Times are UTC.
+  - Labels: `factory-status:blocked`; `factory:implement` applied at 16:45:39 and gone at 16:46:54; `factory-status:running` at 16:47:34; `factory-status:review` alone at 17:00:49.
+  - Runs 48353126673 (event `issues`, task 3, run number 42) and 48354698332 (event `workflow_dispatch`, task 4, run number 43): all eight jobs of each succeeded. Seen completed at 16:53:46 and 17:01:22.
+  - Comments on issue 24, all of `github-actions[bot]`: 16:47:28 "Started task 3." and `Run: [Factory implement #42](…/actions/runs/48353126673)`; 16:53:14 "Task 3 is done: d849ea8…", "The next task run starts by itself.", `Usage: copilot · auto (Claude Sonnet 5.5) · \~16 AIC · ⌖ \~1 AIC · ⊞ 5.2K` and the same `Run:` line; 16:55:12 "Started task 4." and `Run: [Factory implement #43](…/actions/runs/48354698332)`; 17:00:44 "Task 4 is done: 72e4c4b…", "The plan has no open task left. Review the pull request.", the same `Usage:` line and the `Run:` line of run 43. The web interface shows the anchor as a link and the tildes without their backslash (screenshot of the user for task 3).
+  - gh-aw's comments on pull request 25, the source of the two usage lines: 16:52:55 for run 48353126673 and 17:00:26 for run 48354698332, each 18 to 19 seconds before the end comment of its run. Their footers equal those of the two earlier runs.
+  - Pull request 25 after the check: `8dc0b2b` the plan, `91cd33f`, `036db3b`, `d849ea8` "task-3: add line 3 to notes", `72e4c4b` "task-4: add line 4 to notes".
+  - No permission change was needed: the read of the comments ran with `pull-requests: read` of `transition_end`.
+- Not tested for this change beyond the unit tests and the probe: a footer outside the pattern, a failed read on GitHub, a pull request with more than 100 comments, a task run that pushed and ends as blocked.
 
 ### Acceptance Coverage
 
 - **T11-AC-01** — partial: verified live. Issue 18: the runs 48310178893, 48311316883, 48312847739 and 48314274539 followed each other without a human, each added one commit `task-1:` to `task-4:` in the order of the plan, the issue carried `factory-status:running` from 13:15:54 to the end of the last run and ended with `factory-status:review`. Tests with the ID in `transition-run.test.mjs`; the chain as a whole has no automated test.
-- **T11-AC-02** — partial: verified live. Every task run on the issues 18 and 20 left one comment that names its outcome, the three dispatched runs of each chain included: "Task N is done" with the commit, or the blocked comment with the run link for the runs 48320292517 and 48321719168. Since `d330e20` a run also leaves a start comment. The test with the ID covers five outcomes; a second one covers the usage line in that comment.
+- **T11-AC-02** — partial: verified live. Every task run on the issues 18 and 20 left one comment that names its outcome, the three dispatched runs of each chain included: "Task N is done" with the commit, or the blocked comment with the run link for the runs 48320292517 and 48321719168. Since `d330e20` a run also leaves a start comment. The test with the ID covers five outcomes; a second one covers the usage line in that comment, which the runs 48353126673 and 48354698332 showed on issue 24.
 - **T11-AC-03** — partial: verified live. Issue 20: the cancelled run 48320292517 and the timed-out run 48321719168 ended without their commit, the issue got `factory-status:blocked`, no run followed, the commit of task 1 stayed on pull request 21, and `factory:implement` ran task 2 again, in the runs 48321719168 and 48323095688. Test with the ID.
 - **T11-AC-04** — partial: verified live. Run 48310371141 of the second label event skipped every job, and the chain continued with the run that waited behind it. Test with the ID for the removal of the command label.
 - **T11-AC-05** — partial: verified live for the role check: each of the three dispatched runs validated the actor `lutzleonhardt`. That a run without a successful activation dispatches nothing is read from the `if` of `transition_end` in the lock file; no second account. Tests with the ID for the context and the dispatch call.
@@ -337,6 +344,7 @@ What the live checks showed:
 - After a cancellation and after a timeout `detection` still runs, so the end status appears two to three minutes later.
 - gh-aw's `conclusion` job fails after a timeout and succeeds after a cancellation; it files nothing in either case.
 - The usage figures of a task run stand on the pull request, in gh-aw's "Commit pushed" comment; a custom job that must run after a failed detection cannot read them from the agent job, so `transition_end` copies them from that comment into its end comment.
+- How the footer reads, by `messages_footer.cjs` and the glossary of gh-aw `v1.2.2`: the first figure is the AI credits of the agent job, and 1 AIC is 0.01 USD; `⌖` marks the credits of the detection job, a model call of its own; `⊞` is the ambient context, the size of the first request of the run in tokens, counted as its input tokens plus a tenth of its cached tokens. Earlier lines of this log call the last one "the size of the context".
 - A second label applied during a chain waits as a run of its own behind the active run, skips every job, and the dispatched run behind it starts next.
 
 Gotchas:
@@ -345,35 +353,25 @@ Gotchas:
 - The fetch pattern `factory/fq-*` brings every work branch of the repository into the agent's workspace at depth 1, and into `safe_outputs`.
 - `fixture.sh clean` recognizes a fixture by the title of its issue.
 - The stand-in for `gh` of this session needs the real `jq`; the entry point passes `--jq` expressions that only `gh` or `jq` can evaluate.
-- State of the fork after the checks: `master` at `443b48d`; issue 22 with `factory-status:review` and the draft pull request 23 from `factory/fq-22`, both open, next to the issues and pull requests the log of Task 10 lists. The fixtures 18 and 20 with their pull requests 19 and 21 are closed and their branches deleted. The fixture of the last check is still there: issue 24 with `factory-status:blocked` and the draft pull request 25; `fixture.sh … clean 24` removes it.
+- State of the fork after the checks: `master` at `86c8ebc`; issue 22 with `factory-status:review` and the draft pull request 23 from `factory/fq-22`, both open, next to the issues and pull requests the log of Task 10 lists. The fixtures 18 and 20 with their pull requests 19 and 21 are closed and their branches deleted. The fixture of the last two checks is still there: issue 24 with `factory-status:review` and the draft pull request 25 with the commits of all four tasks; `fixture.sh … clean 24` removes it.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/github-access.mjs                  | 13 +++-
- .github/factory/github-access.test.mjs             | 17 +++++
- .github/factory/labels.md                          |  2 +-
- .github/factory/transition-run.mjs                 | 82 +++++++++++++++++-----
- .github/factory/transition-run.test.mjs            | 63 ++++++++++++++---
- .../master/task-log/task-11-chain-task-runs.md     | 81 +++++++++++++++++----
- 6 files changed, 214 insertions(+), 44 deletions(-)
+ .../master/task-log/task-11-chain-task-runs.md     | 34 ++++++++++------------
+ 1 file changed, 16 insertions(+), 18 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
- M .github/factory/github-access.mjs
- M .github/factory/github-access.test.mjs
- M .github/factory/labels.md
- M .github/factory/transition-run.mjs
- M .github/factory/transition-run.test.mjs
  M docs/work/master/task-log/task-11-chain-task-runs.md
 ?? handoff.md
 ```
 
-HEAD is `10a044d`, level with `origin/master`: the log of the check of gh-aw's link comment, on top of `443b48d`, the last code commit. The five files of the follow-up and this log are changed. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the handoff of the session before this one, a temporary file that is deleted and never committed.
+HEAD is `86c8ebc`, level with `origin/master`: the named run link and the usage line, the fifth code commit of this task. Only this log is changed, by the record of the live check. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`. `handoff.md` is the handoff of the session before this one, a temporary file that is deleted and never committed.
 
 ### Sessions
 
