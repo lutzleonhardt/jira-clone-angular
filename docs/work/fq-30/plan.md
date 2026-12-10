@@ -2,7 +2,7 @@
 
 Spec: https://github.com/lutzleonhardt/jira-clone-angular/issues/30
 
-Scope: issues get labels (zero or more) so the board can be read and filtered by topic. A label is a short text; the project defines the list of selectable labels, each with a color. Seed data has five labels; several issues carry one or two. Cards show labels as colored chips under the title; the detail view shows, adds and removes labels (visible on the board at once); the new-issue dialog lets the user choose labels; the board filter has a label choice (an issue matches if it carries at least one chosen label; combined with the existing filters by AND). No new dependency. Existing behavior of board, detail view and filters stays as it is.
+Scope: issues get labels (zero or more) so the board can be read and filtered by topic. A label is a short text; the project defines the list of selectable labels, each with a color. Seed data has five labels; several issues carry one or two. Cards show labels as colored chips under the title; the detail view shows, adds and removes labels (visible on the board at once); the new-issue dialog lets the user choose labels; the board filter has a label choice (an issue matches only if it carries all chosen labels; combined with the existing filters by AND). No new dependency. Existing behavior of board, detail view and filters stays as it is.
 
 Gate (all must stay green): `npm run lint`, `npm test`, `npx --no-install ng build --configuration production`.
 
@@ -145,15 +145,16 @@ Run `npm start`, create an issue with a label chosen; its card on the board show
 
 **Instructions**
 
-Depends on Task 1. Extend the filter state with `labelIds: string[]` (initial `[]`, included in `createInitialFilterState`, so `resetAll` clears it). Add `FilterService.toggleLabelId(labelId)` (same pattern as `toggleUserId`) and `FilterQuery.labelIds$`; `any$` becomes true also when labels are chosen so "Clear all" shows. In `BoardFilterComponent` add a label choice (clickable chips of the project's labels in the filter bar, active ones highlighted; reuse `label-chip` if Task 2 has landed) and keep its selection in sync with the filter state. In `BoardDndListComponent.filterIssues` add the rule: with no labels chosen every issue passes; with labels chosen only issues carrying at least one chosen label pass (a missing `labelIds` counts as none). The rule combines with the existing search, user, only-my-issues and ignore-resolved rules by AND. Existing filter behavior stays unchanged.
+Depends on Task 1. Extend the filter state with `labelIds: string[]` (initial `[]`, included in `createInitialFilterState`, so `resetAll` clears it). Add `FilterService.toggleLabelId(labelId)` (same pattern as `toggleUserId`) and `FilterQuery.labelIds$`; `any$` becomes true also when labels are chosen so "Clear all" shows. In `BoardFilterComponent` add a label choice (clickable chips of the project's labels in the filter bar, active ones highlighted; reuse `label-chip` if Task 2 has landed) and keep its selection in sync with the filter state. In `BoardDndListComponent.filterIssues` add the rule: with no labels chosen every issue passes; with labels chosen only issues carrying all chosen labels pass (a missing `labelIds` counts as none). The rule combines with the existing search, user, only-my-issues and ignore-resolved rules by AND. Existing filter behavior stays unchanged.
 
 **Acceptance**
 
 - T5-AC-01 — Given no label is chosen, the board shows the same issues as before this change.
-- T5-AC-02 — Given labels A and B are chosen, the board shows exactly the issues carrying A or B or both, and hides the others (including issues without labels).
+- T5-AC-02 — Given labels A and B are chosen, the board shows exactly the issues carrying both A and B, and hides the others (including issues carrying only one of them and issues without labels).
 - T5-AC-03 — Given a label is chosen and another filter (search term, user, only my issues, ignore resolved) is active, an issue shows only if it passes both.
 - T5-AC-04 — When labels are chosen, "Clear all" appears; using it clears the label choice along with the other filters.
 - T5-AC-05 — Toggling a chosen label off removes it from the choice.
+- T5-AC-06 — Given one label is chosen, the board shows exactly the issues carrying that label.
 
 **Quick functional check**
 
