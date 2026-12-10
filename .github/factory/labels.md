@@ -26,11 +26,11 @@ A status label reports and authorizes nothing. What a command starts is read fro
 
 While the issue carries `factory-status:running`, every command is ignored, wherever the issue stands. A rejected command changes no label; a comment on the issue names the cause and what can be done.
 
-The decision is the script [`transitions.mjs`](transitions.mjs). Each command has its workflow: `factory:plan` starts a run of `factory-plan`, `factory:implement` a run of `factory-implement`. Where a plan is involved, both agents are stubs for now: a plan run writes a fixed plan and does not read the issue, and a task run does what the block of its task in the plan says and runs no gate.
+The decision is the script [`transitions.mjs`](transitions.mjs). Each command has its workflow: `factory:plan` starts a run of `factory-plan`, `factory:implement` a run of `factory-implement`. The agent of a task run is a stub for now: it does what the block of its task in the plan says and runs no gate.
 
 ## The plan run
 
-`factory:plan` starts a plan run. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan with an open task it adds one commit with the changed plan to that pull request.
+`factory:plan` starts a plan run. It takes the title and the text of the issue as the spec of the work and cuts it into tasks with the casefile skill `plan-run`. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan with an open task it adds one commit with the changed plan to that pull request. Each commit holds the plan and the log of its creation, `docs/work/fq-<issue>/task-log/docs-plan-creation.md`, and nothing else.
 
 | How a plan run ends | Status | What follows |
 |---|---|---|
@@ -39,7 +39,11 @@ The decision is the script [`transitions.mjs`](transitions.mjs). Each command ha
 
 Applying `factory:implement` is the approval of a plan: it starts the chain of task runs below. A plan whose tasks are all done cannot be planned again; the command is rejected with a comment.
 
-The planner is a stub for now. The first plan of an issue has two trivial tasks, and every later plan run appends one.
+To steer a plan, edit the text of the issue and apply `factory:plan` again, or edit `plan.md` on the work branch. A plan run reads the title and the text of the issue and no comment.
+
+A changed plan has to leave every task that has its commit as it is. The run finds those commits in the git history of its workspace, which holds only the newest commit of the work branch. Until the kit reads them another way, compare a changed plan with the one before it when tasks of it are done.
+
+Skill and CLI of a plan run come from the casefile kit at one pinned commit; the [README](README.md) says how to move the pin.
 
 ## The chain of task runs
 
@@ -114,7 +118,7 @@ A command applied in the seconds after a run has removed the command label and b
 
 Called for an issue whose pull request is open and holds no plan, it shows a rejected command. Every call starts a real run, and a run that reaches the agent costs AI credits.
 
-A plan run and the chain on its plan need no fixture: `plan` on a throwaway issue, then `implement plain 2` on the same issue.
+A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the text of that issue, so the number of tasks in its plan is not fixed; check the chain with `fixture.sh`.
 
 `fixture.sh` prepares an issue for a check of the chain alone: a throwaway issue, its work branch with a plan of four trivial tasks, and the draft pull request. A fifth argument tells `live-check.sh` how many runs to expect; the watch also ends when no run was open for a minute, because a blocked chain starts no next run.
 

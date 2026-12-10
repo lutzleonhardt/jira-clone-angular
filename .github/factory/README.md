@@ -17,13 +17,13 @@ Only actors with the role admin, maintainer or write start a run. The run works 
 
 ## Planning an issue
 
-Apply `factory:plan` to an issue. The plan run commits `docs/work/fq-<number>/plan.md` on the branch `factory/fq-<number>` and opens a draft pull request for it. The issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request.
+Apply `factory:plan` to an issue. The plan run takes the title and the text of the issue as the spec of the work and cuts it into tasks. It commits `docs/work/fq-<number>/plan.md` and the log of the plan's creation on the branch `factory/fq-<number>`, and the first plan run of an issue opens a draft pull request for them. The issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request.
 
 - **To approve the plan,** apply `factory:implement`: it starts the chain of the next section.
-- **To change the plan first,** apply `factory:plan` again: the run adds one commit with the changed plan to the same pull request.
+- **To change the plan first,** edit the text of the issue and apply `factory:plan` again: the run adds one commit with the changed plan to the same pull request. Editing `plan.md` on the work branch works as well. A plan run reads no comments.
 - **A run that ends without a new plan** leaves `factory-status:blocked` and a comment that links the run log. Apply `factory:plan` to retry.
 
-The planner is a stub for now: it writes a fixed plan of two trivial tasks, appends one task per later run and does not read the issue.
+Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the plan. It has one entry per plan run: what the issue left open and what the run chose, and what it did not plan.
 
 ## A plan and its chain of task runs
 
@@ -42,6 +42,17 @@ When the pull request of an issue is open and its branch holds the plan `docs/wo
 
 To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch. While the pull request of an issue is open and holds no plan with an open task, the command is rejected with a comment; close the pull request to start over.
 
+## The casefile kit
+
+A plan run plans with the skill `plan-run` and the CLI `casefile` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile). Neither is a file of this repository; every plan run takes both from one pinned commit of the kit:
+
+- **The skill** is listed under `skills:` of [`factory-plan.md`](../workflows/factory-plan.md) as `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>`. gh-aw installs it into `.github/skills/plan-run/` of the run's workspace, untracked.
+- **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the installed skill, so skill and CLI cannot differ.
+
+The skills that belong to this repository, like `factory-plan`, are committed under `.github/skills/`.
+
+To move the pin, change the commit in the `skills:` entry to one that the kit's repository serves, recompile, and commit the source with its lock file. The skill is never changed here: a change goes through the kit and a new pin.
+
 ## Every clone: point `gh` at the fork
 
 In a fresh clone `gh` treats the upstream `trungvose/jira-clone-angular` as the default repository. Set the fork once per clone:
@@ -57,8 +68,10 @@ The scripts in this directory take the repository as an argument for the same re
 | Part | Purpose |
 |---|---|
 | [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
-| [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. Its prompt holds the stub planner. |
-| [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent follows: smallest change, a test, the gate, the format of the result. |
+| [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. |
+| [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent of a single-task run follows: smallest change, a test, the gate, the format of the result. |
+| [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run follows: reach the work branch, plan with `plan-run`, commit the plan with its creation log, hand over. |
+| [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the skill `plan-run` is pinned to. |
 | [`gates.sh`](gates.sh), [`gates.md`](gates.md) | The gate: lint, tests and a production build behind one verdict line. |
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
@@ -76,4 +89,4 @@ The workflows are written for [GitHub Agentic Workflows](https://github.com/gith
 ./.github/factory/compile.sh
 ```
 
-A lock file holds only the path of a skill, so a change of `SKILL.md` does not change it.
+For a skill of this repository a lock file holds only the path, so a change of its `SKILL.md` does not change the lock file. For the kit's skill it holds the pinned commit.

@@ -12,7 +12,7 @@ Under this flow the slice adds a transition table with one script that applies i
 
 The purpose is to find out, before review, spec stage and charter are built on top: whether a plan from an unattended run is good enough to approve, whether plan block and task log carry a fresh run from one task to the next, and what a chain of runs costs.
 
-Building blocks as in the first slice: GitHub Actions on hosted runners, GitHub Agentic Workflows (gh-aw) as trigger and safety shell, GitHub Copilot CLI as the agent, everything in the one playground repository. New are the casefile skills `plan`, `start-task`, `wrap-up` and `commit` in a mode for unattended runs. That mode is built in the skill kit's repository after this spec is approved; this spec states what it must be able to do.
+Building blocks as in the first slice: GitHub Actions on hosted runners, GitHub Agentic Workflows (gh-aw) as trigger and safety shell, GitHub Copilot CLI as the agent, everything in the one playground repository. New are the casefile skills for runs without a human. They are built in the skill kit's repository after this spec is approved; this spec states what they must be able to do. The kit delivers `plan-run` for the plan run first and builds its skill for the task run after the first real plan run.
 
 The design this spec turns into behavior: `design/target-design-and-roadmap.md` in the repository `software-factory`, sections "Labels", "The plan stage", "One run per task" and "Transition table". What was tested before this spec: `docs/work/master/task-log/chore-probe-chain-and-subagent.md`.
 
@@ -44,7 +44,7 @@ Commands and status:
 
 Plan run:
 
-6. The plan run takes title and body of the issue as the spec of the work. It cuts the work into tasks with casefile `/plan`, each sized to land as one commit, and writes `docs/work/fq-<issue>/plan.md` and the log of the plan's creation to the work branch.
+6. The plan run takes title and body of the issue as the spec of the work. It cuts the work into tasks with the kit's skill `plan-run`, each sized to land as one commit, and writes `docs/work/fq-<issue>/plan.md` and the log of the plan's creation to the work branch.
 7. The first plan run of an issue opens a draft pull request from the work branch to `master` that references the issue. A later plan run adds a commit to that pull request. It never changes or renumbers a task that already has its commit.
 8. On success the issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request. Setting `factory:implement` is the approval of the plan.
 9. A human steers a plan by editing the issue text and setting `factory:plan` again, or by editing `plan.md` on the work branch. No run of this slice reads comments.
@@ -76,7 +76,7 @@ Files in the playground repository:
 | gh-aw workflow for the implement stage (changed) | Single-task run and task run; the chain's dispatch |
 | Transition script with its test (new) | Decides what a command does at a station and which status follows an outcome; called by both workflows |
 | Stage skills for the plan run and the task run (new) | The order of the casefile skills in a run, the gate, when to stop. `factory-implement` stays for the single-task run |
-| casefile skills `plan`, `start-task`, `wrap-up`, `commit` (new) | Copied from the skill kit at a pinned version |
+| The kit in a run (new) | One pinned commit of the kit: gh-aw installs the skill `plan-run` from the kit's repository into the workspace, untracked, and a script puts the casefile CLI of the same commit onto the `PATH` before the agent starts. The skill for the task run follows with a later pin |
 | Label bootstrap script (changed) | Creates the new labels, moves open issues to them, removes the old ones |
 | `labels.md`, README of the factory part (changed) | Commands, status labels and the transition table |
 | Live-check script (changed) | Follows a chain to its end, not only one run |
@@ -87,19 +87,21 @@ Design points:
 - **One script, called twice per run.** The start step runs after the role check: it reads the station, then sets `running` and hands run kind and task number to the agent, or comments and ends the run. The end step also runs after failure and cancellation: it sets the status for the outcome, writes the outcome comment and starts the next run. The decision is a pure function of the command, the status label and three facts (pull request exists, plan exists, number of the first open task) and is tested without GitHub, following the gate script. Reading the facts and writing labels and comments is a thin layer around it. The script replaces the jobs `label_start` and `label_finish`.
 - **The outcome is read from the artifacts.** The end step decides "task done" from the work branch, by the rule that also finds the next task: the commit `task-N:` is there or it is not. What the agent reports does not count.
 - **The chain's dispatch** follows the job `chain` tested in the probe (`git show 12e4a1b:.github/workflows/factory-probe.md`). The end step starts the implement workflow with `workflow_dispatch`, `item_number` and `aw_context`, and only after a successful activation, so that a run the role check denied starts nothing. A run started by a label builds the context: the person who set the label, the trigger label, `event_type: "issues"`, `item_type: "issue"`, the issue number, run, repository and workflow. A dispatched run passes on what it received. One own flat key counts the task runs of the chain for the cap. The task number is not passed on; every run derives it.
-- **Trusted and untrusted refs.** Workflow definition, skills and the steps that run on the host (Node set-up, `npm ci`) always come from the default branch: every dispatch targets it. The work branch is fetched into the run as data before the agent starts, and the agent switches to it inside the sandbox. Two consequences. The dependencies of a run are those of `master`, so a task that changes `package.json` cannot pass the gate and ends blocked. And the plan is content of the work branch that a task run follows: what makes it trustworthy is that a user with write access sets `factory:implement` after reading it. gh-aw's own pull request checkout, which restores the agent configuration from the base branch, is not available: it refuses a dispatched run in a fork (`checkout_pr_branch.cjs`, v1.2.2), and the playground is one.
+- **Trusted and untrusted refs.** Workflow definition, skills and the steps that run on the host (Node set-up, `npm ci`) always come from the default branch: every dispatch targets it. The kit comes from the commit the default branch pins. The work branch is fetched into the run as data before the agent starts, and the agent switches to it inside the sandbox. Two consequences. The dependencies of a run are those of `master`, so a task that changes `package.json` cannot pass the gate and ends blocked. And the plan is content of the work branch that a task run follows: what makes it trustworthy is that a user with write access sets `factory:implement` after reading it. gh-aw's own pull request checkout, which restores the agent configuration from the base branch, is not available: it refuses a dispatched run in a fork (`checkout_pr_branch.cjs`, v1.2.2), and the playground is one.
 - **Writes.** A run at the station "no pull request" creates branch and draft pull request with `create-pull-request`, as in the first slice. Every other run adds its commit with `push-to-pull-request-branch`. That output has to be told the pull request by number (`target: "*"`): its default resolves the triggering item, which is the issue here and not the pull request. The start step looks the pull request up and hands its number to the agent; a guard on the output limits it to pull requests the factory opened. Its fallbacks are switched off: a push that fails ends blocked and creates neither a second pull request nor an issue.
 - **Concurrency.** Both workflows share the group `factory-<issue>`, without cancellation and with `queue: max`, which keeps every waiting run in arrival order. The default keeps only the latest waiting run, so a label event would replace the next run of a chain. As in the first slice, an ignored command is caught twice: by the labels in the event's payload, before any job runs, and by the start step, which reads the labels again and comments.
 - **Comments.** The end step writes the outcome comment. The agent keeps one comment of its own for the report after a stop.
 - **Limits.** Both stages start with the values of the first slice: 20 minutes for the agent step, 30 for its job, 100 turns, 300 credits. Each workflow gets an explicit `max-daily-ai-credits` of 3000 instead of the compiled default of 5000.
 - **Logs.** Plan and logs live under `docs/work/fq-<issue>/` on the work branch; casefile derives that scope from the branch name. A task log links its run, whose artifacts hold the transcript.
-- **Pinned versions** of the gh-aw compiler, the actions, the casefile CLI and the copied skills.
+- **Pinned versions** of the gh-aw compiler, the actions and the kit: one commit for the casefile CLI and the kit's skills.
 
 As in the first slice, this spec fixes the behavior and not the gh-aw syntax.
 
 ### What the casefile skills must do unattended
 
 Requirements for the skill kit. How the mode is switched on and how the skills implement it is the kit's design.
+
+The kit's answer, added on 2026-12-10: skills of their own for runs, not a mode of the interactive ones. `plan-run` covers the plan stage, so requirements 1, 2, 7 and 8 are read against it. Requirements 3 to 6 and 9 name the interactive skills and wait for the kit's skill for the task run.
 
 1. **No waits.** Where the interactive skills wait for an approval or ask a question (plan approval in `/plan`, the briefing in `/start-task`, the confirmation in `/commit`, the questions of `/wrap-up`), the mode decides and records the decision in the log.
 2. **`/plan`** takes the issue text as the spec and writes plan and creation log. On an existing plan it amends: a task with a commit stays unchanged, and task numbers stay stable.
@@ -110,7 +112,7 @@ Requirements for the skill kit. How the mode is switched on and how the skills i
 7. **No session lookup and no session archive.** `casefile session` and `casefile archive` cover Claude Code and Codex; the log links the run.
 8. **The CLI** installs in a run at a pinned version, without credentials, and runs on what a hosted runner has. In home mode the skills need `casefile root -v` and `casefile check` from it.
 9. **The task number reaches the skill** also when Copilot CLI does not substitute skill arguments; see Assumptions.
-10. **One mode in the kit's own skills,** not copies for the factory, so that local use and factory use do not drift apart.
+10. **No drift between local use and factory use.** The skill of a run is generated from a template in the kit that includes the sections it shares with the interactive skill, and the kit's CI fails when the generated file differs from its template. Changed on 2026-12-10: the requirement asked for one mode in the kit's own skills, not copies for the factory.
 
 ## Decisions
 
@@ -122,7 +124,7 @@ Requirements for the skill kit. How the mode is switched on and how the skills i
 | Stations are read from the artifacts; status labels display | A status label authorizes nothing. `blocked` becomes a plain retry, and `review` no longer locks an issue as `factory:awaiting-review` did |
 | The single-task run keeps the skill and the pull request body of the first slice | It must keep working unchanged; casefile's fix lane for it comes later |
 | Dispatch on the default branch, the work branch as data | Agent configuration is never read from the branch under work |
-| The casefile skills are committed in the repository | Delivery from a central repository is a later roadmap step |
+| A run fetches the kit, skill and CLI, from the kit's repository at one pinned commit; the skills that belong to this repository are committed under `.github/skills/` | A fetched skill is untracked, so it is the same on every work branch and nobody edits a copy. Changed on 2026-12-10: the casefile skills were to be committed here, with delivery from a central repository as a later roadmap step (user, 2026-12-10) |
 | The pull request stays a draft | Marking it ready belongs to the review run |
 | Home mode: plan and logs on the work branch | The reviewer reads them next to the code; casefile mode would need a second credential in a write job |
 
