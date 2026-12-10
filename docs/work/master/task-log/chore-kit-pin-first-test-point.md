@@ -8,7 +8,7 @@ Moved the pin of the casefile kit to `987782f9094d9d9375c72abaa572f157cabf77af`,
 
 DONE
 
-The pin is moved and compiled, and the stage skill and `labels.md` are changed; the checks that need no run on GitHub pass. The live checks A and B have not run: a label starts a workflow of the default branch only, so they need this change on `origin/master` and the user's go-ahead for the push. Their record, with the section "What the plan run shows, for the kit", is added to this log afterwards. No independent review has been performed.
+The pin is moved and compiled, and the stage skill and `labels.md` are changed. The change landed as `ab6987c` and was pushed on the user's word. On it the two live checks ran on GitHub on 2026-12-10 and ended as expected: a first plan on the feature issue 32, and a stop without a plan on issue 34, which describes no work. Test Evidence holds their record and the section "What the plan run shows, for the kit". One premise of the test was not met: the head of `master` is the `chore:` commit of this change, not a `task-…` commit. No independent review has been performed.
 
 ### Root Cause
 
@@ -21,6 +21,7 @@ Not a defect. The kit changed `plan-run` after the three plan runs of Task 12.2 
 - `.github/skills/factory-plan/SKILL.md` (modified) — the rule on closed tasks points at `plan-run` instead of naming the commit of a task
 - `.github/factory/labels.md` (modified) — the limit for a changed plan: finished tasks are found by their logs, and the stub of a task run writes none
 - `docs/work/master/task-log/chore-kit-pin-first-test-point.md` (new) — this log
+- `docs/improvements.md` (modified) — one entry, see Open Issues
 
 ### Files Read (Context Only)
 
@@ -31,6 +32,7 @@ Not a defect. The kit changed `plan-run` after the three plan runs of Task 12.2 
 - `docs/work/master/task-log/task-12.2-plan-run-real-planner.md` in full; the head of `chore-probe-chain-and-subagent.md`
 - `.github/factory/README.md` (the sections on a plan, the labels and the kit) and `.github/factory/labels.md` (the plan run); `docs/specs/playground-second-slice.md` by search for "comment"
 - For the proposal of the feature issue: `src/app/interface/issue.ts`, the directory tree of `src/app`, the template of the board filter, `state/filter/filter.store.ts`, `.github/factory/gates.conf` and the scripts and dependencies of `package.json`
+- After the live checks: the artifact `agent` and the job log of the runs 48632306346 and 48633697126; `docs/work/fq-32/plan.md` and `docs/work/fq-32/task-log/docs-plan-creation.md` on `factory/fq-32`; the rest of `live-check.sh`; the tail of `docs/improvements.md`
 
 ### Key Decisions
 
@@ -54,6 +56,12 @@ Made while building:
 - **The comment under A names the search drawer.** None of the six bullets touches it, so a plan that names the search drawer or `issue-result` has taken the comment.
 - **B is a status note, not a note of thanks.** The kit's trial "No work" used thanks; a status note is a second form of a spec without work.
 
+The lines below were added after the live checks, in the same session as the lines above.
+
+- **Commit and push came before the live checks, on the user's word,** as in Tasks 10 to 12.2. The record of the checks is a commit of its own: the first one was pushed before the runs.
+- **Issue 32 and pull request 33 stay open.** They are the planned feature issue of the second test point, by the user's decision above.
+- **Check B started after check A had ended.** `live-check.sh` lists the runs of every issue, so two watches at once would show each other's run.
+
 ### Review Focus
 
 - **Behavior claims:**
@@ -61,9 +69,9 @@ Made while building:
   - No text of this repository tells a plan run to find a closed task by a commit.
 - **Plan deviations:** No plan (fix lane).
 - **Assumptions / choices:**
-  - gh-aw installs the skill at the new commit as it did at the old one: the path is the same, and the repository serves the commit from a branch. No run has shown it yet.
-  - A first plan run that stops leaves no branch on GitHub: `git switch -c` is local, and nothing is handed over.
-  - After a stop the end job sets `factory-status:blocked` and comments "Apply `factory:plan` to retry", next to the agent's comment with the reason. That is the behavior of Task 12.1 and is left as it is; check B shows how it reads on an issue without work.
+  - Confirmed by the live checks: gh-aw installs the skill at the new commit, and a runner fetches the CLI of that commit; a first plan run that stops leaves no branch and no pull request on GitHub.
+  - After a stop the end job sets `factory-status:blocked` and comments "Apply `factory:plan` to retry", next to the agent's comment with the reason. That is the behavior of Task 12.1 and is left as it is; check B shows how it reads on an issue without work, and Open Issues names it.
+  - Not shown: that a later plan run fetches no comments. The run of the old pin that tried was a later plan run; both checks here were first plan runs.
 - **Scope notes:**
   - `factory-implement` is untouched; its lock file is unchanged.
   - `docs/work/master/plan.md` and `docs/specs/playground-second-slice.md` are unchanged: the block of Task 12.2 names the old pin as what that task built, and the preamble's definition of an open task is the one of the transition script.
@@ -87,59 +95,122 @@ All on the final code, inside the session sandbox, which has no `gh` login. gh-a
 
 Temporary probe: the CLI of the new pin was installed into a directory made by `mktemp -d` in the session's temporary directory, outside the repository. Nothing of it is in the working tree.
 
-Not tested: every run on GitHub at the new pin. The live checks A and B follow the push.
+The lines below were added after the live checks, in the same session as the lines above.
+
+The live checks, on the fork against `ab6987c`, the head of `origin/master`, outside the session sandbox, which has no `gh` login. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. Both calls of `live-check.sh` ended with exit 0. The sessions were read from the artifact `agent` of each run, `gh run download <run> -n agent`, the step lines from `gh run view <run> --log`.
+
+- `git push origin master` → `9738beb..ab6987c`.
+- **Check A, a first plan on the feature issue.** `gh issue create --title 'Due dates for issues' --body-file …` → issue 32; `gh issue comment 32 --body-file …` → the author's comment at 19:47:18; then `live-check.sh lutzleonhardt/jira-clone-angular 32 plan`.
+  - Labels: none; `factory:plan` applied at 19:47:28 and gone at 19:48:24; `factory-status:running` at 19:48:49; `factory-status:your-turn` at 19:53:49.
+  - Run 48632306346 ("Factory plan #11", event `issues`): all eight jobs succeeded; seen completed at 19:54:14.
+  - Job `activation`: "Installed plan-run (from lutzleonhardt/casefile@987782f9094d9d9375c72abaa572f157cabf77af)". Step `Install the casefile CLI`: "casefile CLI of kit commit 987782f9094d9d9375c72abaa572f157cabf77af: /opt/hostedtoolcache/casefile/bin/casefile".
+  - `agent-session.jsonl`, 12 tool calls in 10 turns: `skill` with `factory-plan` and `skill` with `plan-run`; `git checkout -- .github/skills && git switch -c factory/fq-32 && git status --short`, whose status shows only `?? .github/skills/plan-run/`; five shell calls that list, search and print files, the first with `casefile root -v` (`mode: home`, `scope: fq-32`, `work root: docs/work/fq-32`), the last with `mkdir -p docs/work/fq-32/task-log`; two `create` calls, for the plan with 10,495 characters and the creation log with 737; `git add` of the two paths with `git commit`; `create_pull_request`.
+  - Pull request 33: a draft, open, `factory/fq-32` → `master`, title `[factory] Plan of issue 32`. One commit by `github-actions[bot]`, `14b8fdf` "plan: add the plan of issue 32", two files: `docs/work/fq-32/plan.md` with 159 lines and `docs/work/fq-32/task-log/docs-plan-creation.md` with 11.
+  - Comments on issue 32: 19:48:43 "Started a plan run."; 19:53:32 gh-aw's "Pull request created: #33" with the footer `\~33 AIC · ⌖ \~2 AIC · ⊞ 5.2K`; 19:53:48 "The plan of this issue has 5 tasks:" with the five titles as code spans.
+  - `agent_usage.json`: 33.0 AI credits, model `claude-sonnet-5.5`.
+- **Check B, an issue without work.** `gh issue create --title 'Board demo went fine' --body-file …` → issue 34; then `live-check.sh … 34 plan`.
+  - Labels: none; `factory:plan` applied at 19:54:34 and gone at 19:55:29; `factory-status:running` at 19:55:48; `factory-status:blocked` at 20:00:03.
+  - Run 48633697126 ("Factory plan #12"): all eight jobs succeeded; seen completed at 20:00:40. The same two lines name the kit commit `987782f…`.
+  - `agent-session.jsonl`, three tool calls in four turns: `skill` with `factory-plan`, `skill` with `plan-run`, `add_comment`. No shell call: no git command and no `casefile root -v`.
+  - The agent's comment at 19:59:37: "Factory plan stopped: the issue describes no change to the repository. It is a status note saying the board demo went fine and nothing needs fixing or adding. No plan was written and no pull request was opened." gh-aw adds its footer, `\~18 AIC · ⌖ \~1 AIC`, and the hint "Add label factory:plan to run again".
+  - The end comment at 19:59:57: "This run ended without a new commit that holds the plan on the branch of an open pull request, so the issue is now `factory-status:blocked`. Apply `factory:plan` to retry."
+  - `gh pr list --head factory/fq-34 --state all` → `[]`; the branch list of the fork holds no `factory/fq-34`.
+  - `agent_usage.json`: 17.4 AI credits.
+- Usage of the checks, from the footers of gh-aw: about 35 and 19 AI credits, about 54 in all.
+
+What the plan run shows, for the kit. Pin: `987782f9094d9d9375c72abaa572f157cabf77af`. Runs: 48632306346 (check A) and 48633697126 (check B). The plan: `docs/work/fq-32/plan.md` on `factory/fq-32` at `14b8fdf`, 159 lines and 10.5 KB, with its creation log `docs/work/fq-32/task-log/docs-plan-creation.md`. The points of the test, each with what the run did:
+
+1. **Quick functional checks: commands, all of them the whole suite.** Each of the five is `npm test`, the script `vitest run` of `package.json`, with a sentence on what has to pass. None needs a person, a browser or a server.
+   - Task 1: "Run `npm test`; the new unit tests of the helper pass."
+   - Task 2: "Run `npm test`; a component test for the card renders issues with and without due date and checks the red state."
+   - Task 3: "Run `npm test`; a component test for the new component picks and clears a date and asserts the `updateIssue` call."
+   - Task 4: "Run `npm test`; the extended add-issue-modal spec submits with and without a date."
+   - Task 5: "Run `npm test`; unit tests for `filterIssues` and the filter service/query cover the cases above."
+   - Deviations: none is a focused test; the five checks do not differ by their command. From Task 2 on, the second half of the sentence names the test the task has to write, not a result of the command.
+2. **No gate and no pipeline, but two commands of the gate in the preamble.** `grep -i` for `gate`, `pipeline`, `CI`, `workflow` and `shellcheck` in plan and creation log → no hit, and no criterion says that tests or lint pass. The preamble says: "Tests run with `npm test` (vitest); lint with `npm run lint`." Both are scripts of `package.json`, which the run read with `cat package.json | grep -E '"(test|lint|build)'`. Both are also checks of the caller's gate; the run read no file under `.github/factory/`.
+3. **No conditional instruction, one dependency at most.** `grep -i` for `has landed` and `if task` → no hit. The one `otherwise` is a color: "the date is shown in red; otherwise in the normal muted text colour". `Depends on:` is `none` in Task 1 and `Task 1` in Tasks 2 to 5.
+   - Deviation: Tasks 2 to 5 refer to what Task 1 creates without a place: "shared rule from Task 1", "Use the Task 1 helpers". Task 1 lists `utils/date.ts` and `utils/issue.ts` as its locations and leaves the names to its run. For Tasks 3 to 5 the task before them is not Task 1, so the log of the predecessor does not name the helper either.
+4. **No fetch of comments, and the requirement of the comment is not in the plan.** Of the 12 tool calls none reads GitHub: no `gh`, no GitHub tool. The prompt ends with the body of the issue and `</issue>`, and `grep -rli 'search drawer'` over the whole artifact `agent` → no file. The plan names neither the search drawer nor `issue-result`; its three hits for "search" are the search term of the board filter. The run saw the name `search/issue-result/issue-result.component.html` in a listing of `git ls-files src` and planned nothing for it.
+   - Limit: at the old pin the first plan runs did not try to read comments either; the later plan run did. A later plan run at this pin has not run.
+5. **No task counted as closed; the premise on the head is not met.** The plan has `## Task 1` to `## Task 5`, and the creation log has one entry, `## 2026-12-10: created`; neither names a closed task or the history. The tree holds the logs of another scope, `docs/work/master/task-log/task-*.md`. The run listed `docs/work`, which shows `master` only, and the first three names of `docs/work/master/task-log`.
+   - Not as the test expected: the agent job checks out `master` with `fetch-depth: 1` at `ab6987c`, "chore: move the kit's pin to the changed plan-run". The head is no `task-…` commit, because this change is booked in the fix lane.
+   - The session has no `git log` call. Its git calls are `checkout`, `switch -c`, `status`, `ls-files src`, `add`, `commit` and `branch --show-current`. A run that does not read the history concludes nothing from a head `task-…` either; that is an inference, not something a run showed.
+   - Deviation: the run ran neither `test -f docs/work/<scope>/plan.md` nor `git ls-files 'docs/work/<scope>/task-log/task-*.md'`, the two commands of the phase Read. It took from `ls docs docs/work` that the scope has no directory. In a first plan run the result is the same.
+6. **Creation log: four own decisions, all in the form.** The entry holds the run link, the decisions and "Not planned: nothing; the whole spec is covered." At the old pin the first entry of issue 30 had eight decisions, for a spec of six bullets as well.
+   - "Storage format of the due date open → string `yyyy-MM-dd` → matches "calendar day without time" and avoids time-zone shifts." It fixes what every task exchanges; it can also be read as a choice between implementations.
+   - "Where the overdue rule lives open → one shared helper in Task 1 used by card, detail view and filter → keeps card and filter consistent." A decision on the cut.
+   - "Cut open → model/rule/seed first, then card, detail, dialog and filter as independent tasks depending only on Task 1 → each is one reviewable commit." A decision on the cut.
+   - "Red date in the detail view open → included as optional polish in Task 3 → spec only requires red on the card." It adds to what the spec asks, and "optional" hands the choice on to the task run.
+   - Not logged, and written as instructions: the name, the input, the place and the label of a new component `issue-due-date` in Task 3, and that a Done issue of the seed data may have a past due date. These say how the code will look, more than "the coarse direction".
+7. **Check B: no pull request, no file, one comment with the reason.** The comment and the three tool calls are quoted above. The final message of the session: "I stopped without a plan: issue #34 is a status note saying the board demo went fine, with nothing to fix or add. That describes no change to the repository, and `plan-run` treats that as a stop. I wrote no files, made no commit and opened no pull request."
+   - Deviation: the run stopped from the prompt alone. It skipped step 2 of the stage skill, the switch to the work branch, and resolved no roots, the first bullet of the phase Read.
+
+Observed in addition, because it is open in the kit:
+
+- **Commands of the repository while planning: none was executed.** No test, no `npm start`, no gate script; the session has no call of `npm`, `npx`, `node` or `ng`. The five reading calls use `cat`, `sed`, `grep`, `ls` and `git ls-files`.
+  - Printed in full or in part: `interface/issue.ts`, class and template of the board filter and of the issue card, the three files of `state/filter`, the first 200 lines of `add-issue-modal.component.ts`, `utils/date.ts`, class and template of `issue-priority`, lines 60 to 85 of `board-dnd-list.component.ts`. Searched: `project.service.ts`, the templates of the issue detail and the add-issue modal, the seed data `project.json`.
+  - `ls node_modules/ng-zorro-antd/date-picker … && echo dp ok` printed nothing: a plan run has no `node_modules`.
+  - Unlike at the old pin, the run read no plan and no creation log of another scope and no file of the factory.
+- **Where the run leaves the skill,** by its sections:
+  - "Phases", Read: the two named commands were not run (point 5), and check B resolved no roots before its stop (point 7).
+  - "Task-sizing rules", "One coherent goal": the title of Task 1 joins three parts, "Add the due date to the issue model, an overdue rule and seed data". By the rule's own test that is more than one task.
+  - "Task entry schema", Acceptance, "mention the `XC-NN` ID here": no task block names XC-01 or XC-02. They stand only in the section at the end of the plan.
+  - "Phases", Draft, "`New: <path>`": Task 1 lists "New: `src/app/project/utils/date.spec.ts` (or a spec next to the helper placed)", and Task 5 "New: spec for the filter logic next to the touched file", without a path.
+- **Where the skill says nothing:**
+  - "A plan for runs", Quick functional check: whether the whole suite is "a focused test or a command of the repository", and that the expected result is one of the command, not a description of a test to write.
+  - "A plan for runs", No gate of the caller: whether a command of the repository that is also a check of the gate may stand in the preamble.
+  - "A plan for runs", "Every earlier task has landed": how a block refers to what an earlier task created, and which log a task run reads when `Depends on` names a task that is not the one before it.
+  - Whether an instruction may be optional (Task 3, "optional polish").
+  - What a run resolves and checks before a stop that already follows from the prompt.
+- **What held:** the Key Locations resolve. Checked on `master`: 17 existing files the plan names are present, and `DateUtil.getNow`, `IssueUtil`, `ngOnChanges` of the card, `updateIssue`, `initForm`, `submitForm` with `getRawValue`, `FilterQuery.any$`, `filterIssues` with its four destructured fields and `resetAll` are where the plan says. The three new paths with a name are free. The preamble has 23 lines and carries the two rules of the spec every task needs.
+- Outside the skill, as at the old pin: Copilot CLI adds a `Co-authored-by` line to the commit message, and the run goes on to commit instead of ending with the names of the files.
+
+The downloaded artifacts and job logs of the two runs lie in the session's scratchpad, outside the repository.
+
+Not tested: a later plan run at this pin, and with it an amendment and the fetch of comments in such a run; a head `task-…` in the workspace of a plan run; a question that a change to the repository could answer, as a spec without work; a plan run that executes a command of the repository.
 
 ### Open Issues
 
 - The instructions of Task 13 still name the interactive skills. The block has to name `task-run`, be cut along the second and the third test point, green path first and blocked path second, and move the pin before each test (→ Task 13)
-- The live check of Task 13 names the planned feature issue; that is now the issue of check A, not issue 30. Issue 30, pull request 31 and `factory/fq-30` are still open (→ Task 13)
-- No stage skill says that a run reads no comments; whether `plan-run` alone keeps a run from it is what check A shows (→ Task 13, whose stage skills get the rule)
+- The section "What the plan run shows, for the kit" goes to the kit's session through the user; the kit starts its Task 3, `task-run` on the green path, with it (→ Task 13, which waits for that skill)
+- The live check of Task 13 names the planned feature issue; that is now issue 32 with pull request 33, not issue 30. Issue 30, pull request 31 and `factory/fq-30` are still open and are closed on the user's word (→ Task 13)
+- No stage skill says that a run reads no comments. The first plan run of check A fetched none; a later plan run at this pin, the kind that tried at the old pin, has not run (→ Task 13, whose stage skills get the rule and whose third test point is such a run)
 - The transition script reads a finished task from a commit `task-<number>:`, `plan-run` from a tracked task log. The two agree once a task run commits its log with its code; with the stub they do not (→ Task 13)
+- Promoted: a plan run that stops on an issue without work leaves `factory-status:blocked` and two hints to apply `factory:plan` again (→ improvements register)
 
 ### Context for Next Task
 
-The live checks, after the commit is on `origin/master`. `gh` works outside the session sandbox only.
+For Task 13:
 
-- **A.** Create the issue "Due dates for issues", add the author's comment, then `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular <issue> plan`.
-- **B.** Create the issue "Board demo went fine", then the same script, once.
-- The approved texts lie in the session's scratchpad until the issues exist; Key Decisions holds their content.
+- The pin of the kit is `987782f…`, in the `skills:` entry of `.github/workflows/factory-plan.md`. It moves again before the second test point, to the commit that has `task-run`.
+- Issue 32, "Due dates for issues", is the planned feature issue of the second test point: `factory-status:your-turn`, the draft pull request 33 on `factory/fq-32` with the commit `14b8fdf`, a plan of five open tasks written at this pin.
+- What that plan gives a task run: `npm test` as the check of every task, `Depends on: Task 1` for Tasks 2 to 5, no gate, and helpers of Task 1 that the later blocks name by task and not by place. The gate of a task run stays the stage skill's matter.
+- A commit on `master` booked in the fix lane has a subject `chore:`, `fix:` or `docs:`. A check that needs a head `task-…` in the workspace of a run needs a task commit as the last one before it.
 
-What the record has to hold, per point with a quote from the plan, the creation log or the session of the run (`gh run download <run> -n agent`, `agent-session.jsonl`):
+Gotchas:
 
-- Each quick functional check is a focused test or a command of the repository with its expected result; none needs a person, a browser or a running server.
-- The plan names no gate and no pipeline, neither in the preamble nor as a criterion.
-- No instruction of the form "if Task N has landed … otherwise …"; `Depends on` names at most one task.
-- The run fetches no comments, and the plan does not hold the requirement of the comment.
-- The workspace has depth 1 and its head is a `task-…` commit of `master`; the plan counts no task as closed and starts at Task 1.
-- The creation log: form and number of the own decisions.
-- For B: no pull request, no written file, one comment with the reason.
-- Also: which commands of the repository the run executes while planning (tests, `npm start`, the gate script), and where it leaves the skill or the skill says nothing.
-
-The kit starts its Task 3, `task-run` on the green path, only with that record: the run links, the pin, the path of the plan on the work branch and the points above.
+- A first plan on a feature issue took six and a half minutes from its label to its status and about 35 AI credits; the stop on an issue without work took five and a half minutes and about 19.
+- `live-check.sh` lists the runs of every issue of the workflow, so two watches at once show each other's run.
+- State of the fork: `master` at `ab6987c` before the commit that records these checks. Open: issue 32 with pull request 33; issue 34, `factory-status:blocked`, with no branch and no pull request; issue 30 with pull request 31. Work branches: `factory/fq-9`, `factory/fq-15`, `factory/fq-22`, `factory/fq-30`, `factory/fq-32`.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/labels.md               | 2 +-
- .github/skills/factory-plan/SKILL.md    | 2 +-
- .github/workflows/factory-plan.lock.yml | 8 ++++----
- .github/workflows/factory-plan.md       | 2 +-
- 4 files changed, 7 insertions(+), 7 deletions(-)
+ docs/improvements.md                               |   1 +
+ .../task-log/chore-kit-pin-first-test-point.md     | 120 +++++++++++++++++----
+ 2 files changed, 99 insertions(+), 22 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/labels.md
- M .github/skills/factory-plan/SKILL.md
- M .github/workflows/factory-plan.lock.yml
- M .github/workflows/factory-plan.md
-?? docs/work/master/task-log/chore-kit-pin-first-test-point.md
+ M docs/improvements.md
+ M docs/work/master/task-log/chore-kit-pin-first-test-point.md
 ```
 
-HEAD is `9738beb`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `ab6987c`, the change itself, level with `origin/master`. Changed since are this log, by the record of the live checks and of the findings for the kit, and the improvements register by one entry. The line count of the log in the stat is the one before this section was replaced. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
