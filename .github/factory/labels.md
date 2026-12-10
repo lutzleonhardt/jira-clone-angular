@@ -132,4 +132,4 @@ A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the 
 ./.github/factory/fixture.sh <owner/repo> clean <issue>                    # close the fixture, delete its branch
 ```
 
-A chain of four runs takes about thirty minutes.
+A task run takes eight to nine minutes from its start to its end, so a chain of four runs takes about thirty-five minutes.
