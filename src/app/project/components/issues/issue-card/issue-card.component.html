@@ -20,6 +20,9 @@
         <span [class.ml-3]="assignees?.length" class="uppercase">
           {{issue.type}}-{{issue.id}}
         </span>
+        @if (dueDateLabel) {
+          <span class="ml-3 due-date" [class.text-red-600]="isOverdue" [class.text-textMedium]="!isOverdue">{{ dueDateLabel }}</span>
+        }
       </div>
       <div class="flex items-center">
         <svg-icon class="mr-1 text-textMedium"

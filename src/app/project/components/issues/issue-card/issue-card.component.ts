@@ -5,6 +5,8 @@ import { IssuePriorityIcon } from '@trungk18/interface/issue-priority-icon';
 import { JUser } from '@trungk18/interface/user';
 import { ProjectQuery } from '@trungk18/project/state/project/project.query';
 import { IssueUtil } from '@trungk18/project/utils/issue';
+import { DateUtil } from '@trungk18/project/utils/date';
+import * as dateFns from 'date-fns';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { IssueModalComponent } from '../issue-modal/issue-modal.component';
 import { SvgIconComponent } from '../../../../jira-control/svg-icon/svg-icon.component';
@@ -24,6 +26,8 @@ export class IssueCardComponent implements OnChanges, OnInit {
   assignees: JUser[];
   issueTypeIcon: string;
   priorityIcon: IssuePriorityIcon;
+  dueDateLabel = '';
+  isOverdue = false;
 
   constructor(private _projectQuery: ProjectQuery, private _modalService: NzModalService) {}
 
@@ -38,6 +42,10 @@ export class IssueCardComponent implements OnChanges, OnInit {
     if (issueChange?.currentValue !== issueChange.previousValue) {
       this.issueTypeIcon = IssueUtil.getIssueTypeIcon(this.issue.type);
       this.priorityIcon = IssueUtil.getIssuePriorityIcon(this.issue.priority);
+      this.dueDateLabel = this.issue.dueDate
+        ? dateFns.format(DateUtil.parseDay(this.issue.dueDate), 'MMM d, yyyy')
+        : '';
+      this.isOverdue = IssueUtil.isOverdue(this.issue);
     }
   }
 
