@@ -8,7 +8,7 @@ Moved the pin of the casefile kit to `987782f9094d9d9375c72abaa572f157cabf77af`,
 
 DONE
 
-The pin is moved and compiled, and the stage skill and `labels.md` are changed. The change landed as `ab6987c` and was pushed on the user's word. On it the two live checks ran on GitHub on 2026-12-10 and ended as expected: a first plan on the feature issue 32, and a stop without a plan on issue 34, which describes no work. Test Evidence holds their record and the section "What the plan run shows, for the kit". One premise of the test was not met: the head of `master` is the `chore:` commit of this change, not a `task-…` commit. No independent review has been performed.
+The pin is moved and compiled, and the stage skill and `labels.md` are changed. The change landed as `ab6987c` and was pushed on the user's word. On it the two live checks ran on GitHub on 2026-12-10 and ended as expected: a first plan on the feature issue 32, and a stop without a plan on issue 34, which describes no work. Test Evidence holds their record and the section "What the plan run shows, for the kit". One premise of the test was not met: the head of `master` is the `chore:` commit of this change, not a `task-…` commit. The record landed as `86328dc`. After it, on the user's word, issue 30 with its pull request and branch and the throwaway issue 34 were closed. No independent review has been performed.
 
 ### Root Cause
 
@@ -61,6 +61,7 @@ The lines below were added after the live checks, in the same session as the lin
 - **Commit and push came before the live checks, on the user's word,** as in Tasks 10 to 12.2. The record of the checks is a commit of its own: the first one was pushed before the runs.
 - **Issue 32 and pull request 33 stay open.** They are the planned feature issue of the second test point, by the user's decision above.
 - **Check B started after check A had ended.** `live-check.sh` lists the runs of every issue, so two watches at once would show each other's run.
+- **Issue 30, pull request 31 and the branch `factory/fq-30` are closed and deleted,** on the user's word, after the plan of issue 32 was there: its plan of the old pin is replaced as the feature of the second test point. Issue 34 is closed as well; it was the throwaway issue of check B.
 
 ### Review Focus
 
@@ -165,6 +166,8 @@ Observed in addition, because it is open in the kit:
 - **What held:** the Key Locations resolve. Checked on `master`: 17 existing files the plan names are present, and `DateUtil.getNow`, `IssueUtil`, `ngOnChanges` of the card, `updateIssue`, `initForm`, `submitForm` with `getRawValue`, `FilterQuery.any$`, `filterIssues` with its four destructured fields and `resetAll` are where the plan says. The three new paths with a name are free. The preamble has 23 lines and carries the two rules of the spec every task needs.
 - Outside the skill, as at the old pin: Copilot CLI adds a `Co-authored-by` line to the commit message, and the run goes on to commit instead of ending with the names of the files.
 
+After the checks and their record, on the user's word: `gh pr close 31`, `DELETE git/refs/heads/factory/fq-30`, `gh issue close 30` and `gh issue close 34` → pull request 31 and the issues 30 and 34 are closed, the issues still with their last status label, and the fork holds the work branches `factory/fq-9`, `factory/fq-15`, `factory/fq-22` and `factory/fq-32`. Before the deletion `factory/fq-30` stood at `0cc2499`, the second of the two plan commits of pull request 31. Issue 32 stays open with `factory-status:your-turn`, pull request 33 open as a draft with its one commit.
+
 The downloaded artifacts and job logs of the two runs lie in the session's scratchpad, outside the repository.
 
 Not tested: a later plan run at this pin, and with it an amendment and the fetch of comments in such a run; a head `task-…` in the workspace of a plan run; a question that a change to the repository could answer, as a spec without work; a plan run that executes a command of the repository.
@@ -173,7 +176,7 @@ Not tested: a later plan run at this pin, and with it an amendment and the fetch
 
 - The instructions of Task 13 still name the interactive skills. The block has to name `task-run`, be cut along the second and the third test point, green path first and blocked path second, and move the pin before each test (→ Task 13)
 - The section "What the plan run shows, for the kit" goes to the kit's session through the user; the kit starts its Task 3, `task-run` on the green path, with it (→ Task 13, which waits for that skill)
-- The live check of Task 13 names the planned feature issue; that is now issue 32 with pull request 33, not issue 30. Issue 30, pull request 31 and `factory/fq-30` are still open and are closed on the user's word (→ Task 13)
+- The live check of Task 13 names the planned feature issue; that is now issue 32 with pull request 33. The log of Task 12.2 still names issue 30, which is closed (→ Task 13)
 - No stage skill says that a run reads no comments. The first plan run of check A fetched none; a later plan run at this pin, the kind that tried at the old pin, has not run (→ Task 13, whose stage skills get the rule and whose third test point is such a run)
 - The transition script reads a finished task from a commit `task-<number>:`, `plan-run` from a tracked task log. The two agree once a task run commits its log with its code; with the stub they do not (→ Task 13)
 - Promoted: a plan run that stops on an issue without work leaves `factory-status:blocked` and two hints to apply `factory:plan` again (→ improvements register)
@@ -191,26 +194,24 @@ Gotchas:
 
 - A first plan on a feature issue took six and a half minutes from its label to its status and about 35 AI credits; the stop on an issue without work took five and a half minutes and about 19.
 - `live-check.sh` lists the runs of every issue of the workflow, so two watches at once show each other's run.
-- State of the fork: `master` at `ab6987c` before the commit that records these checks. Open: issue 32 with pull request 33; issue 34, `factory-status:blocked`, with no branch and no pull request; issue 30 with pull request 31. Work branches: `factory/fq-9`, `factory/fq-15`, `factory/fq-22`, `factory/fq-30`, `factory/fq-32`.
+- State of the fork: `master` at `86328dc` before the commit that records the cleanup. Open: issue 32 with pull request 33. Closed by the cleanup: issue 30 with pull request 31, and issue 34. Work branches: `factory/fq-9`, `factory/fq-15`, `factory/fq-22`, `factory/fq-32`.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- docs/improvements.md                               |   1 +
- .../task-log/chore-kit-pin-first-test-point.md     | 120 +++++++++++++++++----
- 2 files changed, 99 insertions(+), 22 deletions(-)
+ docs/work/master/task-log/chore-kit-pin-first-test-point.md | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M docs/improvements.md
  M docs/work/master/task-log/chore-kit-pin-first-test-point.md
 ```
 
-HEAD is `ab6987c`, the change itself, level with `origin/master`. Changed since are this log, by the record of the live checks and of the findings for the kit, and the improvements register by one entry. The line count of the log in the stat is the one before this section was replaced. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `86328dc`, the record of the live checks, level with `origin/master`. Changed since is this log, by the record of the cleanup. The line count of the log in the stat is the one before this section was replaced. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
