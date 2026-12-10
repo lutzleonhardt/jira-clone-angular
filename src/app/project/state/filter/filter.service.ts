@@ -46,6 +46,13 @@ export class FilterService {
     });
   }
 
+  toggleOverdue() {
+    this.store.update((state) => ({
+      ...state,
+      overdue: !state.overdue
+    }));
+  }
+
   resetAll() {
     this.store.update((state) => ({
       ...state,
