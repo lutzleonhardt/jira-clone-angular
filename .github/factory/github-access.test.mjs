@@ -12,6 +12,8 @@ const COMMITS = [
   { sha: 'a1b2c3d', subject: 'docs: add the plan' },
   { sha: 'e4f5a6b', subject: 'task-1: add the model' }
 ];
+const TASK_1_LOG = 'docs/work/fq-7/task-log/task-1-add-the-model.md';
+const FILES = ['docs/work/fq-7/plan.md', TASK_1_LOG, 'src/app/model.ts'];
 
 function failure(stderr) {
   return Object.assign(new Error('Command failed: gh'), { stderr });
@@ -26,7 +28,7 @@ function access(answers = {}) {
     labels: '["bug","factory-status:blocked"]\n',
     pullRequests: '[11]\n',
     plan: PLAN_TEXT,
-    comparison: `${JSON.stringify(COMMITS)}\n`,
+    comparison: `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`,
     comments: '["Commit pushed: `e4f5a6b`"]\n',
     ...answers
   };
@@ -48,13 +50,14 @@ function access(answers = {}) {
 }
 
 describe('facts of an issue', () => {
-  test('the four facts are read from the issue and its work branch', () => {
+  test('the facts are read from the issue and its work branch', () => {
     const { calls, github } = access();
     assert.deepEqual(github.readFacts(), {
       labels: ['bug', 'factory-status:blocked'],
       pullRequest: 11,
       planText: PLAN_TEXT,
-      commits: COMMITS
+      commits: COMMITS,
+      files: FILES
     });
     const [labels, pullRequests, plan, comparison] = calls;
     assert.deepEqual(labels.slice(0, 5), ['issue', 'view', '7', '--repo', 'owner/repo']);
@@ -68,6 +71,7 @@ describe('facts of an issue', () => {
     ]);
     assert.ok(plan.includes('repos/owner/repo/contents/docs/work/fq-7/plan.md?ref=factory/fq-7'));
     assert.equal(comparison[1], 'repos/owner/repo/compare/master...factory/fq-7');
+    assert.match(comparison[3], /files: \[\.files\[\] \| select\(\.status != "removed"\)/);
   });
 
   test('an issue without a work branch has no pull request, no plan and no commits', () => {
@@ -76,7 +80,8 @@ describe('facts of an issue', () => {
       labels: ['bug', 'factory-status:blocked'],
       pullRequest: null,
       planText: null,
-      commits: []
+      commits: [],
+      files: []
     });
   });
 
@@ -96,6 +101,53 @@ describe('plan of an issue', () => {
       'https://github.com/owner/repo/blob/factory/fq-7/docs/work/fq-7/plan.md'
     );
     assert.deepEqual(calls, []);
+  });
+});
+
+describe('log of a task', () => {
+  const SERVER = 'https://github.com';
+
+  function logUrl(files, task = '1', commits = COMMITS) {
+    return access().github.taskLogUrl(SERVER, { commits, files }, task);
+  }
+
+  test('T13.1-AC-06: its address names the head of the work branch and makes no call', () => {
+    const { calls, github } = access();
+    assert.equal(
+      github.taskLogUrl(SERVER, { commits: COMMITS, files: FILES }, '1'),
+      `https://github.com/owner/repo/blob/e4f5a6b/${TASK_1_LOG}`
+    );
+    assert.deepEqual(calls, []);
+  });
+
+  test('the number in the name ends at a hyphen', () => {
+    const logs = ['task-10-add-the-view.md', 'task-1.1-split-the-model.md'].map(
+      (name) => `docs/work/fq-7/task-log/${name}`
+    );
+    assert.equal(logUrl(logs), null);
+    assert.equal(logUrl(logs, '10'), `https://github.com/owner/repo/blob/e4f5a6b/${logs[0]}`);
+    assert.equal(logUrl(logs, '1.1'), `https://github.com/owner/repo/blob/e4f5a6b/${logs[1]}`);
+  });
+
+  test('only a log in the task log of this issue counts', () => {
+    const elsewhere = [
+      'docs/work/fq-70/task-log/task-1-add-the-model.md',
+      'docs/work/fq-7/task-1-add-the-model.md',
+      'docs/work/fq-7/task-log/docs-plan-creation.md',
+      'docs/work/fq-7/task-log/archive/task-1-add-the-model.md'
+    ];
+    assert.equal(logUrl(elsewhere), null);
+  });
+
+  test('a slug with more than letters, digits and hyphens is no log', () => {
+    const names = ['task-1-.md', 'task-1-a](https://example.test).md', 'task-1-@octocat.md'];
+    for (const name of names) {
+      assert.equal(logUrl([`docs/work/fq-7/task-log/${name}`]), null, name);
+    }
+  });
+
+  test('a work branch without a commit has no log', () => {
+    assert.equal(logUrl([TASK_1_LOG], '1', []), null);
   });
 });
 

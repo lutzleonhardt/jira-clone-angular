@@ -69,6 +69,8 @@ const USAGE_TEXT = /^[A-Za-z0-9 .()~\\·⌖⊞-]+$/;
  * @property {string} headBefore the head of the work branch at the start of the run, empty for none
  * @property {string} runLink the link to the run, as Markdown
  * @property {string} planLink the link to the plan on the work branch, as Markdown
+ * @property {string | null} taskLogUrl where a browser shows the log of the task of a task run,
+ *   null when the work branch holds none
  * @property {string | null} usage engine, model and AI credits of the run, null when unknown
  * @property {Record<string, string>} context
  */
@@ -323,12 +325,15 @@ function main() {
   const runLink = `[${runName}](${runUrl})`;
   if (step === 'end') {
     const kind = requireEnv('KIND');
+    const task = process.env.TASK || null;
+    const serverUrl = requireEnv('GITHUB_SERVER_URL');
     const run = {
       kind,
-      task: process.env.TASK || null,
+      task,
       headBefore: process.env.HEAD_BEFORE ?? '',
       runLink,
-      planLink: `[the plan](${github.planUrl(requireEnv('GITHUB_SERVER_URL'))})`,
+      planLink: `[the plan](${github.planUrl(serverUrl)})`,
+      taskLogUrl: task === null ? null : github.taskLogUrl(serverUrl, facts, task),
       usage: usageOfRun(github, { kind, pullRequest, runUrl }),
       // Only a task run continues a chain.
       context: kind === 'task' ? chainContextOrEmpty(process.env) : {}

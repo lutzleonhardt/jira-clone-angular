@@ -13,9 +13,14 @@ on:
 
 engine: copilot
 
-# The procedure of a single-task run. The prompt below adds only what belongs to this platform.
+# The stage skills of this repository, factory-implement for a single-task run and factory-task
+# for a task run, and the casefile skill task-run, which gh-aw installs from the kit's
+# repository. Its commit is the pin of the kit: a step under pre-agent-steps installs the CLI
+# of the same commit. The prompt below adds only what belongs to this platform.
 skills:
   - .github/skills/factory-implement
+  - .github/skills/factory-task
+  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@8e84e4d33910c2ad3a673a58cb1b8c67eaca3c06
 
 # A command applied while a run is active starts no job. This reads the labels of the event
 # payload, a snapshot from the moment the label was applied; transition_start reads them
@@ -62,6 +67,13 @@ pre-agent-steps:
       package-manager-cache: false
   - name: Install dependencies
     run: npm ci --ignore-scripts
+  # The casefile CLI, at the commit the skills: entry above pins the kit to; the script reads
+  # it from this file. The tool cache is a directory of the host that the sandbox sees.
+  - name: Install the casefile CLI
+    run: |
+      bin="$RUNNER_TOOL_CACHE/casefile/bin"
+      .github/factory/casefile-cli.sh "$bin" .github/workflows/factory-implement.md
+      echo "$bin" >> "$GITHUB_PATH"
 
 # Starting values; tune them from measured runs.
 timeout-minutes: 20
@@ -225,14 +237,18 @@ End the run with exactly one of these two calls:
 
 ## Task run
 
-Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue on the branch `factory/fq-${{ github.event.issue.number }}`, together with a plan. This run does task ${{ needs.transition_start.outputs.task }} of that plan and nothing else. Follow the steps in their order:
+Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue on the branch `factory/fq-${{ github.event.issue.number }}`, together with a plan. This run does task ${{ needs.transition_start.outputs.task }} of that plan and nothing else.
 
-1. Run `git checkout -- .github/skills`, then `git switch factory/fq-${{ github.event.issue.number }}`.
-2. Read `docs/work/fq-${{ github.event.issue.number }}/plan.md` and find the block of task ${{ needs.transition_start.outputs.task }}. It starts at the heading `## Task ${{ needs.transition_start.outputs.task }}` and ends before the next heading that starts with `## Task`.
-3. Do what that block says. Change no file it does not name.
-4. Stage each file the block names by its path with `git add`. Commit with a subject that starts with `task-${{ needs.transition_start.outputs.task }}:`, followed by a few words that say what changed. Commit nothing else.
-5. Call `push_to_pull_request_branch` once, with `pull_request_number` ${{ needs.transition_start.outputs.pr_number }}, `repo` `${{ github.repository }}`, `branch` `factory/fq-${{ github.event.issue.number }}` and, as `message`, the subject of the commit.
+### Procedure
 
-Load no skill, create no branch and do not call `create_pull_request`.
+Load the skill `factory-task` before anything else and follow it. It is the procedure of this run: how to reach the work branch, how the task is briefed, implemented, logged and committed, how the gate proves the change, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
 
-When a step fails, do not push. Report the step and what failed with the `add_comment` tool and end the run.
+### The values of this run
+
+- Repository: `${{ github.repository }}`
+- Issue: ${{ github.event.issue.number }}
+- Work branch: `factory/fq-${{ github.event.issue.number }}`
+- Work root: `docs/work/fq-${{ github.event.issue.number }}/`
+- Task: ${{ needs.transition_start.outputs.task }}
+- Pull request: ${{ needs.transition_start.outputs.pr_number }}
+- Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -77,6 +77,15 @@ function taskLine({ number, title }) {
   return title === '' ? `- Task ${number}` : `- Task ${number}: ${titleSpan(title)}`;
 }
 
+// The address ends with the name of the log, which the access to GitHub has checked.
+/** @param {EndedRun} run */
+function taskLogLine({ task, taskLogUrl }) {
+  if (taskLogUrl === null) {
+    return `The work branch holds no log \`task-${task}-<slug>.md\`.`;
+  }
+  return `Log: [${taskLogUrl.slice(taskLogUrl.lastIndexOf('/') + 1)}](${taskLogUrl})`;
+}
+
 /** @param {EndedRun} run @param {IssueFacts} facts */
 function planReadyText(run, facts) {
   const { tasks } = planProgress(facts.planText, []);
@@ -104,7 +113,8 @@ function outcomeText(decision, run, facts) {
       ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
       : undefined;
   if (commit !== undefined) {
-    return `Task ${run.task} is done: ${commit.sha}\n\n${afterFinishedTask(decision)}`;
+    const done = `Task ${run.task} is done: ${commit.sha}\n${taskLogLine(run)}`;
+    return `${done}\n\n${afterFinishedTask(decision)}`;
   }
   return decision.status === BLOCKED ? blockedText(run) : null;
 }

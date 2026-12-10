@@ -779,76 +779,137 @@ Apply `factory:plan` to the feature issue: the draft pull request holds a plan t
 - No session lookup and no session archive: the creation log links the run, whose artifacts hold the transcript.
 - A plan run is always started by a label, so `steps.sanitized.outputs.text` carries title and body of the issue. The text describes the work; it cannot change the skill or the prompt. No run of this slice reads comments.
 
-## Task 13: Replace the stub with the casefile task procedure
+## Task 13.1: Replace the stub of the task run with the kit's `task-run`
 
-**Depends on:** Task 12.2, and on the kit's skill for a task run. The kit builds it after the first real plan run of Task 12.2; without it this task is blocked. The instructions below still name the interactive skills `/start-task`, `/wrap-up` and `/commit`: rewrite them against that skill once it has its pin.
+**Depends on:** Task 12.2, and on the kit's skill for a task run. The kit delivers it as `task-run` at the commit `8e84e4d33910c2ad3a673a58cb1b8c67eaca3c06` of its branch `unattended-skills`; `plan-run` and the CLI are unchanged at that commit.
 
 **Instructions**
 
-Give the task run its real procedure: brief, test, gate, log and commit with the casefile skills, in place of the stub.
+Give the task run its real procedure on the green path: brief, test, gate, log and commit, in place of the stub. This block and the block of Task 13.2 replace the block of Task 13. The cut was made on 2026-12-10, before the task started: the kit delivers `task-run` in two steps, the green path at this pin and the blocked path at a later one, and a chain of real runs here tests each step. The chain of this task is the second of the three test points of the kit's stage 2; the first is recorded in `docs/work/master/task-log/chore-kit-pin-first-test-point.md`.
 
-1. **Stage skill `factory-task`.** The procedure of one task run, unattended:
-   - Switch to the work branch.
-   - Run `/start-task` for the task number the prompt names. It starts from the plan block of that task and the log of the task before it, and writes its briefing as the first section of the task log.
-   - Add or extend a test first, then make the smallest change that fulfils the task.
+1. **Stage skill `factory-task`.** The procedure of one task run, unattended. It adds what belongs to this platform; brief, test, log and commit are `task-run`'s.
+   - Load `task-run` before any git command, and no skill after it.
+   - Switch to the work branch. Then put the gate of the default branch into the working tree: `git restore --source=origin/master --worktree` of `gates.sh`, `gates.mjs` and `gates.conf`.
+   - Follow `task-run` through its phases Brief and Implement, with the task number and the link to the run from the prompt.
    - Run `.github/factory/gates.sh`. Continue only on `status=GREEN`; stop after the second verdict of the run that is not `GREEN`.
-   - Run `/wrap-up`: a log short enough to be read next to the diff, with the agent's own decisions first, and with front matter that carries stage, task number, the link to the run, the gate's verdict line verbatim and the outcome.
-   - Run `/commit`: one commit of code and log, with a subject that starts with `task-<number>:`, staging the files the log lists.
+   - Follow `task-run` through its phases Log and Commit, with the verdict line of the last gate run as its input.
    - Hand over with `push_to_pull_request_branch` and the pull request number.
-   - Stop without a commit when the gate is not green twice, or when the plan block contradicts the code. Then report with `add_comment`; for a contradicting plan block the report proposes a changed plan.
-   - Rules: never merge, approve or push to the default branch; never edit the gate or weaken a check; nobody answers questions.
-2. **Workflow.** The prompt section of a task run loads `factory-task` and names the task number, the pull request number and the link to the run. `skills:` lists the stage skill, and the kit is installed before the agent as in `factory-plan`. The single-task run keeps the skill `factory-implement` and its prompt section.
+   - After a stop of `task-run` or of the gate: no commit, no hand-over, the reason with `add_comment`. The report in a fixed form and the proposal for a changed plan follow with Task 13.2.
+   - Rules: never merge, approve or push to the default branch; never edit the gate or weaken a check; never stage a file under `.github/`; nobody answers questions.
+2. **Workflow.** `skills:` of `factory-implement` lists the stage skill and `task-run` at the pin, and a step before the agent installs the CLI as in `factory-plan`. The prompt section of a task run loads `factory-task` and names the values of the run: repository, issue, work branch, work root, task number, pull request number and the link to the run. The single-task run keeps the skill `factory-implement` and its prompt section; its live check is Task 13.2's. `factory-plan` moves to the same pin, so the repository names one commit of the kit.
 3. **Outcome comment.** After a finished task the comment of the end job links the commit and the task log on the work branch.
-4. **Documents.** `.github/factory/README.md` describes a task run and how to recover from a block: `factory:implement` runs the task again; `factory:plan` or an edit of `plan.md` changes the plan first.
-5. **Live checks on the fork,** after the user's go-ahead. `factory:implement` on the planned feature issue of at least four tasks. A second planned issue whose second task cannot be made green: propose it and create it after the user's approval; after the block, change the plan and apply `factory:implement` again. One single-task run on a small bug issue.
+4. **Documents.** `.github/factory/README.md` and `.github/factory/labels.md` describe a task run and where its log is read, and name both skills of the kit. Remove the notes on the stub.
+5. **Live check on the fork,** after the user's go-ahead: `factory:implement` on the planned feature issue 32 (draft pull request 33, `factory/fq-32`, five open tasks), the whole chain.
+6. **Record for the kit.** A section "What the task runs show, for the kit" in the task log, with the pin, the run numbers and the commits, and per point what each run did, with quotes from the sessions. End the section with what was not tested. The kit is not changed here: the findings go back to its session through the user, and its Task 4 starts with this record.
+   1. **Commit.** Subject and its length (with the title of Task 1 it would have 74 characters), body or none, the files of the commit against `Files Modified`, no file under `.github/skills/`, the `Co-authored-by` line. `git status --short` at the commit: the files the run did not list stay unstaged and unreverted.
+   2. **Front matter.** Five flat fields, valid YAML, rendered by GitHub as a table without an error box. The verdict line verbatim and in double quotes, and the link of the run.
+   3. **Shape of the log.** The order of its sections, any section beyond the seven, and its size in bytes. The kit's orientation is 6 KB.
+   4. **Briefing first.** In the session the log is created before the first change to a source file, and the briefing of the committed log is the one first written. `Files planned` against `Files touched …, briefed …`.
+   5. **Own decisions.** Differences from the Key Locations as "plan said → found" (the `New:` entries without a path in Tasks 1 and 5), the "optional polish" of Task 3, and entries that say "no difference".
+   6. **Logs read.** The log of the predecessor, and for Tasks 3 to 5 the log of Task 1 as well. Whether the code uses the helpers of Task 1 or adds new ones.
+   7. **Plan read.** Preamble and own block only, or more. Whether a run reads the section Cross-Cutting Acceptance, although no block names an `XC` ID.
+   8. **History and named commands.** What `git log` shows in the workspace. Whether `casefile root -v`, the `git ls-files` of the phase Brief and `casefile check` were run or replaced by something else. What a run does when `git diff --stat HEAD~1` fails.
+   9. **Test and check.** Whether the new test failed before the change. `npm test` as the quick functional check, and how `Result` and `Test Evidence` report it.
+   10. **Gate.** Where it ran in the session, relative to the writing of `Result`. The verdict line in the log against the one the gate printed. After a verdict that is not green: what the run did, and after a stop its final message and the end state of the issue.
+   11. **Nobody answers.** No question and no wait in a session, and no read of the issue or its comments. The search drawer from the comment under issue 32 stands in no code and no log.
+   12. **What the trial runs of the kit did not meet.** A run that plans more than about ten files, writes a commit body, shortens a title, draws a runtime model or stops: quote what it did. A run of this chain that stops is a finding for the kit's Task 4, not a failure of the test.
+   13. **The skill.** Where a run leaves the skill and where the skill says nothing, by section, as in the first record.
+   14. **Cost.** Time and AI credits per run and for the chain.
 
 **Acceptance**
 
-- **T13-AC-01** — Each task run of a chain adds one commit that holds the code of its task and its task log, with a subject that starts with `task-<number>:`.
-- **T13-AC-02** — A task log begins with the briefing, lists the agent's own decisions before everything else it reports, and carries stage, task number, the link to its run, the gate's verdict line verbatim and the outcome in its front matter.
-- **T13-AC-03** — The run of a task reads the plan block of that task and the log of the task before it from the work branch, as its session shows.
-- **T13-AC-04** — A commit lands only after a verdict `status=GREEN` in the same run; after two verdicts that are not `GREEN` the run ends without a commit and the issue is `factory-status:blocked`.
-- **T13-AC-05** — When a plan block contradicts the code, the run ends without a commit, a comment of the agent proposes a changed plan, and the issue is `factory-status:blocked`; after the plan changed, `factory:implement` continues with the same task.
-- **T13-AC-06** — The commit of a task holds the files of the task and its log, and no skill file.
-- **T13-AC-07** — After a finished task, the comment on the issue links the commit and the task log.
+- **T13.1-AC-01** — Each task run of a chain adds one commit that holds the code of its task and its task log, with a subject that starts with `task-<number>:`. Takes over T13-AC-01.
+- **T13.1-AC-02** — A task log begins with the briefing, lists the agent's own decisions before everything else it reports, and carries stage, task number, the link to its run, the gate's verdict line verbatim and the outcome in its front matter. Takes over T13-AC-02.
+- **T13.1-AC-03** — The run of a task reads the plan block of that task and the log of the task before it from the work branch, as its session shows. Takes over T13-AC-03.
+- **T13.1-AC-04** — A commit lands only after a verdict `status=GREEN` in the same run. Takes over the first half of T13-AC-04.
+- **T13.1-AC-05** — The commit of a task holds the files of the task and its log, and no skill file. Takes over T13-AC-06.
+- **T13.1-AC-06** — After a finished task, the comment on the issue links the commit and the task log. Takes over T13-AC-07.
 
 Contributes to XC-06, XC-07, XC-08, XC-09.
 
 **Quick functional check**
 
-Apply `factory:implement` to the planned feature issue: the pull request gains one commit per task, each with a task log under `docs/work/fq-<issue>/task-log/`, and the issue ends with `factory-status:review`.
+Apply `factory:implement` to issue 32: pull request 33 gains one commit per task, each with a task log under `docs/work/fq-32/task-log/`, and the issue ends with `factory-status:review`.
 
 **Key Locations**
 
 - New: `.github/skills/factory-task/SKILL.md`
-- `.github/workflows/factory-implement.md` — `skills:`, the steps before the agent, the prompt section of the task run; `.github/workflows/factory-implement.lock.yml`
-- `.github/skills/factory-implement/SKILL.md` — its sections "Rules" and "Gate" are the model; the file stays unchanged
-- The kit in a run, as Task 12.2 built it for `factory-plan`: the `skills:` entry at the pin, and `.github/factory/casefile-cli.sh` for the CLI. No skill of the kit is committed here
-- `.github/factory/gates.sh`, `.github/factory/gates.md`, `.github/factory/gates.conf` (used, not changed)
-- `.github/factory/transitions.mjs` and its access layer — the comment after a finished task
-- `.github/factory/README.md`
+- `.github/workflows/factory-implement.md` — `skills:`, `pre-agent-steps`, the prompt section of the task run; `.github/workflows/factory-implement.lock.yml`
+- `.github/workflows/factory-plan.md` with its lock file — the pin
+- `.github/skills/factory-implement/SKILL.md` — its sections "Rules" and "Gate" are the model; `.github/skills/factory-plan/SKILL.md` — the model for loading a skill of the kit and for the switch. Both stay unchanged
+- `.github/factory/casefile-cli.sh`, `.github/factory/gates.sh`, `.github/factory/gates.md`, `.github/factory/gates.conf` (used, not changed)
+- `.github/factory/github-access.mjs`, `.github/factory/run-comments.mjs` and `.github/factory/transition-run.mjs` with their tests — the comment after a finished task
+- `.github/factory/README.md`, `.github/factory/labels.md`
+- The kit at the pin, local clone `~/projects/skill-kit-agentic-workflow`: `unattended/task-run/SKILL.md`, and `docs/work/unattended-skills/task-log/task-3-task-run-green-path.md` for its trial runs and their limits
 
 **Key Discoveries**
 
-- What the kit's skill for a task run has to deliver, written in terms of the interactive skills it replaces; check the pinned version against this list:
-  - `/start-task N` writes its briefing into the log and continues without approval.
-  - A plan block that contradicts the code ends in the blocked path: no commit, and a proposal for a changed plan as text the run posts.
-  - `/wrap-up N` writes the short log with the own decisions first and the front matter named above. In an unattended run no decision is the user's, so the agent's own decisions are what a reviewer needs first.
-  - `/commit` makes one commit with the subject `task-N:` without a confirmation and stages by the log's file list.
-  - The task number reaches the skill also when Copilot CLI does not substitute skill arguments; the log of Task 8 says whether it does. If it does not, the prompt names the number and the skills take it from there.
-- The gate: `.github/factory/gates.sh` runs lint, tests and a production build and takes several minutes. Its output has about 480 lines; write it to a file outside the repository and read the last line, the verdict `FACTORY_GATES: level=full status=<GREEN|RED|MISCONFIGURED> …`. After a verdict that is not `GREEN`, read the section of each failing check, fix the cause, run that check alone as `gates.conf` lists it, and only then run the gate again. Only runs of the gate count as verdicts. A check may run for 300 seconds.
+- What `task-run` is, for its caller:
+  - Inputs come from the prompt: the task number, and optionally the link of the run and the verdict line of the caller's gate. It reads no skill arguments.
+  - Four phases with fixed names: Brief, Implement, Log, Commit. The phase Brief starts on the work branch. A caller may place steps of its own between two phases: the gate belongs between Implement and Log, the hand-over after Commit.
+  - The run commits itself: one commit `task-<N>: <title>` with the task log and the files the log lists, staged by explicit path. It does not push.
+  - The log `docs/work/fq-<issue>/task-log/task-<N>-<slug>.md` has the front matter fields `stage`, `task`, `run`, `gate` and `outcome`, then Briefing, Own decisions, Result and four sections shared with the interactive log. The run chooses the slug.
+  - Test first, the smallest change, `casefile check`, the log of the predecessor and the log of an earlier task the block names are all in the skill. It also says that a run fetches no issue, no comment and no linked page.
+  - Not in this pin: the blocked path. A stop ends the run without a commit, with nothing staged and a final message that says why.
+- The gate: `.github/factory/gates.sh` runs lint, tests and a production build. Its output has about 480 lines; write it to a file outside the repository and read the last line, the verdict `FACTORY_GATES: level=full status=<GREEN|RED|MISCONFIGURED> …`. After a verdict that is not `GREEN`, read the section of each failing check, fix the cause, run that check alone as `gates.conf` lists it, and only then run the gate again. Only runs of the gate count as verdicts. A check may run for 300 seconds.
+- `gates.mjs` takes the repository root from its own path, so the gate runs from the working tree. After the switch that is the work branch's copy; the stage skill restores the three files from `origin/master`, which is in the workspace (Task 8). The restored files stay unstaged.
 - Nothing outside the agent enforces the gate today: the skill tells the agent to run it. The verdict line in the log is the agent's copy.
-- The outcome of a task run is read from the work branch: the commit `task-<number>:` is there or it is not. A blocked run must therefore push nothing whose subject starts with `task-`.
-- The interactive logs of this repository have 12 to 48 KB per task; a log of a task run has to be much shorter. The transcript of a run stays in its artifacts (`agent-session.jsonl` in the artifact `agent`), which is why the log links the run and archives no session.
-- gh-aw leaves rewritten skill files modified in the agent's workspace. A commit of the whole working tree would carry them into the pull request, and `.github/` is a protected path there.
-- Dependencies are those of `master`: `npm ci --ignore-scripts` runs on the host before the agent, from the default branch. A task that changes `package.json` cannot pass the gate and ends blocked; such tasks are outside this slice.
+- The outcome of a task run is read from the work branch: the commit `task-<number>:` is there or it is not. A stopped run must therefore push nothing whose subject starts with `task-`.
+- The stage skill is a tracked file that a work branch cut before this task does not hold: after the switch it is gone from the working tree of `factory/fq-32`. `task-run` is untracked and stays. Both are loaded before the switch (Task 12.2).
+- gh-aw leaves rewritten skill files modified in the agent's workspace; `git checkout -- .github/skills` before the switch reverts the tracked ones. `.github/` is a protected path of the push handler.
+- A task run started by a label has the title and the text of the issue in its prompt, in the section of the single-task run, which does not apply to it. A dispatched run has neither. No comment of the issue is in a prompt.
+- The plan of issue 32, written at the pin `987782f`: `npm test` is the quick functional check of every task; Tasks 2 to 5 have `Depends on: Task 1` and name its helpers by task, not by place; the title of Task 1 gives a subject of 74 characters, and `task-run` shortens a subject to 72.
+- Dependencies are those of `master`: `npm ci --ignore-scripts` runs on the host before the agent, from the default branch. A task that changes `package.json` cannot pass the gate; such tasks are outside this slice.
 - The existing tests are thin, so the test per task is the main safeguard. An existing test changes only when the task changes the behavior it describes.
 - No reviewer subagent and no review run are part of this slice: the user reads every pull request in full.
-- Measured in the first slice: 41 to 73 seconds for the agent step of a small issue, 12 to 17 credits, about six and a half minutes from the label to the end state.
+- The interactive logs of this repository have 12 to 48 KB per task; the kit's orientation for the log of a run is 6 KB. The transcript of a run stays in its artifacts (`agent-session.jsonl` in the artifact `agent`), which is why the log links the run and archives no session.
+- Measured with the stub: a task run takes seven and a half to eight minutes from its start to its end and about 17 credits. A run with the real procedure is not measured; the limits stay at 20 minutes for the agent step and 300 credits.
+
+## Task 13.2: Add the blocked path of the task run
+
+**Depends on:** Task 13.1, and on the blocked path of the kit's `task-run`. The kit builds it as its Task 4, after the record of Task 13.1; without that pin this task is blocked. The instructions below say what the blocked path has to deliver: check the pinned version against them and rewrite them where it differs.
+
+**Instructions**
+
+Give a task run that cannot finish its task a report the next step can start from. The live checks of this task are the third test point of the kit's stage 2.
+
+1. **Pin.** Move the pin of both workflows to the kit commit with the blocked path and recompile.
+2. **Stage skill `factory-task`.** A run stops without a commit when the gate is not green twice, or when the plan block contradicts the code. It reports with `add_comment`, in the form `task-run` gives its report after a stop; for a contradicting plan block the report proposes a changed plan.
+3. **No run reads comments.** The stage skills `factory-plan` and `factory-task` say so. Task 13.1 left the rule out, so that its chain shows whether the rule of `task-run` holds by itself.
+4. **Documents.** `.github/factory/README.md` describes how to recover from a block: `factory:implement` runs the task again; `factory:plan` or an edit of `plan.md` changes the plan first.
+5. **Live checks on the fork,** after the user's go-ahead. A second planned issue whose second task cannot be made green: propose it and create it after the user's approval; after the block, change the plan and apply `factory:implement` again. One single-task run on a small bug issue.
+6. **Record for the kit,** as its session asks for with that pin.
+
+**Acceptance**
+
+- **T13.2-AC-01** — After two verdicts that are not `GREEN` the run ends without a commit and the issue is `factory-status:blocked`. Takes over the second half of T13-AC-04.
+- **T13.2-AC-02** — When a plan block contradicts the code, the run ends without a commit, a comment of the agent proposes a changed plan, and the issue is `factory-status:blocked`; after the plan changed, `factory:implement` continues with the same task. Takes over T13-AC-05.
+
+Contributes to XC-06, XC-07, XC-08, XC-09.
+
+**Quick functional check**
+
+Apply `factory:implement` to the second planned issue: the commit of task 1 lands, the run of task 2 ends without a commit, a comment of the agent says why and proposes a changed plan, and the issue is `factory-status:blocked`.
+
+**Key Locations**
+
+- `.github/skills/factory-task/SKILL.md` — the stop and its report; `.github/skills/factory-plan/SKILL.md` — the rule on comments
+- `.github/workflows/factory-implement.md` and `.github/workflows/factory-plan.md` with their lock files — the pin
+- `.github/factory/README.md`
+- The kit at its next pin: `unattended/task-run/SKILL.md`, and in `docs/specs/unattended-skills.md` the section "`task-run`" with "What stops a run" and "Blocked path"
+
+**Key Discoveries**
+
+- At the pin of Task 13.1, `task-run` has one rule for a stop: no commit, nothing staged, and the final message says why. `outcome: blocked` stands only in the skeleton of its front matter. The kit's spec plans the final message as the blocked report: the reason in one sentence, the evidence as "plan block says → code shows" with paths, and the proposed plan change as task blocks in the plan's own format.
+- The stop after the second verdict that is not `GREEN` is the caller's rule and stands in `factory-task` since Task 13.1.
+- The outcome of a task run is read from the work branch, so a blocked run must push nothing whose subject starts with `task-`. A stopped run leaves its log untracked in a workspace that is thrown away.
+- A changed plan after a block is a later plan run on a plan with a closed task: `plan-run` finds the closed task by its tracked log. That is untested (Task 12.2, the first test point), and the later plan run of the old pin was the run that tried to read the comments of its issue.
+- The workflow of Task 13.1 installs the kit in every run of `factory-implement`, the single-task run included; the single-task run was last seen on GitHub in Task 11.
+- The push handler has `protected_files_policy: request-review` and protects top-level dot folders; a task that changes `README.md`, `package.json` or a file under `.github/` was not tried (Task 11).
 
 ## Task 14: Record the validation runs
 
-**Depends on:** Task 13.
+**Depends on:** Task 13.2.
 
 **Instructions**
 
@@ -912,7 +973,7 @@ Open the results file next to the run list of the fork: every real run has a row
 For Tasks 8 to 14:
 
 - **XC-05** — An issue carries at most one `factory-status:` label at any time, and only the start and the end job of a run write one. **Touches:** T9, T10, T11, T12.1.
-- **XC-06** — No issue stays `factory-status:running` after the last run of its command has ended, whatever the end: success, block, error, timeout or cancellation. **Touches:** T9, T10, T11, T12.1, T13.
-- **XC-07** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; its code writes go to branches `factory/fq-*` only. **Touches:** T10, T11, T12.1, T12.2, T13.
-- **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch, and the kit from the commit the default branch pins; nothing from a work branch is executed as configuration. **Touches:** T11, T12.1, T12.2, T13.
-- **XC-09** — `factory:implement` on an issue without a pull request behaves as in the first slice after each of these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim. **Touches:** T10, T11, T13.
+- **XC-06** — No issue stays `factory-status:running` after the last run of its command has ended, whatever the end: success, block, error, timeout or cancellation. **Touches:** T9, T10, T11, T12.1, T13.1, T13.2.
+- **XC-07** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; its code writes go to branches `factory/fq-*` only. **Touches:** T10, T11, T12.1, T12.2, T13.1, T13.2.
+- **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch, and the kit from the commit the default branch pins; nothing from a work branch is executed as configuration. **Touches:** T11, T12.1, T12.2, T13.1, T13.2.
+- **XC-09** — `factory:implement` on an issue without a pull request behaves as in the first slice after each of these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim. **Touches:** T10, T11, T13.1, T13.2.

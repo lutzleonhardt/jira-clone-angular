@@ -19,6 +19,9 @@ const RUN_URL = 'https://github.com/owner/repo/actions/runs/1';
 const RUN_LINK = `[Factory implement #7](${RUN_URL})`;
 const PLAN_URL = 'https://github.com/owner/repo/blob/factory/fq-7/docs/work/fq-7/plan.md';
 const PLAN_LINK = `[the plan](${PLAN_URL})`;
+const TASK_1_LOG_URL =
+  'https://github.com/owner/repo/blob/e4f5a6b/docs/work/fq-7/task-log/task-1-add-the-model.md';
+const TASK_1_LOG_LINE = `Log: [task-1-add-the-model.md](${TASK_1_LOG_URL})`;
 // gh-aw escapes the tildes, and they stay escaped in the comment of the factory.
 const USAGE = 'copilot · auto (Claude Sonnet 5.5) · \\~16 AIC · ⌖ \\~1 AIC · ⊞ 5.2K';
 
@@ -78,6 +81,7 @@ function end(issueFacts, run, writer = recorder()) {
     headBefore: '',
     runLink: RUN_LINK,
     planLink: PLAN_LINK,
+    taskLogUrl: null,
     usage: null,
     context: FIRST_RUN
   };
@@ -394,18 +398,31 @@ describe('end step of a plan run', () => {
 
 describe('end step of a task run', () => {
   test('T11-AC-01: a finished task with a task left starts the next run and stays running', () => {
-    const writes = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1' });
+    const run = { kind: 'task', task: '1', taskLogUrl: TASK_1_LOG_URL };
+    const writes = end(chainFacts(TASK_1_DONE), run);
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0], { dispatch: { ...FIRST_RUN, factory_task_run: '2' } });
-    const comment = 'Task 1 is done: e4f5a6b\n\nThe next task run starts by itself.';
-    assert.equal(writes[1].comment, `${comment}\n\nRun: ${RUN_LINK}`);
+    assert.match(writes[1].comment, /^Task 1 is done: e4f5a6b\n.*\n\nThe next task run starts by/);
+  });
+
+  test('T13.1-AC-06: the comment after a finished task links the commit and the task log', () => {
+    const run = { kind: 'task', task: '1', taskLogUrl: TASK_1_LOG_URL };
+    const [, { comment }] = end(chainFacts(TASK_1_DONE), run);
+    const done = `Task 1 is done: e4f5a6b\n${TASK_1_LOG_LINE}`;
+    assert.equal(comment, `${done}\n\nThe next task run starts by itself.\n\nRun: ${RUN_LINK}`);
+  });
+
+  test('a finished task without a log on the work branch is named as such', () => {
+    const [, { comment }] = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1' });
+    const missing = 'The work branch holds no log `task-1-<slug>.md`.';
+    assert.ok(comment.startsWith(`Task 1 is done: e4f5a6b\n${missing}\n\n`), comment);
   });
 
   test('T11-AC-01: the last task ends the chain as review and dispatches nothing', () => {
     const writes = end(chainFacts(TASK_2_DONE), { kind: 'task', task: '2' });
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0], { labels: { add: [REVIEW], remove: [RUNNING] } });
-    assert.match(writes[1].comment, /^Task 2 is done: c7d8e9f\n\nThe plan has no open task left/);
+    assert.match(writes[1].comment, /^Task 2 is done: c7d8e9f\n.*\n\nThe plan has no open task/);
   });
 
   test('T11-AC-02: every outcome of a task run leaves one comment that links the run', () => {
@@ -424,9 +441,9 @@ describe('end step of a task run', () => {
   });
 
   test('T11-AC-02: the usage of the run stands in that comment, above the link', () => {
-    const writes = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1', usage: USAGE });
-    const outcome = 'Task 1 is done: e4f5a6b\n\nThe next task run starts by itself.';
-    assert.equal(writes[1].comment, `${outcome}\n\nUsage: ${USAGE}\nRun: ${RUN_LINK}`);
+    const run = { kind: 'task', task: '1', taskLogUrl: TASK_1_LOG_URL, usage: USAGE };
+    const [, { comment }] = end(chainFacts(TASK_1_DONE), run);
+    assert.ok(comment.endsWith(`starts by itself.\n\nUsage: ${USAGE}\nRun: ${RUN_LINK}`), comment);
   });
 
   test('T11-AC-03: a task run without its commit ends blocked and dispatches nothing', () => {
@@ -454,7 +471,7 @@ describe('end step of a task run', () => {
     const writes = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1', context: TENTH_RUN });
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0], { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
-    assert.match(writes[1].comment, /^Task 1 is done: e4f5a6b\n\nThe chain ended after 10 task/);
+    assert.match(writes[1].comment, /^Task 1 is done: e4f5a6b\n.*\n\nThe chain ended after 10/);
   });
 
   test('XC-06: a finished task without a readable count of task runs ends blocked', () => {
@@ -462,7 +479,7 @@ describe('end step of a task run', () => {
       const writes = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1', context });
       assert.equal(writes.length, 2);
       assert.deepEqual(writes[0], { labels: { add: [BLOCKED], remove: [RUNNING] } });
-      assert.match(writes[1].comment, /^Task 1 is done: e4f5a6b\n\nThe chain stopped/);
+      assert.match(writes[1].comment, /^Task 1 is done: e4f5a6b\n.*\n\nThe chain stopped/);
       assert.ok(writes[1].comment.endsWith(`Run: ${RUN_LINK}`));
     }
   });
@@ -475,7 +492,7 @@ describe('end step of a task run', () => {
     const writes = end(chainFacts(TASK_1_DONE), { kind: 'task', task: '1' }, writer);
     assert.equal(writes.length, 2);
     assert.deepEqual(writes[0], { labels: { add: [BLOCKED], remove: [RUNNING] } });
-    assert.match(writes[1].comment, /Task 1 is done.*\n\n.*next task run could not be started/);
+    assert.match(writes[1].comment, /Task 1 is done.*\n.*\n\n.*next task run could not be started/);
   });
 
   test('the commit named for a task is the latest one with its prefix', () => {

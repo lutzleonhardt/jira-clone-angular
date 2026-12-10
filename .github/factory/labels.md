@@ -26,7 +26,7 @@ A status label reports and authorizes nothing. What a command starts is read fro
 
 While the issue carries `factory-status:running`, every command is ignored, wherever the issue stands. A rejected command changes no label; a comment on the issue names the cause and what can be done.
 
-The decision is the script [`transitions.mjs`](transitions.mjs). Each command has its workflow: `factory:plan` starts a run of `factory-plan`, `factory:implement` a run of `factory-implement`. The agent of a task run is a stub for now: it does what the block of its task in the plan says and runs no gate.
+The decision is the script [`transitions.mjs`](transitions.mjs). Each command has its workflow: `factory:plan` starts a run of `factory-plan`, `factory:implement` a run of `factory-implement`.
 
 ## The plan run
 
@@ -41,13 +41,17 @@ Applying `factory:implement` is the approval of a plan: it starts the chain of t
 
 To steer a plan, edit the text of the issue and apply `factory:plan` again, or edit `plan.md` on the work branch. A plan run reads the title and the text of the issue and no comment.
 
-A changed plan leaves every finished task as it is. The run finds the finished tasks by their logs on the work branch, `docs/work/fq-<issue>/task-log/task-<number>-<slug>.md`. The stub of a task run writes no log: until task runs do, compare a changed plan with the one before it when tasks of it are done.
+A changed plan leaves every finished task as it is. The run finds the finished tasks by their logs on the work branch, `docs/work/fq-<issue>/task-log/task-<number>-<slug>.md`. A task run commits that log together with its code.
 
 Skill and CLI of a plan run come from the casefile kit at one pinned commit; the [README](README.md) says how to move the pin.
 
 ## The chain of task runs
 
 On an issue whose pull request holds a plan with an open task, one `factory:implement` starts a chain of task runs. Each run does the first open task, adds one commit whose subject starts with `task-<number>:` to the pull request and leaves one comment on the issue that names its outcome. Nobody has to act between two runs: the job `transition_end` starts the next one, and the issue keeps `factory-status:running` in between.
+
+A task run follows the stage skill `factory-task`, which hands the task to the casefile skill `task-run`. The run writes its briefing into the task log before it changes code, adds or extends a test first, makes the smallest change that fulfils the block of its task, and runs the gate. On a green verdict it completes the log and commits the code and the log together. The log is `docs/work/fq-<issue>/task-log/task-<number>-<slug>.md`; its front matter carries the stage, the task number, the link to the run, the verdict line of the gate and the outcome, and the comment of the run links it next to the commit.
+
+The gate of a task run is the one of the default branch: after the switch to the work branch the run puts `gates.sh`, `gates.mjs` and `gates.conf` of `master` back into the working tree. Skill and CLI come from the casefile kit at the pinned commit, as in a plan run.
 
 | How a task run ends | Status | What follows |
 |---|---|---|
@@ -56,7 +60,7 @@ On an issue whose pull request holds a plan with an open task, one `factory:impl
 | Its commit is on the work branch, a task is open, and it was the tenth task run of the command | `factory-status:your-turn` | Apply `factory:implement` to continue. |
 | Its commit is missing | `factory-status:blocked` | No run follows, and the commits of earlier tasks stay on the pull request. Apply `factory:implement` to run the same task again. |
 
-The outcome is read from the work branch: the commit of the task is there or it is not. Why it is missing makes no difference, so a cancelled run and a run that hit its timeout end as blocked like one whose agent gave up.
+The outcome is read from the work branch: the commit of the task is there or it is not. Why it is missing makes no difference, so a cancelled run and a run that hit its timeout end as blocked like one whose agent gave up. A run stops by itself after the second verdict that is not green, and when `task-run` stops; it then commits nothing and says why in a comment of its own.
 
 Two more things stop a chain, both as `factory-status:blocked` with a comment: the pull request was closed between two runs, or the next run could not be started. When someone finishes the last task by hand between two runs, the next run starts no agent and sets `factory-status:review`.
 

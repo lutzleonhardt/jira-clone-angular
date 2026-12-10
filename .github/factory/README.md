@@ -27,14 +27,16 @@ Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the 
 
 ## A plan and its chain of task runs
 
-When the pull request of an issue is open and its branch holds the plan `docs/work/fq-<number>/plan.md` with an open task, `factory:implement` starts a chain instead: one run per task, in the order of the plan. Each run adds one commit `task-<n>: …` to the pull request and comments its outcome on the issue.
+When the pull request of an issue is open and its branch holds the plan `docs/work/fq-<number>/plan.md` with an open task, `factory:implement` starts a chain instead: one run per task, in the order of the plan. Each run writes its briefing into the log of its task, adds a test first, makes the smallest change that fulfils the task and proves it with the gate. It then adds one commit `task-<n>: …` with the code and the log to the pull request, and its comment on the issue links both.
 
 - **It continues by itself** while a run ends with the commit of its task and the plan has another open task.
 - **It ends** with `factory-status:review` after the last task.
-- **It stops** with `factory-status:blocked` when a run ends without the commit of its task, and with `factory-status:your-turn` after the tenth run of one command.
+- **It stops** with `factory-status:blocked` when a run ends without the commit of its task, and with `factory-status:your-turn` after the tenth run of one command. When the agent stopped by itself, for example after the second gate verdict that was not `GREEN`, a comment of the agent says why.
 - **To continue,** apply `factory:implement` again: the chain goes on with the first open task. The commits of finished tasks stay.
 
-[`labels.md`](labels.md) has the details. The agent of a task run is a stub that does what the block of its task says.
+Read the log `docs/work/fq-<number>/task-log/task-<n>-<slug>.md` next to the diff of its commit. Its front matter links the run and quotes the verdict line of the gate. "Own decisions" follows the briefing: read it first, because the gate cannot judge a choice between two valid implementations.
+
+[`labels.md`](labels.md) has the details.
 
 ## Labels
 
@@ -44,14 +46,14 @@ To retry a blocked issue, apply the command of the blocked run again: `factory:p
 
 ## The casefile kit
 
-A plan run plans with the skill `plan-run` and the CLI `casefile` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile). Neither is a file of this repository; every plan run takes both from one pinned commit of the kit:
+A plan run plans with the skill `plan-run` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile), a task run does its task with the skill `task-run`, and both use the CLI `casefile`. None of them is a file of this repository; every run takes its skill and the CLI from one pinned commit of the kit:
 
-- **The skill** is listed under `skills:` of [`factory-plan.md`](../workflows/factory-plan.md) as `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>`. gh-aw installs it into `.github/skills/plan-run/` of the run's workspace, untracked.
-- **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the `skills:` entry of the workflow source, so skill and CLI cannot differ.
+- **The skill** is listed under `skills:` of the workflow source: `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>` in [`factory-plan.md`](../workflows/factory-plan.md), and the same with `task-run` in [`factory-implement.md`](../workflows/factory-implement.md). gh-aw installs it into `.github/skills/<name>/` of the run's workspace, untracked.
+- **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the `skills:` entry of the workflow source of the run, so skill and CLI cannot differ.
 
-The skills that belong to this repository, like `factory-plan`, are committed under `.github/skills/`.
+The skills that belong to this repository are committed under `.github/skills/`. `factory-plan` and `factory-task` are the stage skills: each adds to the kit's skill what belongs to this platform, which is the work branch, the gate and the hand-over.
 
-To move the pin, change the commit in the `skills:` entry to one that the kit's repository serves, recompile, and commit the source with its lock file. The skill is never changed here: a change goes through the kit and a new pin.
+To move the pin, change the commit in the `skills:` entries of both workflow sources to one that the kit's repository serves, recompile, and commit the sources with their lock files. A skill of the kit is never changed here: a change goes through the kit and a new pin.
 
 ## Every clone: point `gh` at the fork
 
@@ -71,7 +73,8 @@ The scripts in this directory take the repository as an argument for the same re
 | [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. |
 | [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent of a single-task run follows: smallest change, a test, the gate, the format of the result. |
 | [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run follows: reach the work branch, plan with `plan-run`, commit the plan with its creation log, hand over. |
-| [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the skill `plan-run` is pinned to. |
+| [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log and commit, hand over. |
+| [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |
 | [`gates.sh`](gates.sh), [`gates.md`](gates.md) | The gate: lint, tests and a production build behind one verdict line. |
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
