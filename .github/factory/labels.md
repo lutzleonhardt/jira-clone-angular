@@ -41,7 +41,7 @@ Applying `factory:implement` is the approval of a plan: it starts the chain of t
 
 To steer a plan, edit the text of the issue and apply `factory:plan` again, or edit `plan.md` on the work branch. A plan run reads the title and the text of the issue and no comment.
 
-A changed plan has to leave every task that has its commit as it is. The run finds those commits in the git history of its workspace, which holds only the newest commit of the work branch. Until the kit reads them another way, compare a changed plan with the one before it when tasks of it are done.
+A changed plan leaves every finished task as it is. The run finds the finished tasks by their logs on the work branch, `docs/work/fq-<issue>/task-log/task-<number>-<slug>.md`. The stub of a task run writes no log: until task runs do, compare a changed plan with the one before it when tasks of it are done.
 
 Skill and CLI of a plan run come from the casefile kit at one pinned commit; the [README](README.md) says how to move the pin.
 
