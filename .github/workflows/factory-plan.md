@@ -51,15 +51,15 @@ checkout:
 network:
   allowed: [defaults, node]
 
-# The casefile CLI, at the commit the installed skill plan-run is pinned to.
-# pre-agent-steps, not steps: the sandbox takes over the PATH of the job, and gh-aw's
-# installer of the Copilot CLI changes it after plain steps have run.
+# The casefile CLI, at the commit the skills: entry above pins the kit to; the script reads
+# it from this file. pre-agent-steps, not steps: the sandbox takes over the PATH of the job,
+# and gh-aw's installer of the Copilot CLI changes it after plain steps have run.
 # The tool cache is a directory of the host that the sandbox sees.
 pre-agent-steps:
   - name: Install the casefile CLI
     run: |
       bin="$RUNNER_TOOL_CACHE/casefile/bin"
-      .github/factory/casefile-cli.sh "$bin"
+      .github/factory/casefile-cli.sh "$bin" .github/workflows/factory-plan.md
       echo "$bin" >> "$GITHUB_PATH"
 
 # The limits of factory-implement.

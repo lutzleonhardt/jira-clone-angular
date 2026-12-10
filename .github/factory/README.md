@@ -47,7 +47,7 @@ To retry a blocked issue, apply the command of the blocked run again: `factory:p
 A plan run plans with the skill `plan-run` and the CLI `casefile` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile). Neither is a file of this repository; every plan run takes both from one pinned commit of the kit:
 
 - **The skill** is listed under `skills:` of [`factory-plan.md`](../workflows/factory-plan.md) as `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>`. gh-aw installs it into `.github/skills/plan-run/` of the run's workspace, untracked.
-- **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the installed skill, so skill and CLI cannot differ.
+- **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the `skills:` entry of the workflow source, so skill and CLI cannot differ.
 
 The skills that belong to this repository, like `factory-plan`, are committed under `.github/skills/`.
 

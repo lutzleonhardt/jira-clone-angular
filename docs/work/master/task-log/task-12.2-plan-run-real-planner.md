@@ -8,7 +8,7 @@ Replaced the stub of the plan run: a run of `factory-plan` cuts the text of its 
 
 DONE
 
-The implementation is complete and compiles with gh-aw v1.2.2 without warnings. Nothing is committed or pushed. The live checks of instruction 5 have not run: a label-triggered workflow runs only from the default branch, so they follow the commit and the push, after the user's go-ahead. Every acceptance criterion is therefore partial. No independent review has been performed.
+The implementation is complete and compiles with gh-aw v1.2.2 without warnings. The code landed as `0ab165c` and was pushed on the user's word. The first live check of instruction 5, a plan run on the throwaway issue 28, failed in the step that installs the CLI, before the agent started; the fix is the follow-up commit this change of the log belongs to. The retry and the other live checks follow its push. Every acceptance criterion is still partial. No independent review has been performed.
 
 ### Runtime model
 
@@ -23,7 +23,7 @@ sequenceDiagram
   G->>H: label factory:plan, activation and transition_start as in Task 12.1
   H->>K: activation: gh skill install of plan-run at the commit of the skills entry
   H->>H: agent job: factory-plan (tracked, rewritten) and plan-run (untracked) restored into .github/skills
-  H->>K: pre-agent step: casefile-cli.sh reads github-pinned from plan-run and fetches that commit
+  H->>K: pre-agent step: casefile-cli.sh reads the commit of the skills entry from the workflow source and fetches it
   H->>H: casefile into the tool cache, its directory onto the PATH
   H->>A: prompt: the values of the run and the issue text as the spec
   A->>A: loads factory-plan, then plan-run, before any git command
@@ -45,7 +45,7 @@ A run whose skill install or CLI step fails starts no planner and ends as `facto
 - `.github/workflows/factory-plan.md` (modified) — `skills:` lists the stage skill and `plan-run` at the pin; a step under `pre-agent-steps` installs the CLI; the prompt holds the values of the run and the issue text in place of the stub procedure
 - `.github/workflows/factory-plan.lock.yml` (modified) — compiled
 - `.github/skills/factory-plan/SKILL.md` (new) — the procedure of a plan run: load `plan-run`, reach the work branch, plan, commit the two files by path, hand over; the rules of a run
-- `.github/factory/casefile-cli.sh` (new) — installs the casefile CLI into a directory, at the commit the installed skill `plan-run` is pinned to
+- `.github/factory/casefile-cli.sh` (new) — installs the casefile CLI into a directory, at the commit the `skills:` entries of a workflow source pin the kit to
 - `.github/factory/README.md` (modified) — planning an issue with the real planner and how to steer it, a section on the kit and how to move the pin, two rows in the table of parts; the note on the stub is gone
 - `.github/factory/labels.md` (modified) — what a plan run does, how to steer a plan, the limit for a changed plan with finished tasks; the notes on the stub planner are gone, and the live-check section no longer promises a plan of fixed size
 - `docs/work/master/plan.md` (modified) — the block of Task 12.2 rewritten; in Task 13 the start condition and three lines; XC-08
@@ -96,18 +96,30 @@ Made while building:
 - **No committed test for the script,** as decided for the shell scripts of Tasks 3, 5, 10, 11 and 12.1. A temporary probe ran it.
 - **The live checks follow the commit and the push,** as in Tasks 5, 10, 11 and 12.1.
 
+— session 2026-12-10
+
+The lines below were added after the first live run, in the same session as the lines above.
+
+- **Correction:** live check, run 48575297489 — `casefile-cli.sh` read the pin from the line `github-pinned` of the installed skill and found none in the run — gh-aw renders the front matter of every skill file as one line of JSON in the agent job, before it restores the files into the workspace; the probe of this task had used the file as `gh` writes it — `no check: the format shows only in a run on GitHub, and the script no longer reads that file`.
+- **The script reads the pin from the workflow source.** This supersedes "The script reads the pin from the installed skill" above. The workflow source is its second argument, and it takes the commit of the `skills:` entries that name the kit's repository. The source is a file of this repository in a format gh-aw's compiler prescribes, and the pin still stands in one place. A source without such an entry, with a branch name in it, or with two entries at different commits ends the step. Rejected: the pin as a second literal in the step, and the lock file as the source, which is a generated format.
+- **One value names the kit in the script,** `lutzleonhardt/casefile`: it selects the entries and is the repository to fetch from.
+- **The fix is a commit of its own with the task prefix,** as the follow-up commits of Tasks 11 and 12.1: the first commit was pushed before the live run.
+- **The retry runs on issue 28.** `factory:plan` on a blocked issue is the retry, and the issue is a throwaway one.
+
 ### Review Focus
 
 - **Behavior claims:**
   - A plan run plans the title and text of its issue with `plan-run` and commits exactly `plan.md` and `task-log/docs-plan-creation.md` of `docs/work/fq-<issue>/`, with a subject that starts with `plan:`.
-  - Skill and CLI of a run are of one kit commit: the CLI is fetched at the commit the installed skill names, and a run without that name ends before the agent starts.
+  - Skill and CLI of a run are of one kit commit: the CLI is fetched at the commit of the `skills:` entry in the workflow source, and a run whose source names no single full commit for the kit ends before the agent starts.
   - The repository holds no file of the kit, and no commit of a run does.
 - **Plan deviations:**
   - The block as approved before this session: copies of `plan`, `start-task`, `wrap-up` and `commit` committed under `.github/skills/` by a script that records the pin → `plan-run` alone, installed by gh-aw at the pin of the `skills:` entry, nothing committed → the kit's answer and the user's rule for global skills; user. The block was amended first.
   - Instruction 2, a subject that does not start with `task-`, and `plan-run`'s proposal `plan: <spec title>` → two fixed subjects without text of the issue → the title is untrusted text in a shell command.
-  - Instruction 5, the live checks → not run yet → they need the commit on `origin/master`.
+  - Instruction 1 as first written, the script reads the pin from the installed skill → it reads it from the workflow source → gh-aw rewrites the front matter of the skill in a run; the block was changed with the fix.
+  - Instruction 5, the live checks → one run so far, which failed before the agent → the retry and the others follow the push of the fix.
 - **Assumptions / choices:**
-  - `gh skill install` in the activation job behaves as on the workstation: it accepts the path ending in `/SKILL.md` and writes `github-pinned`. Checked with gh 2.106.0 locally, not on a runner.
+  - The workflow source is in the workspace when the step runs, as the script itself is: both come with the checkout of the default branch.
+  - gh-aw's check for a stale lock file keeps source and lock file, and with them the pin read and the skill installed, the same.
   - Copilot CLI loads the restored, untracked `plan-run`. This is gh-aw's own path for a skill of another repository; not seen in a run.
   - The sandbox has `python3` and sees the tool cache, and the job may write there. Node is the evidence for the tool cache; Python has not run in the sandbox.
   - A runner can fetch the pinned commit over HTTPS without credentials. Checked from the workstation.
@@ -165,11 +177,39 @@ Temporary probes. All of them lie in the session's temporary directory under `/t
 
 Not tested: every run on GitHub. In particular the install of the kit's skill in the activation job, the fetch of the commit from a runner, writing into the tool cache, Python inside the sandbox, the load of `plan-run` by Copilot CLI, a real plan and its creation log, and both hand-overs with the real planner.
 
+— session 2026-12-10
+
+The lines below were added after the first live run, in the same session as the lines above. The simulation above ran the script while it read `github-pinned`; the checks of the fix below are on the final code.
+
+The first live check, on the fork against `0ab165c`, outside the session sandbox. Times are UTC.
+
+- `git push origin master` → `8cbf20e..0ab165c`.
+- `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular new plan` → issue 28, run 48575297489 (event `issues`), `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/48575297489`; the script ended with exit 0.
+  - Labels: none; `factory:plan` applied at 15:02:48 and gone at 15:03:53; `factory-status:running` at 15:04:26; `factory-status:blocked` at 15:07:41.
+  - Jobs: `pre_activation`, `activation`, `transition_start`, `detection`, `safe_outputs` and `transition_end` succeeded; `agent` and `conclusion` failed.
+  - `activation`: `gh skill install lutzleonhardt/casefile unattended/plan-run/SKILL.md --pin ad3e80b… --agent github-copilot --dir /tmp/gh-aw/.github/skills --force` → "Installed plan-run (from lutzleonhardt/casefile@ad3e80b…)", then "Installed 2 skill file(s)".
+  - `agent`: step 20, `Restore inline skills from activation artifact`, lists `factory-implement`, `factory-plan` and `plan-run` in `.github/skills` of the workspace. Step 21, `Install the casefile CLI` → "casefile-cli.sh: .github/skills/plan-run/SKILL.md names no pinned commit; the workflow has to list the skill under skills:", exit 1. Steps 22 to 31 skipped, the Copilot CLI among them. gh-aw's failure handling: "Skill install failure count: 0", "AI credits: (none)".
+  - Comments: 15:04:19 "Started a plan run."; 15:07:40 "This run ended without a new commit that holds the plan on the branch of an open pull request, so the issue is now `factory-status:blocked`. Apply `factory:plan` to retry."
+  - The artifact `activation`: `.github/skills/plan-run/SKILL.md` has the line `github-pinned: ad3e80b…`, and its sha256 `c23946bd…` is the digest of `plan-run` in `skill_inventory.json`. The extraction of the script, run on that file locally, yields the pin. The file as it stood in the workspace is in no artifact.
+- Read in the source of gh-aw v1.2.2: step 12 of the agent job, `Resolve deferred prompt expressions`, passes `.github/skills` as `inlineArtifacts` to `substitute_placeholders.cjs`. It writes every `<name>/SKILL.md` of the downloaded activation artifact back through `restoreInlineMetadata` and `editMarkdownMetadata`, and `renderMetadata` in `markdown_metadata.cjs` is `JSON.stringify`. The restore of step 20 copies those files.
+
+The fix, on the final code, inside the session sandbox:
+
+- `./.github/factory/compile.sh` → `Compiled 2 workflows: 2 succeeded, 0 warnings` for compile and for validate. Line 895 of `factory-plan.lock.yml` calls `.github/factory/casefile-cli.sh "$bin" .github/workflows/factory-plan.md`; `factory-implement.lock.yml` is unchanged.
+- `node --test .github/factory/*.test.mjs` → `pass 123`, `fail 0`. `casefile check` → `no checks in docs/checks`, exit 0. `bash -n casefile-cli.sh` passes; `awk 'length > 100'` → no line.
+- Temporary probe, a script in the session's temporary directory that ran `casefile-cli.sh` against variants of a workflow source:
+  - No argument, one argument, a source that does not exist → usage, exit 2.
+  - A source without an entry of the kit, one with `@main`, one with two entries at different commits → "… has to pin the skills of lutzleonhardt/casefile to one full commit", exit 1.
+  - Two entries at the same commit → exit 0.
+  - `.github/workflows/factory-plan.md` of the repository, twice → "casefile CLI of kit commit ad3e80b…", exit 0 both times; the CLI has the blob ID `4944632…` and the mode `-rwxr-xr-x`.
+
+Not tested yet: the fetch of the commit from a runner, writing into the tool cache, Python inside the sandbox, the load of `plan-run` by Copilot CLI, a real plan and its creation log, and both hand-overs with the real planner.
+
 ### Acceptance Coverage
 
 - **T12.2-AC-01** — partial: not verified live; the check follows the push. Locally: the lock file installs both skills and the CLI step, the prompt carries the issue text, and the simulation of a first plan run reaches the work branch, resolves `docs/work/fq-98` and commits by path.
 - **T12.2-AC-02** — partial: not verified live. The simulation of a later plan run switches to the existing branch and commits the two files on top. The second half, every task that had its commit keeps its number and its text, rests on `plan-run`'s rule and will not be exercised by the live check, which closes no task; the depth of the workspace limits it, see Open Issues.
-- **T12.2-AC-03** — partial: the pin stands once, in the `skills:` entry, and the lock file holds it; the script fetches the CLI at the commit the installed skill names, and in the probe that CLI has the blob ID of the pin. `.github/skills` of the repository holds `factory-implement` and `factory-plan` only. Not seen in a run.
+- **T12.2-AC-03** — partial: the pin stands once, in the `skills:` entry, and the lock file holds it; the script fetches the CLI at the commit of that entry, and in the probe that CLI has the blob ID of the pin. `.github/skills` of the repository holds `factory-implement` and `factory-plan` only. Live: run 48575297489 installed the skill at the pin in its activation job; its CLI step failed, so no CLI of a run was seen.
 - **T12.2-AC-04** — partial: `plan-run` shows no draft and asks no question by its own rules, the stage skill has no wait, and the lock file starts Copilot CLI with `--no-ask-user`. Not seen in a session.
 - **T12.2-AC-05** — partial: in the probe the commit holds `plan.md` and the creation log although the stage skill was modified and `plan-run` untracked; gh-aw builds the patch of a hand-over from commits. Not seen on GitHub.
 - **XC-07** (contribution) — the safe outputs of `factory-plan` are unchanged, and the stage skill repeats the rule: never merge, approve or push to the default branch.
@@ -177,7 +217,7 @@ Not tested: every run on GitHub. In particular the install of the kit's skill in
 
 ### Open Issues
 
-- The live checks of instruction 5 have not run: the throwaway issue, the feature issue with at least four tasks, the changed issue text, and the six points to record for the kit (→ Task 12.2, after the push)
+- The live checks of instruction 5 are open: the retry on the throwaway issue 28 after the first run failed before the agent, the feature issue with at least four tasks, the changed issue text, and the six points to record for the kit (→ Task 12.2, after the push of the fix)
 - `plan-run` finds finished tasks with `git log --format=%s`, and the workspace holds the work branch at depth 1; on a first plan run the log shows a commit of the default branch, whose subjects in this repository start with `task-`. What the log prints in a run is the sixth point of the live checks; the fix is the kit's (→ Task 12.2 for the record, Task 13 for the pin that has it)
 - The pin names a commit of the kit's branch `unattended-skills`, which is not merged; it has to move before that branch is deleted or merged as a squash (→ Task 13, which moves the pin)
 - The instructions of Task 13 still name the interactive skills and wait for the kit's skill for a task run (→ Task 13)
@@ -187,7 +227,7 @@ Not tested: every run on GitHub. In particular the install of the kit's skill in
 The interface:
 
 - The pin of the kit is the commit in the `skills:` entry of `.github/workflows/factory-plan.md`. To move it: change the commit, run `./.github/factory/compile.sh`, commit the source with its lock file.
-- `.github/factory/casefile-cli.sh <bin-dir>` needs the installed skill at `.github/skills/plan-run/SKILL.md` with a `github-pinned` line. Exit 2 for a wrong call, 1 without a pin.
+- `.github/factory/casefile-cli.sh <bin-dir> <workflow-source>` reads the commit of the `skills:` entries `- lutzleonhardt/casefile/<path>@<commit>` of that source. Exit 2 for a wrong call, 1 when the entries do not name one full commit.
 - The prompt of `factory-plan` names: repository, issue, work branch, work root, kind of plan run, pull request, link to the issue, link to the run, and the spec between `<issue>` and `</issue>`.
 - The commit of a plan run has the subject `plan: add the plan of issue <n>` or `plan: change the plan of issue <n>` and holds `docs/work/fq-<n>/plan.md` and `docs/work/fq-<n>/task-log/docs-plan-creation.md`.
 
@@ -195,49 +235,49 @@ For the live checks:
 
 - `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular new plan` for the throwaway issue; for the feature issue create it by hand and pass its number.
 - Evidence in the artifacts of a run (`gh aw audit <run-id> --repo <owner/repo> -o <directory>`): `skill_inventory.json` and `pre-agent-audit.txt` for the installed skills, the log of the step `Install the casefile CLI` for the commit, `agent-session.jsonl` for `skill.invoked`, the output of `casefile root -v` and of `git log --format=%s`.
-- If the skill install fails, the activation job reports it and the agent starts without `plan-run`; the CLI step then fails with "names no pinned commit".
+- If the skill install fails, the activation job reports it and the agent starts without `plan-run`; the stage skill then stops at its first step with a comment.
+- Issue 28 is the throwaway issue of the first run and carries `factory-status:blocked`; `live-check.sh … 28 plan` is the retry.
 
 For Task 13:
 
-- A task run gets the kit the same way: a `skills:` entry at the pin in `factory-implement.md` and the same script. The script reads the pin from `plan-run`; with another skill of the kit it needs that skill's path, or a second argument.
+- A task run gets the kit the same way: a `skills:` entry at the pin in `factory-implement.md` and the same script with that source as its second argument. All entries of the kit in one source have to name one commit.
 - A task run loads its skills after the switch unless its stage skill says otherwise; the rule of this task is to load every skill first.
 
 Gotchas:
 
 - The plan of a throwaway issue has no fixed number of tasks any more; use `fixture.sh` for a check of the chain.
-- `gh` rewrites the front matter of an installed skill; only the body equals the kit's file.
+- `gh` rewrites the front matter of an installed skill; only the body equals the kit's file. gh-aw rewrites it once more in the agent job, as one line of JSON, so a script in a run cannot rely on its lines.
+- A probe on a workstation sees the skill as `gh` writes it, not as a run has it in its workspace.
 - `compile.sh` tries to reach `api.github.com`; inside the session sandbox that is denied and the compile still succeeds.
-- State of the fork: `master` at `8cbf20e`, nothing of this task pushed.
+- A run that fails before the agent costs no AI credits and ends as `factory-status:blocked` about five minutes after its label.
+- State of the fork: `master` at `0ab165c` before the fix. Issue 28 is open and blocked, without a pull request and without a work branch.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md               |  25 ++++++--
- .github/factory/labels.md               |  12 ++--
- .github/workflows/factory-plan.lock.yml | 102 +++++++++++++++++++++++++++++---
- .github/workflows/factory-plan.md       |  91 +++++++++++-----------------
- docs/specs/playground-second-slice.md   |  16 ++---
- docs/work/master/plan.md                |  82 ++++++++++++++-----------
- 6 files changed, 210 insertions(+), 118 deletions(-)
+ .github/factory/README.md                          |  2 +-
+ .github/factory/casefile-cli.sh                    | 42 ++++++-------
+ .github/workflows/factory-plan.lock.yml            |  4 +-
+ .github/workflows/factory-plan.md                  |  8 +--
+ docs/work/master/plan.md                           |  4 +-
+ .../task-log/task-12.2-plan-run-real-planner.md    | 69 ++++++++++++++++++----
+ 6 files changed, 86 insertions(+), 43 deletions(-)
 ```
 
 `git status --short -- .github docs handoff.md`:
 
 ```
  M .github/factory/README.md
- M .github/factory/labels.md
+ M .github/factory/casefile-cli.sh
  M .github/workflows/factory-plan.lock.yml
  M .github/workflows/factory-plan.md
- M docs/specs/playground-second-slice.md
  M docs/work/master/plan.md
-?? .github/factory/casefile-cli.sh
-?? .github/skills/factory-plan/
-?? docs/work/master/task-log/task-12.2-plan-run-real-planner.md
+ M docs/work/master/task-log/task-12.2-plan-run-real-planner.md
 ```
 
-HEAD is `8cbf20e`, level with the start of the session. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `0ab165c`, the first commit of this task, level with `origin/master`. Changed are the files of the fix after the first live run and this log. The line count of the log in the stat is the one before this section was replaced. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
