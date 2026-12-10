@@ -12,6 +12,7 @@ import { JUser } from '@trungk18/interface/user';
 import { tap } from 'rxjs/operators';
 import { NoWhitespaceValidator } from '@trungk18/core/validators/no-whitespace.validator';
 import { DateUtil } from '@trungk18/project/utils/date';
+import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 import { AsyncPipe } from '@angular/common';
 import { IssueAssigneesSelectComponent } from './issue-assignees-select/issue-assignees-select.component';
 import { IssueReporterSelectComponent } from './issue-reporter-select/issue-reporter-select.component';
@@ -25,7 +26,7 @@ import { ButtonComponent } from '../../../jira-control/button/button.component';
     selector: 'add-issue-modal',
     templateUrl: './add-issue-modal.component.html',
     styleUrls: ['./add-issue-modal.component.scss'],
-    imports: [ButtonComponent, ReactiveFormsModule, IssueTypeSelectComponent, IssuePrioritySelectComponent, AutofocusDirective, QuillEditorComponent, IssueReporterSelectComponent, IssueAssigneesSelectComponent, AsyncPipe]
+    imports: [ButtonComponent, ReactiveFormsModule, IssueTypeSelectComponent, IssuePrioritySelectComponent, AutofocusDirective, QuillEditorComponent, IssueReporterSelectComponent, IssueAssigneesSelectComponent, NzDatePickerModule, AsyncPipe]
 })
 @UntilDestroy()
 export class AddIssueModalComponent implements OnInit {
@@ -63,6 +64,7 @@ export class AddIssueModalComponent implements OnInit {
     this.issueForm = this._fb.group({
       type: [IssueType.TASK],
       priority: [IssuePriority.MEDIUM],
+      dueDate: [null],
       title: ['', NoWhitespaceValidator()],
       description: [''],
       reporterId: [''],
@@ -75,8 +77,10 @@ export class AddIssueModalComponent implements OnInit {
       return;
     }
     const now = DateUtil.getNow();
+    const { dueDate, ...values } = this.issueForm.getRawValue();
     const issue: JIssue = {
-      ...this.issueForm.getRawValue(),
+      ...values,
+      ...(dueDate ? { dueDate: DateUtil.formatDay(dueDate) } : {}),
       id: IssueUtil.getRandomId(),
       status: IssueStatus.BACKLOG,
       createdAt: now,
