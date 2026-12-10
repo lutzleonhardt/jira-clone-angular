@@ -6,6 +6,7 @@ import { IssueDeleteModalComponent } from '../issue-delete-modal/issue-delete-mo
 import { DeleteIssueModel } from '@trungk18/interface/ui-model/delete-issue-model';
 import { IssueLoaderComponent } from '../issue-loader/issue-loader.component';
 import { IssuePriorityComponent } from '../issue-priority/issue-priority.component';
+import { IssueDueDateComponent } from '../issue-due-date/issue-due-date.component';
 import { IssueAssigneesComponent } from '../issue-assignees/issue-assignees.component';
 import { IssueReporterComponent } from '../issue-reporter/issue-reporter.component';
 import { IssueStatusComponent } from '../issue-status/issue-status.component';
@@ -20,7 +21,7 @@ import { AsyncPipe, DatePipe } from '@angular/common';
     selector: 'issue-detail',
     templateUrl: './issue-detail.component.html',
     styleUrls: ['./issue-detail.component.scss'],
-    imports: [IssueTypeComponent, ButtonComponent, IssueTitleComponent, IssueDescriptionComponent, IssueCommentsComponent, IssueStatusComponent, IssueReporterComponent, IssueAssigneesComponent, IssuePriorityComponent, IssueLoaderComponent, AsyncPipe, DatePipe]
+    imports: [IssueTypeComponent, ButtonComponent, IssueTitleComponent, IssueDescriptionComponent, IssueCommentsComponent, IssueStatusComponent, IssueReporterComponent, IssueAssigneesComponent, IssuePriorityComponent, IssueDueDateComponent, IssueLoaderComponent, AsyncPipe, DatePipe]
 })
 export class IssueDetailComponent{
   @Input() issue: JIssue;

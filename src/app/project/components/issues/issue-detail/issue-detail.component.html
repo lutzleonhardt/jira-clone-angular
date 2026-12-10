@@ -49,6 +49,7 @@
           [users]="projectQuery.users$ | async">
         </issue-assignees>
         <issue-priority [issue]="issue"></issue-priority>
+        <issue-due-date [issue]="issue"></issue-due-date>
         <div class="mt-3 pt-3 leading-loose border-t border-borderLightest text-textMedium text-13">
           <div>
             Created - {{ issue.createdAt | date:"medium" }}
