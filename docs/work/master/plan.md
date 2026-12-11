@@ -1136,21 +1136,21 @@ Run `node --test .github/factory/github-access.test.mjs .github/factory/transiti
 
 ## Task 18: Add the review per task to the task run
 
-**Depends on:** Task 15, and on the kit: `task-run` with a phase Review and the kit's reviewer skill, at a commit the kit's session names. Check this block against that commit before the task starts and rewrite it where the kit differs, as Task 13.2 did.
+**Depends on:** Task 15, and on the kit: `task-run` with a phase Review and the kit's reviewer skill, at a commit the kit's session names. Check this block against that commit before the task starts and rewrite it where the kit differs, as Task 13.2 did. The account of the playground needs Copilot Pro+, which it has since 2026-12-11: Copilot Pro does not include the review model.
 
 **Instructions**
 
-Have every task run review its change before the commit, with a reviewer on another model, and fix what the rule says is worth fixing.
+Have every task run review its change before the commit, with a reviewer on another model, and fix what the rule says is worth fixing. The models are the user's decision of 2026-12-11, after Task 15: `claude-sonnet-5.5` for the agent of the run and `claude-opus-5.5` for the reviewer.
 
 1. **Pin.** Move both workflows to the kit commit with the review phase. `skills:` of `factory-implement` also lists the kit's reviewer skill, at the same commit. Recompile.
 2. **Stage skill `factory-task`.** It adds what belongs to this platform; the phase, the rule for sorting findings and the shape of the log are `task-run`'s.
    - The review has the place `task-run` gives it: after the phase Log, before the phase Commit.
-   - How a reviewer is started here: the tool `task`, the agent type Task 15 found, the `model` argument with the review model the prompt names, and a prompt for the reviewer that names the reviewer skill, the diff of the task and the path of the task log.
+   - How a reviewer is started here: the tool `task`, the agent type `general-purpose`, the `model` argument with the review model the prompt names, and a prompt for the reviewer that names the reviewer skill with the path of its file as the way out, the diff of the task and the path of the task log.
    - The findings file lies under `/tmp/gh-aw/agent/`, as every temporary file of a run. A reviewer changes no file of the repository.
    - After the fixes of a round the gate runs again, by the section "Gate". The count of verdicts that are not `GREEN` runs through the whole run: the second one stops it, wherever it falls.
    - A review that leaves no findings file is a stop, by the section "After a stop".
-3. **Workflow.** The prompt section of a task run names the review model as a value of the run. Keep the limits; raise one only when the live check shows the need, and record the measured values.
-4. **Documents.** `.github/factory/README.md` and `.github/factory/labels.md` say that a task run reviews its change, where the findings are read (the task log) and which skills of the kit a run uses.
+3. **Workflow.** The prompt section of a task run names the review model, `claude-opus-5.5`, as a value of the run. `engine.model` of `factory-implement` names `claude-sonnet-5.5`, in place of `auto`. Keep the limits; raise one only when the live check shows the need, and record the measured values.
+4. **Documents.** `.github/factory/README.md` and `.github/factory/labels.md` say that a task run reviews its change, where the findings are read (the task log) and which skills of the kit a run uses. `.github/factory/models.md` says which models a run uses, in place of its sentence that no workflow names one.
 5. **Live check on the fork,** after the user's go-ahead: a new planned issue with at least two tasks; propose it and create it after the user's approval. `factory:plan`, then `factory:implement`. Record per task run: the subagent and its model from the session, the findings by state, the rounds of corrections, the gate runs, the minutes and the AI credits.
 6. **Record for the kit,** as in Tasks 13.1 and 13.2: where a run left the skill, by phase, with quotes from the sessions, and what was not tested.
 
@@ -1173,7 +1173,7 @@ Apply `factory:implement` to the planned issue of the live check: each task comm
 - `.github/skills/factory-task/SKILL.md` — the sections "Procedure", "Gate", "After a stop" and "Rules"
 - `.github/workflows/factory-implement.md` — `skills:`, the section "The values of this run", the limits; `.github/workflows/factory-implement.lock.yml`
 - `.github/workflows/factory-plan.md` with its lock file — the pin
-- `.github/factory/README.md` — "A plan and its chain of task runs", "The casefile kit" and "Parts"; `.github/factory/labels.md` — "The chain of task runs"
+- `.github/factory/README.md` — "A plan and its chain of task runs", "The casefile kit" and "Parts"; `.github/factory/labels.md` — "The chain of task runs"; `.github/factory/models.md` — the opening and "Pairs"
 - `.github/factory/results.md` — the rows of the live check, if Task 16 created the file
 - The kit at the pin, local clone `~/projects/skill-kit-agentic-workflow`: `unattended/task-run/SKILL.md` and the reviewer skill
 
@@ -1185,7 +1185,9 @@ Apply `factory:implement` to the planned issue of the live check: each task comm
 - The gate: `.github/factory/gates.sh` runs lint, tests and a production build and ends with the verdict line `FACTORY_GATES: level=full status=<GREEN|RED|MISCONFIGURED> …`. A check may run for 300 seconds. Only runs of the gate count as verdicts.
 - Nothing outside the agent enforces the gate in a task run; the verdict line in a log is the agent's copy. The closing run adds a gate outside the agent for the head of the pull request.
 - `.github/factory/casefile-cli.sh` reads the pin from the `skills:` entries of a workflow source and fails when two entries name different commits. Every entry of the kit has the same commit.
-- Skills are loaded before the switch to the work branch: a stage skill is a tracked file that an older work branch may not hold, and a skill of the kit is untracked and stays. Whether a subagent that starts after the switch can load a skill by name is an answer of Task 15; otherwise the prompt for the reviewer names the path of the skill file.
+- Skills are loaded before the switch to the work branch: a stage skill is a tracked file that an older work branch may not hold, and a skill of the kit is untracked and stays. Task 15 answered this for the default branch only: there a `general-purpose` subagent loads a skill by its name, and a prompt that also names the path of the skill file worked for every agent type. A subagent that starts after the switch was not tried.
+- The reviewer, as Task 15 ran it: `task` with `agent_type: "general-purpose"` and `model: "claude-opus-5.5"` reviewed a task diff in 32 seconds and 264,303 tokens, for about 35 AI credits, and wrote its findings file. Its answer to the agent is a summary in prose; the findings file holds the fields. The file is in no artifact of a run.
+- A model of a reviewer has to be offered on `/chat/completions`: a GPT model fails in the mode the factory runs in, and the Grok and MAI models have the same endpoint as the GPT models. `.github/factory/models.md` has the pairs that were run.
 - gh-aw leaves rewritten skill files modified in the workspace; `git checkout -- .github/skills` before the switch reverts the tracked ones.
 - Measured without a review: a task run takes 8.0 to 8.7 minutes from start to end and 28 to 41 AI credits; its agent step takes 68 to 153 seconds. The limits are 20 minutes for the agent step, 30 for its job, 100 turns and 300 credits.
 - The outcome of a task run is read from the work branch: the commit `task-<number>:` is there or it is not. A stopped run pushes nothing.
