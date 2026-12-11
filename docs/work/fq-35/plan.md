@@ -49,7 +49,7 @@ The search drawer matches an issue when its title OR its description contains th
 
 **Instructions**
 
-The column header in the board list shows the number of visible issues next to the status name. When any filter (search term, user, only my issues, ignore resolved) hides at least one issue of that column, the header shows both numbers as "X of Y" (X visible, Y all issues of the column's status). When nothing is hidden it shows the plain count as today. Y is the count of issues of the column's status before the board filter is applied (the `issues$` input of the column).
+The column header in the board list shows the number of visible issues next to the status name. `ProjectQuery` already counts the issues of every status in its selector `issueCountByStatus$`, which the sidebar reads for its badges: it emits a record from `IssueStatus` to the count of all issues of that status, a status without issues included. Subscribe the board list to that selector and take Y from it. When any filter (search term, user, only my issues, ignore resolved) hides at least one issue of that column, the header shows both numbers as "X of Y" (X visible, Y the count the selector gives for the column's status). When nothing is hidden it shows the plain count as today.
 
 **Acceptance**
 
@@ -57,18 +57,22 @@ The column header in the board list shows the number of visible issues next to t
 - **T2-AC-02** — Given no filter hiding an issue of the column, the header shows only the count (e.g. "5").
 - **T2-AC-03** — Given a filter that hides all issues of a column, the header shows "0 of N".
 - **T2-AC-04** — Clearing the filter returns the header to the plain count.
+- **T2-AC-05** — Y is the value `issueCountByStatus$` emits for the column's status: the header and the badge of the sidebar show the same total after every change of the issue list.
 
 **Quick functional check** — Run a focused component test of `BoardDndListComponent` with a filter applied and read the header text (`npx vitest run <spec path>`).
 
 **Key Locations**
 
-- `src/app/project/components/board/board-dnd-list/board-dnd-list.component.ts` — `issuesCount` getter, `ngOnInit` subscription (keeps the unfiltered list from `issues$`)
+- `src/app/project/state/project/project.query.ts` — `ProjectQuery.issueCountByStatus$`
+- `src/app/project/components/navigation/sidebar/sidebar.component.ts` — how the sidebar reads the selector for its badges
+- `src/app/project/components/board/board-dnd-list/board-dnd-list.component.ts` — `issuesCount` getter, `ngOnInit` subscription
 - `src/app/project/components/board/board-dnd-list/board-dnd-list.component.html` — header `<span>` showing `issuesCount`
 - New: `src/app/project/components/board/board-dnd-list/board-dnd-list.component.spec.ts` (path is free)
 
 **Key Discoveries**
 
-- `issues$` is already limited to the column status but not filtered; `this.issues` holds the filtered list used for drag and drop, and must stay the filtered list.
+- `issueCountByStatus$` emits one record per change of the issue list, with every `IssueStatus` as a key.
+- `this.issues` holds the filtered list used for drag and drop, and must stay the filtered list.
 - The span is lowercase-styled, so the text is "2 of 5".
 
 ## Cross-Cutting Acceptance
