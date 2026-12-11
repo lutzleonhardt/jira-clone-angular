@@ -43,38 +43,62 @@ The search drawer matches an issue when its title OR its description contains th
 - `filterIssues` combines the term with user, "only my issues" and "ignore resolved" filters; only the term check changes.
 - Tests run with `npm test` (vitest).
 
-## Task 2: Show "X of Y" in a column header when a filter hides issues
-
-**Depends on:** Task 1
+## Task 2.1: Add the selector `issueCountByStatus$` to `ProjectQuery`
 
 **Instructions**
 
-The column header in the board list shows the number of visible issues next to the status name. `ProjectQuery` already counts the issues of every status in its selector `issueCountByStatus$`, which the sidebar reads for its badges: it emits a record from `IssueStatus` to the count of all issues of that status, a status without issues included. Subscribe the board list to that selector and take Y from it. When any filter (search term, user, only my issues, ignore resolved) hides at least one issue of that column, the header shows both numbers as "X of Y" (X visible, Y the count the selector gives for the column's status). When nothing is hidden it shows the plain count as today.
+`ProjectQuery` has no selector that counts the issues per status. Add `issueCountByStatus$` to `ProjectQuery`: an observable that emits, on every change of the issue list, a record from `IssueStatus` to the number of all issues of that status. Every `IssueStatus` value is a key; a status without issues has the count 0. The count covers all issues of the project, independent of any board filter. The sidebar has no badges and is not touched.
 
 **Acceptance**
 
-- **T2-AC-01** — Given a column with 5 issues and a filter that leaves 2 visible, the header shows "2 of 5".
-- **T2-AC-02** — Given no filter hiding an issue of the column, the header shows only the count (e.g. "5").
-- **T2-AC-03** — Given a filter that hides all issues of a column, the header shows "0 of N".
-- **T2-AC-04** — Clearing the filter returns the header to the plain count.
-- **T2-AC-05** — Y is the value `issueCountByStatus$` emits for the column's status: the header and the badge of the sidebar show the same total after every change of the issue list.
+- **T2.1-AC-01** — Given issues in several statuses, the selector emits for each status the number of issues with that status.
+- **T2.1-AC-02** — Given no issue in a status, that status is still a key with the value 0; given an empty issue list, all statuses are 0.
+- **T2.1-AC-03** — When the issue list changes (an issue added, removed or moved to another status), the selector emits the updated counts.
+
+**Quick functional check** — Run a focused vitest test of `ProjectQuery` (`npx vitest run <spec path>`) that feeds a store with issues and reads the emitted record.
+
+**Key Locations**
+
+- `src/app/project/state/project/project.query.ts` — `ProjectQuery` (new member beside `issueByStatusSorted$`, built on `issues$`)
+- `src/app/interface/issue.ts` — `IssueStatus` enum (BACKLOG, SELECTED, IN_PROGRESS, DONE)
+- New: `src/app/project/state/project/project.query.spec.ts` (path is free)
+
+**Key Discoveries**
+
+- `ProjectQuery.issues$` is `this.select('issues')` on the Akita `ProjectStore`; tests in this repository use vitest (`vi.fn()`), e.g. `project.service.spec.ts`.
+- The selector does not exist yet; the sidebar component has no badges.
+
+## Task 2.2: Show "X of Y" in a column header when a filter hides issues
+
+**Depends on:** Task 2.1
+
+**Instructions**
+
+The column header in the board list shows the number of visible issues next to the status name. `ProjectQuery.issueCountByStatus$` emits a record from `IssueStatus` to the count of all issues of that status, with 0 for a status without issues. Subscribe the board list to that selector and take Y from it for the column's status. When any filter (search term, user, only my issues, ignore resolved) hides at least one issue of that column, the header shows both numbers as "X of Y" (X visible, Y total of the column). When nothing is hidden it shows the plain count as today. The sidebar is not involved.
+
+**Acceptance**
+
+- **T2.2-AC-01** — Given a column with 5 issues and a filter that leaves 2 visible, the header shows "2 of 5".
+- **T2.2-AC-02** — Given no filter hiding an issue of the column, the header shows only the count (e.g. "5").
+- **T2.2-AC-03** — Given a filter that hides all issues of a column, the header shows "0 of N".
+- **T2.2-AC-04** — Clearing the filter returns the header to the plain count.
+- **T2.2-AC-05** — Y follows `issueCountByStatus$`: after an issue is added to or removed from the column, Y shows the new total.
 
 **Quick functional check** — Run a focused component test of `BoardDndListComponent` with a filter applied and read the header text (`npx vitest run <spec path>`).
 
 **Key Locations**
 
-- `src/app/project/state/project/project.query.ts` — `ProjectQuery.issueCountByStatus$`
-- `src/app/project/components/navigation/sidebar/sidebar.component.ts` — how the sidebar reads the selector for its badges
-- `src/app/project/components/board/board-dnd-list/board-dnd-list.component.ts` — `issuesCount` getter, `ngOnInit` subscription
+- `src/app/project/state/project/project.query.ts` — `ProjectQuery.issueCountByStatus$` (from task 2.1)
+- `src/app/project/components/board/board-dnd-list/board-dnd-list.component.ts` — `BoardDndListComponent.issuesCount` getter, `ngOnInit` subscription (`combineLatest` of `issues$` and `FilterQuery.all$`)
 - `src/app/project/components/board/board-dnd-list/board-dnd-list.component.html` — header `<span>` showing `issuesCount`
 - New: `src/app/project/components/board/board-dnd-list/board-dnd-list.component.spec.ts` (path is free)
 
 **Key Discoveries**
 
-- `issueCountByStatus$` emits one record per change of the issue list, with every `IssueStatus` as a key.
 - `this.issues` holds the filtered list used for drag and drop, and must stay the filtered list.
 - The span is lowercase-styled, so the text is "2 of 5".
+- The component has the input `status`; the count for the column is the record entry of that status.
 
 ## Cross-Cutting Acceptance
 
-- **XC-01** — Typing a term found only in a description on the board hides non-matching issues, and each column that lost issues shows "X of Y". **Touches:** T1, T2.
+- **XC-01** — Typing a term found only in a description on the board hides non-matching issues, and each column that lost issues shows "X of Y". **Touches:** T1, T2.1, T2.2.
