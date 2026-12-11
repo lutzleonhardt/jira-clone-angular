@@ -153,31 +153,18 @@ Every reviewer below is a subagent you start with the `task` tool, in the mode `
 Load the skill `factory-review-note` with your skill tool and follow it. If you have no skill tool, or the call fails, read the file `.github/skills/factory-review-note/SKILL.md` instead and follow it. The findings file of this review is `/tmp/gh-aw/agent/findings-NAME.md`.
 ```
 
-1. **One reviewer on `claude-opus-5.5`,** in a turn of its own: agent type `general-purpose`, name `opus-general-purpose`.
+1. **Four reviewers,** all four started in one turn:
 
-2. **Three reviewers on `kimi-k3`,** all three started in one turn:
+   - agent type `general-purpose`, model `claude-opus-5.5`, name `opus-general-purpose`
+   - agent type `explore`, model `gpt-6.1-sol`, name `gpt-sol-explore`
+   - agent type `explore`, model `gpt-6.1-terra`, name `gpt-terra-explore`
+   - agent type `general-purpose`, model `gpt-6.1-sol`, name `gpt-sol-general-purpose`
 
-   - agent type `code-review`, name `kimi-code-review`
-   - agent type `explore`, name `kimi-explore`
-   - agent type `general-purpose`, name `kimi-general-purpose`
+2. **The findings files.** Run `ls -la /tmp/gh-aw/agent/`, then print each findings file that exists with `cat`, each in a shell command of its own. Do not write, complete or correct a findings file.
 
-3. **The findings files.** Run `ls -la /tmp/gh-aw/agent/`, then print each findings file that exists with `cat`, each in a shell command of its own. Do not write, complete or correct a findings file.
-
-4. **Only if none of the three `kimi-k3` reviewers wrote its findings file:** two more reviewers on `claude-opus-5.5`, started in one turn, and then their findings files printed as in step 3:
-
-   - agent type `code-review`, name `opus-code-review`
-   - agent type `explore`, name `opus-explore`
-
-5. **The pull request.** Give pull request #${{ needs.probe_start.outputs.pr_number }} its description with one call of `update_pull_request`:
-
-   - `pull_request_number`: ${{ needs.probe_start.outputs.pr_number }}
-   - `title`: `[factory] Description written by the labeled run ${{ github.run_id }}`
-   - `body`: two short paragraphs of your own on what the reviewers returned.
-
-6. **The report.** Post one comment with the `add_comment` tool, in this form, with one line per reviewer you started:
+3. **The report.** Post one comment with the `add_comment` tool, in this form, with one line per reviewer:
 
    ```
    Labeled run RUN_ID
    - NAME (model): findings file written or not; the error message, if any
-   - update_pull_request: the answer of the tool
    ```
