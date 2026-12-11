@@ -65,7 +65,7 @@ export class BoardDndListComponent implements OnInit {
   filterIssues(issues: JIssue[], filter: FilterState): JIssue[] {
     const { onlyMyIssue, ignoreResolved, searchTerm, userIds } = filter;
     return issues.filter((issue) => {
-      const isMatchTerm = searchTerm ? IssueUtil.searchString(issue.title, searchTerm) : true;
+      const isMatchTerm = searchTerm ? IssueUtil.matchesTerm(issue, searchTerm) : true;
 
       const isIncludeUsers = userIds.length
         ? issue.userIds.some((userId) => userIds.includes(userId))

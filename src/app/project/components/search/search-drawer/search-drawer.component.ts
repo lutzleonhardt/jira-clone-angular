@@ -42,11 +42,7 @@ export class SearchDrawerComponent implements OnInit {
     this.results$ = combineLatest([search$, this._projectQuery.issues$]).pipe(
       untilDestroyed(this),
       switchMap(([term, issues]) => {
-        const matchIssues = issues.filter((issue) => {
-          const foundInTitle = IssueUtil.searchString(issue.title, term);
-          const foundInDescription = IssueUtil.searchString(issue.description, term);
-          return foundInTitle || foundInDescription;
-        });
+        const matchIssues = issues.filter((issue) => IssueUtil.matchesTerm(issue, term));
         return of(matchIssues);
       })
     );

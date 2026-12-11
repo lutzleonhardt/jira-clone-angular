@@ -1,4 +1,4 @@
-import { IssuePriority, IssueType } from '@trungk18/interface/issue';
+import { IssuePriority, IssueType, JIssue } from '@trungk18/interface/issue';
 import { IssuePriorityIcon } from '@trungk18/interface/issue-priority-icon';
 
 export class IssueUtil {
@@ -18,5 +18,9 @@ export class IssueUtil {
     str = str ?? '';
     searchString = searchString ?? '';
     return str.trim().toLowerCase().includes(searchString.trim().toLowerCase());
+  }
+
+  static matchesTerm(issue: JIssue, term: string): boolean {
+    return IssueUtil.searchString(issue.title, term) || IssueUtil.searchString(issue.description, term);
   }
 }
