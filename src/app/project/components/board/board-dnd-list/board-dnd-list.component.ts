@@ -5,6 +5,7 @@ import { FilterState } from '@trungk18/project/state/filter/filter.store';
 import { ProjectService } from '@trungk18/project/state/project/project.service';
 import { Observable, combineLatest } from 'rxjs';
 import { untilDestroyed, UntilDestroy } from '@ngneat/until-destroy';
+import { ProjectQuery } from '@trungk18/project/state/project/project.query';
 import { FilterQuery } from '@trungk18/project/state/filter/filter.query';
 import * as dateFns from 'date-fns';
 import { IssueUtil } from '@trungk18/project/utils/issue';
@@ -29,17 +30,25 @@ export class BoardDndListComponent implements OnInit {
   IssueStatusDisplay = IssueStatusDisplay;
   issues: JIssue[] = [];
 
-  get issuesCount(): number {
-    return this.issues.length;
+  totalCount = 0;
+
+  get issuesCount(): string {
+    const visible = this.issues.length;
+    return visible < this.totalCount ? `${visible} of ${this.totalCount}` : `${visible}`;
   }
 
-  constructor(private _projectService: ProjectService, private _filterQuery: FilterQuery) {}
+  constructor(
+    private _projectService: ProjectService,
+    private _filterQuery: FilterQuery,
+    private _projectQuery: ProjectQuery
+  ) {}
 
   ngOnInit(): void {
-    combineLatest([this.issues$, this._filterQuery.all$])
+    combineLatest([this.issues$, this._filterQuery.all$, this._projectQuery.issueCountByStatus$])
       .pipe(untilDestroyed(this))
-      .subscribe(([issues, filter]) => {
+      .subscribe(([issues, filter, counts]) => {
         this.issues = this.filterIssues(issues, filter);
+        this.totalCount = counts[this.status] ?? 0;
       });
   }
 
