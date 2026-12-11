@@ -101,7 +101,7 @@ As in the first slice, this spec fixes the behavior and not the gh-aw syntax.
 
 Requirements for the skill kit. How the mode is switched on and how the skills implement it is the kit's design.
 
-The kit's answer, added on 2026-12-10: skills of their own for runs, not a mode of the interactive ones. `plan-run` covers the plan stage, so requirements 1, 2, 7 and 8 are read against it. `task-run`, delivered later on the same day, covers the task stage on its green path, so requirements 3, 5, 6 and 9 are read against it, although they name the interactive skills. Requirement 4, the blocked path, waits for a later commit of the kit.
+The kit's answer, added on 2026-12-10: skills of their own for runs, not a mode of the interactive ones. `plan-run` covers the plan stage, so requirements 1, 2, 7 and 8 are read against it. `task-run`, delivered later on the same day, covers the task stage on its green path, so requirements 3, 5, 6 and 9 are read against it, although they name the interactive skills. Requirement 4, the blocked path, followed on 2026-12-11 and is read against `task-run` as well: its final message after a stop is the report, and the stage skill posts it on the issue.
 
 1. **No waits.** Where the interactive skills wait for an approval or ask a question (plan approval in `/plan`, the briefing in `/start-task`, the confirmation in `/commit`, the questions of `/wrap-up`), the mode decides and records the decision in the log.
 2. **`/plan`** takes the issue text as the spec and writes plan and creation log. On an existing plan it amends: a task with a commit stays unchanged, and task numbers stay stable.

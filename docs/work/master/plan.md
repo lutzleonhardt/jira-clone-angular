@@ -867,18 +867,28 @@ Apply `factory:implement` to issue 32: pull request 33 gains one commit per task
 
 ## Task 13.2: Add the blocked path of the task run
 
-**Depends on:** Task 13.1, and on the blocked path of the kit's `task-run`. The kit builds it as its Task 4, after the record of Task 13.1; without that pin this task is blocked. The instructions below say what the blocked path has to deliver: check the pinned version against them and rewrite them where it differs.
+**Depends on:** Task 13.1, and on the blocked path of the kit's `task-run`: the kit's Task 4, commit `bcd71a1e9f7ded9a91f64e29ac9e034bedb99aa6`. The instructions below were checked against that commit on 2026-12-11 and rewritten where it differs.
 
 **Instructions**
 
 Give a task run that cannot finish its task a report the next step can start from. The live checks of this task are the third test point of the kit's stage 2.
 
-1. **Pin.** Move the pin of both workflows to the kit commit with the blocked path and recompile.
-2. **Stage skill `factory-task`.** A run stops without a commit when the gate is not green twice, or when the plan block contradicts the code. It reports with `add_comment`, in the form `task-run` gives its report after a stop; for a contradicting plan block the report proposes a changed plan.
+1. **Pin.** Move the pin of both workflows to the kit commit with the blocked path and recompile. The pin passes over two tasks of the kit, its Tasks 3.1 and 4.
+2. **Stage skill `factory-task`.** A run stops without a commit when `task-run` stops, as on a plan block that contradicts the code, or when the gate is not green twice. The section "After a stop" refers to `## Blocked path` of `task-run` in place of a list of its own and adds what belongs to the platform: no hand-over, and the blocked report as the one `add_comment` of the run. The report has three parts: the reason, the evidence and the proposal.
+   - The evidence follows the kind of stop. A contradicting plan block: "plan block says → code shows", with paths. A stop of the gate: the verdict lines verbatim, one line per verdict, and what the run changed between them.
+   - The proposal is a changed plan, as task blocks, where that lets the task finish: so for a contradicting plan block. After a stop of the gate it is one sentence on what stands in the way.
 3. **No run reads comments.** The stage skills `factory-plan` and `factory-task` say so. Task 13.1 left the rule out, so that its chain shows whether the rule of `task-run` holds by itself.
-4. **Documents.** `.github/factory/README.md` describes how to recover from a block: `factory:implement` runs the task again; `factory:plan` or an edit of `plan.md` changes the plan first.
-5. **Live checks on the fork,** after the user's go-ahead. A second planned issue whose second task cannot be made green: propose it and create it after the user's approval; after the block, change the plan and apply `factory:implement` again. One single-task run on a small bug issue.
-6. **Record for the kit,** as its session asks for with that pin.
+4. **Documents.** `.github/factory/README.md` describes how to recover from a block: `factory:implement` runs the task again; `factory:plan` or an edit of `plan.md` changes the plan first. The proposal of the report says which of the two applies.
+5. **Live checks on the fork,** after the user's go-ahead. A new planned issue whose chain meets both stops, one after the other: propose the issue and how each stop is staged, and create it after the user's approval.
+   - The stop of the gate: a check that cannot pass in a run, for a cause outside the task. After the block, take the cause away and apply `factory:implement` again: the same task runs again.
+   - The contradicting plan block: a block that builds on something the code does not hold. After the block, change the plan and apply `factory:implement` again.
+   - One single-task run on a small bug issue.
+6. **Record for the kit,** as its session asks for with that pin:
+   - whether the report after a stop has its three parts and holds both verdict lines;
+   - whether the agent stops on a plan block that contradicts the code, or implements it as Key Locations that lie elsewhere;
+   - whether the gate runs alone in its turn, and whether the run read the result of the test before the second gate;
+   - whether the phase boundaries of the kit's Task 3.1 hold with Copilot CLI: the log before the first code change, the commit in a call of its own;
+   - whether a run on a closed task stops, if a check meets that case.
 
 **Acceptance**
 
@@ -889,21 +899,25 @@ Contributes to XC-06, XC-07, XC-08, XC-09.
 
 **Quick functional check**
 
-Apply `factory:implement` to the second planned issue: the commit of task 1 lands, the run of task 2 ends without a commit, a comment of the agent says why and proposes a changed plan, and the issue is `factory-status:blocked`.
+Apply `factory:implement` to the planned issue of the live check, whose second plan block contradicts the code: the commit of task 1 lands, the run of task 2 ends without a commit, a comment of the agent holds the reason, "plan block says → code shows" and a changed plan, and the issue is `factory-status:blocked`.
 
 **Key Locations**
 
 - `.github/skills/factory-task/SKILL.md` — the stop and its report; `.github/skills/factory-plan/SKILL.md` — the rule on comments
 - `.github/workflows/factory-implement.md` and `.github/workflows/factory-plan.md` with their lock files — the pin
 - `.github/factory/README.md`
-- The kit at its next pin: `unattended/task-run/SKILL.md`, and in `docs/specs/unattended-skills.md` the section "`task-run`" with "What stops a run" and "Blocked path"
+- The kit at the pin: `unattended/task-run/SKILL.md` with `## What stops a run` and `## Blocked path`, and its log `docs/work/unattended-skills/task-log/task-4-task-run-blocked-path.md` with the reports of its trial runs
 
 **Key Discoveries**
 
-- At the pin of Task 13.1, `task-run` has one rule for a stop: no commit, nothing staged, and the final message says why. `outcome: blocked` stands only in the skeleton of its front matter. The kit's spec plans the final message as the blocked report: the reason in one sentence, the evidence as "plan block says → code shows" with paths, and the proposed plan change as task blocks in the plan's own format.
-- The stop after the second verdict that is not `GREEN` is the caller's rule and stands in `factory-task` since Task 13.1.
+- At the pin, `task-run` lists every stop under `## What stops a run` and says under `## Blocked path` how a stopped run ends: no commit, nothing staged, `plan.md` untouched, no change reverted, and the final message is the blocked report. A stop after the phase Brief ends in the log as well: `outcome: blocked`, `gate` with the last verdict line, and the report as `### Blocked`. Key Locations that are incomplete or lie elsewhere are no stop.
+- Since the kit's Task 3.1 a run does not run `casefile check`, the caller's gate is its verification, and the log of the phase Brief ends after `Own decisions`. `factory-task` names neither the command nor a section of the log, so it holds for both.
+- Nobody reads the final message of a run, so the stage skill posts the report as a comment.
+- The stop after the second verdict that is not `GREEN` is the caller's rule and stands in `factory-task` since Task 13.1. For `task-run` it is a stop of the caller between two phases.
+- Two verdicts that are not green need a check the agent cannot repair. In the kit's trial a gate check that needs an unreachable host gave two verdicts in two of two runs; a task that contradicts itself made the agent stop before the gate (Task 6, issue 10).
 - The outcome of a task run is read from the work branch, so a blocked run must push nothing whose subject starts with `task-`. A stopped run leaves its log untracked in a workspace that is thrown away.
 - A changed plan after a block is a later plan run on a plan with a closed task: `plan-run` finds the closed task by its tracked log. That is untested (Task 12.2, the first test point), and the later plan run of the old pin was the run that tried to read the comments of its issue.
+- A proposal may split a task into `N.1` and `N.2`. `transitions.mjs` reads such headings and commits `task-N.1:`, and the log address reads `task-N.1-<slug>.md`.
 - The workflow of Task 13.1 installs the kit in every run of `factory-implement`, the single-task run included; the single-task run was last seen on GitHub in Task 11.
 - The push handler has `protected_files_policy: request-review` and protects top-level dot folders; a task that changes `README.md`, `package.json` or a file under `.github/` was not tried (Task 11).
 

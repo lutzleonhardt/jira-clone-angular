@@ -60,7 +60,7 @@ The gate of a task run is the one of the default branch: after the switch to the
 | Its commit is on the work branch, a task is open, and it was the tenth task run of the command | `factory-status:your-turn` | Apply `factory:implement` to continue. |
 | Its commit is missing | `factory-status:blocked` | No run follows, and the commits of earlier tasks stay on the pull request. Apply `factory:implement` to run the same task again. |
 
-The outcome is read from the work branch: the commit of the task is there or it is not. Why it is missing makes no difference, so a cancelled run and a run that hit its timeout end as blocked like one whose agent gave up. A run stops by itself after the second verdict that is not green, and when `task-run` stops; it then commits nothing and says why in a comment of its own.
+The outcome is read from the work branch: the commit of the task is there or it is not. Why it is missing makes no difference, so a cancelled run and a run that hit its timeout end as blocked like one whose agent gave up. A run stops by itself after the second verdict that is not green, and when `task-run` stops; it then commits nothing and posts the blocked report of `task-run` as a comment of its own: the reason, the evidence and a proposal. The [README](README.md) says how to go on from each kind of proposal. A task run reads the block of its task and no comment.
 
 Two more things stop a chain, both as `factory-status:blocked` with a comment: the pull request was closed between two runs, or the next run could not be started. When someone finishes the last task by hand between two runs, the next run starts no agent and sets `factory-status:review`.
 

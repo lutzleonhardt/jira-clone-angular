@@ -38,6 +38,15 @@ Read the log `docs/work/fq-<number>/task-log/task-<n>-<slug>.md` next to the dif
 
 [`labels.md`](labels.md) has the details.
 
+## After a blocked task run
+
+A task run that stops by itself leaves a comment in three parts: the reason in one sentence, the evidence and a proposal. The evidence is "plan block says → code shows" when the block of the task contradicts the code, and the verdict lines of the gate when the gate was not green twice. The proposal says which way out applies:
+
+- **One sentence on what stands in the way.** The plan is not the cause. Take the cause away and apply `factory:implement`: the same task runs again.
+- **Task blocks.** The plan has to change first. Put the blocks into `plan.md` on the work branch, or edit the text of the issue and apply `factory:plan`. Then apply `factory:implement`: the chain goes on with the first open task.
+
+No run reads comments, so a proposal reaches the plan only when a human puts it there. A run that was cancelled or that hit its timeout leaves no comment of the agent; apply `factory:implement` to run its task again.
+
 ## Labels
 
 `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` show where the issue stands and are set by the factory only; an issue carries at most one of them. [`labels.md`](labels.md) describes what each label means, what a command starts, which commands are ignored or rejected and what to do with a stuck label.

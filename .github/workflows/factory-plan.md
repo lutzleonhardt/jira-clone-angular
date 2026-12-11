@@ -16,7 +16,7 @@ engine: copilot
 # under pre-agent-steps installs the CLI of the same commit.
 skills:
   - .github/skills/factory-plan
-  - lutzleonhardt/casefile/unattended/plan-run/SKILL.md@8e84e4d33910c2ad3a673a58cb1b8c67eaca3c06
+  - lutzleonhardt/casefile/unattended/plan-run/SKILL.md@bcd71a1e9f7ded9a91f64e29ac9e034bedb99aa6
 
 # A command applied while a run is active starts no job. This reads the labels of the event
 # payload, a snapshot from the moment the label was applied; transition_start reads them
