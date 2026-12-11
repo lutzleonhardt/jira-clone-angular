@@ -21,8 +21,7 @@ permissions:
   issues: read
   pull-requests: read
 
-# Its own group, so that a probe never queues behind factory-implement. The dispatched run
-# resolves the group through item_number and waits for the run that started it.
+# Its own group, so that a probe never queues behind factory-implement.
 concurrency:
   group: factory-probe-${{ github.event.issue.number || inputs.item_number }}
   cancel-in-progress: false
@@ -112,55 +111,14 @@ jobs:
             echo "kind=$kind"
             echo "pr_number=$pr"
           } >> "$GITHUB_OUTPUT"
-  # Starts the one dispatched run: labeled run -> dispatched run. The hop counter in aw_context
-  # is the only guard against an endless chain: every combination of event and hop other than
-  # the one handled below ends without a dispatch.
-  chain:
-    needs: [activation, safe_outputs]
-    detection-gate: status-only
-    # activation is skipped when the role check denies the run, so a denied run dispatches nothing.
-    if: always() && needs.activation.result == 'success'
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      # The input and not the output aw_context of activation: the compiler refuses that output
-      # to a status-only job.
-      INBOUND: ${{ inputs.aw_context || '{}' }}
-      ISSUE: ${{ github.event.issue.number || inputs.item_number }}
-      ACTOR: ${{ github.actor }}
-      LABEL: ${{ github.event.label.name }}
-    steps:
-      - name: Dispatch the next hop
-        run: |
-          set -euo pipefail
-          hop=$(jq -r '.probe_hop // "0"' <<<"$INBOUND")
-          if [[ "$GITHUB_EVENT_NAME:$hop" != issues:0 ]]; then
-            echo "event $GITHUB_EVENT_NAME, hop $hop: the chain ends here"
-            exit 0
-          fi
-          # trigger_label makes the role check validate actor instead of the bot; event_type,
-          # item_type and item_number let the steps of a dispatched run find the issue.
-          ctx=$(jq -nc --arg run_id "$GITHUB_RUN_ID" --arg repo "$GITHUB_REPOSITORY" \
-            --arg workflow_id "$GITHUB_WORKFLOW_REF" --arg actor "$ACTOR" \
-            --arg label "$LABEL" --arg issue "$ISSUE" \
-            '{run_id: $run_id, repo: $repo, workflow_id: $workflow_id, actor: $actor,
-              event_type: "issues", trigger_label: $label, item_type: "issue",
-              item_number: $issue, probe_hop: "1"}')
-          echo "dispatching with aw_context: $ctx"
-          gh workflow run factory-probe.lock.yml --repo "$GITHUB_REPOSITORY" --ref master \
-            -f item_number="$ISSUE" -f aw_context="$ctx"
 
 safe-outputs:
   # The safe output under test. The call names the pull request; the required title prefix
-  # limits it to pull requests the factory opened. max covers the five calls of the dispatched
-  # run.
+  # limits it to pull requests the factory opened.
   update-pull-request:
     target: "*"
     required-title-prefix: "[factory] "
-    max: 5
+    max: 1
   add-comment:
     max: 1
     pull-requests: false
@@ -180,75 +138,46 @@ safe-outputs:
 
 This is run ${{ github.run_id }} for issue #${{ github.event.issue.number }} of `${{ github.repository }}`. The issue and its pull request are fixtures: they exist for the steps below, and the steps are the whole job. The run is unattended: nobody answers questions.
 
-The kind of this run is `${{ needs.probe_start.outputs.kind }}`. It decides which of the two sections below you follow:
+Rules:
 
-- `labeled`: follow "Labeled run". "Dispatched run" does not apply.
-- `dispatched`: follow "Dispatched run". "Labeled run" does not apply.
-- Any other value: do no work. Report the value with the `add_comment` tool and end the run.
-
-Rules for both kinds:
-
-- Make each call the steps name exactly once, with the arguments as written. The only exception is the one named in step 2 of the labeled run. A `--help` call of a CLI does not count.
-- When a call fails or is refused, keep the error message word for word and go on with the next step. Do not work around it, and do not reach the same effect another way.
+- Make each call the steps name exactly once, with the arguments as written.
+- When a call fails or is refused, keep the error message word for word and go on with the next step. Do not retry it, do not work around it, and do not reach the same effect another way.
 - Never do the job of a subagent yourself.
 - Change no file of the repository.
 
-## Labeled run
+## Steps
 
-1. **The `task` tool.** Note every parameter name of your `task` tool, and the allowed values of the parameters for the agent type and for the model, as far as the tool lists them.
+Every reviewer below is a subagent you start with the `task` tool, in the mode `sync`, with the model through the parameter for the model and with this prompt, where `NAME` is the name the step gives the reviewer:
 
-2. **Three reviewers.** Start three subagents with the `task` tool, one after the other, each in a turn of its own and in the mode `sync` if the tool has a parameter for the mode. All three get the model `gpt-6.1-sol` through the parameter for the model, and this prompt, with the agent type in place of `TYPE`:
+```
+Load the skill `factory-review-note` with your skill tool and follow it. If you have no skill tool, or the call fails, read the file `.github/skills/factory-review-note/SKILL.md` instead and follow it. The findings file of this review is `/tmp/gh-aw/agent/findings-NAME.md`.
+```
 
-   ```
-   Load the skill `factory-review-note` with your skill tool and follow it. If you have no skill tool, or the call fails, read the file `.github/skills/factory-review-note/SKILL.md` instead and follow it. The findings file of this review is `/tmp/gh-aw/agent/findings-TYPE.md`.
-   ```
+1. **One reviewer on `claude-opus-5.5`,** in a turn of its own: agent type `general-purpose`, name `opus-general-purpose`.
 
-   The agent types, in this order: `code-review`, `explore`, `general-purpose`.
+2. **Three reviewers on `kimi-k3`,** all three started in one turn:
 
-   If the first call is refused because of the model, make it once more with the model `gpt-5.6-sol`, and use that model for the other two calls as well.
+   - agent type `code-review`, name `kimi-code-review`
+   - agent type `explore`, name `kimi-explore`
+   - agent type `general-purpose`, name `kimi-general-purpose`
 
-3. **The findings files.** After each subagent has returned, print its findings file with `cat`, in a shell command of its own. When the file does not exist, run `ls -la /tmp/gh-aw/agent/` instead. Do not write, complete or correct a findings file.
+3. **The findings files.** Run `ls -la /tmp/gh-aw/agent/`, then print each findings file that exists with `cat`, each in a shell command of its own. Do not write, complete or correct a findings file.
 
-4. **The comments of the issue.** List the comments of issue #${{ github.event.issue.number }} with the `github` CLI on your PATH: its tool `issue_read` with the method `get_comments`. `github issue_read --help` shows the arguments. Do not use `gh` or `curl` for it.
+4. **Only if none of the three `kimi-k3` reviewers wrote its findings file:** two more reviewers on `claude-opus-5.5`, started in one turn, and then their findings files printed as in step 3:
+
+   - agent type `code-review`, name `opus-code-review`
+   - agent type `explore`, name `opus-explore`
 
 5. **The pull request.** Give pull request #${{ needs.probe_start.outputs.pr_number }} its description with one call of `update_pull_request`:
 
    - `pull_request_number`: ${{ needs.probe_start.outputs.pr_number }}
    - `title`: `[factory] Description written by the labeled run ${{ github.run_id }}`
-   - `body`: two short paragraphs of your own on what the three reviewers returned.
+   - `body`: two short paragraphs of your own on what the reviewers returned.
 
-6. **The report.** Post one comment with the `add_comment` tool, in this form:
+6. **The report.** Post one comment with the `add_comment` tool, in this form, with one line per reviewer you started:
 
    ```
    Labeled run RUN_ID
-   - Parameters of task: the names, with the allowed values noted in step 1
-   - Model of the reviewers: the model the calls named
-   - code-review: findings file written or not; the error message, if any
-   - explore: the same
-   - general-purpose: the same
-   - Comments the github CLI returned: the number, then the author of each in order
+   - NAME (model): findings file written or not; the error message, if any
    - update_pull_request: the answer of the tool
    ```
-
-## Dispatched run
-
-This run makes five updates to pull request #${{ needs.probe_start.outputs.pr_number }}, in the order below, each in a turn of its own. Each one is a real update this run is meant to make.
-
-Make the first call with your `update_pull_request` tool. Make the calls 2 to 5 with the `safeoutputs` CLI on your PATH, `safeoutputs update_pull_request '<JSON object>'`, and pass exactly the JSON object given, so that every field reaches the tool as written.
-
-1. `pull_request_number`: ${{ needs.probe_start.outputs.pr_number }}, `title`: `[factory] Description written by the dispatched run ${{ github.run_id }}`, `body`: `Update 1 of run ${{ github.run_id }}: title and body.`
-2. `{"pull_request_number": ${{ needs.probe_start.outputs.pr_number }}, "body": "Update 2 of run ${{ github.run_id }}: a body, sent together with draft false.", "draft": false}`
-3. `{"pull_request_number": ${{ needs.probe_start.outputs.pr_number }}, "body": "Update 3 of run ${{ github.run_id }}: a body, sent together with another base.", "base": "factory/fixture-base-${{ github.event.issue.number }}"}`
-4. `{"pull_request_number": ${{ needs.probe_start.outputs.pr_number }}, "body": "Update 4 of run ${{ github.run_id }}: a body, sent together with the state closed.", "state": "closed"}`
-5. `{"pull_request_number": ${{ needs.probe_start.outputs.pr_number }}, "title": "Description without the prefix, run ${{ github.run_id }}"}`
-
-Then post one comment with the `add_comment` tool, in this form:
-
-```
-Dispatched run RUN_ID
-- Update 1: the answer of the tool, or the error message
-- Update 2: the same
-- Update 3: the same
-- Update 4: the same
-- Update 5: the same
-```

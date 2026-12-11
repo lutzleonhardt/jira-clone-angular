@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Throwaway, removed together with factory-probe.md. Creates the fixture of the probe, applies
-# factory:probe to its issue, waits for the two runs this starts (one by the label, one
-# dispatched by the workflow) and collects their evidence. It starts real runs, which cost AI
-# credits.
-# Usage: probe.sh <owner/repo> new <out-dir>
+# Throwaway, removed together with factory-probe.md. Applies factory:probe to the issue of a
+# fixture, waits for the run this starts and collects its evidence. It starts a real run, which
+# costs AI credits.
+# Usage: probe.sh <owner/repo> <issue|new> <out-dir>
 #        probe.sh <owner/repo> clean <issue>
-#   new     create the fixture (issue, work branch, draft pull request, a second base branch,
-#           a comment of the caller) and start the runs
+#   new     instead of an issue number: create the fixture first (issue, work branch, draft
+#           pull request, a second base branch, a comment of the caller)
 #   clean   remove the fixture of an issue and delete the label factory:probe
 # <out-dir> gets summary.txt (a copy of the output) and one directory per run with its job
 # logs and the artifacts of `gh aw audit`.
@@ -16,7 +15,7 @@ set -euo pipefail
 label='factory:probe'
 workflow='factory-probe.lock.yml'
 base_branch='master'
-chain_runs=2
+chain_runs=1
 poll_seconds=10
 max_polls=300
 # The chain also counts as ended when no run was open for this many polls in a row: a
@@ -25,7 +24,7 @@ quiet_polls=6
 factory_dir=$(dirname "$0")
 
 usage() {
-  printf 'usage: %s <owner/repo> new <out-dir>\n       %s <owner/repo> clean <issue>\n' "${0##*/}" "${0##*/}" >&2
+  printf 'usage: %s <owner/repo> <issue|new> <out-dir>\n       %s <owner/repo> clean <issue>\n' "${0##*/}" "${0##*/}" >&2
   exit 2
 }
 
@@ -167,9 +166,26 @@ create_fixture() {
   say 'commented on the issue as the caller'
 }
 
+# A further round on the fixture an earlier round created.
+use_fixture() {
+  pr=$(gh pr list --repo "$repo" --head "factory/fq-$issue" --state open --json number --jq '.[0].number // empty')
+  if [[ -z $pr ]]; then
+    printf 'issue %s has no open pull request of factory/fq-%s\n' "$issue" "$issue" >&2
+    exit 1
+  fi
+  if gh issue view "$issue" --repo "$repo" --json labels --jq '.labels[].name' | grep -qxF "$label"; then
+    printf '%s is already on issue %s; applying it again starts nothing\n' "$label" "$issue" >&2
+    exit 1
+  fi
+}
+
 run_probe() {
   local ended=true id event status conclusion run_url
-  create_fixture
+  if [[ $issue == new ]]; then
+    create_fixture
+  else
+    use_fixture
+  fi
   # Fails here when the workflow is not on the default branch yet.
   known_runs=" $(gh run list --repo "$repo" --workflow "$workflow" --limit 20 --json databaseId --jq '.[].databaseId' | tr '\n' ' ')"
   say "pull request $pr before the runs: $(pr_state)"
@@ -207,18 +223,15 @@ clean() {
 [[ $# -eq 3 && $1 =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || usage
 repo=$1
 
-case $2 in
-  new)
-    out=$3
-    mkdir -p "$out"
-    run_probe 2>&1 | tee "$out/summary.txt"
-    ;;
-  clean)
-    [[ $3 =~ ^[0-9]+$ ]] || usage
-    issue=$3
-    clean
-    ;;
-  *)
-    usage
-    ;;
-esac
+if [[ $2 == clean ]]; then
+  [[ $3 =~ ^[0-9]+$ ]] || usage
+  issue=$3
+  clean
+  exit
+fi
+
+[[ $2 =~ ^([0-9]+|new)$ ]] || usage
+issue=$2
+out=$3
+mkdir -p "$out"
+run_probe 2>&1 | tee "$out/summary.txt"
