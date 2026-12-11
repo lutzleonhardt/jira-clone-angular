@@ -19,8 +19,17 @@ describe('IssueTitleComponent', () => {
   });
 
   it('should be able to make onBlur action', () => {
+    component.issue = {title: 'Old'} as any;
     component.onBlur();
     expect(projectService.updateIssue).toHaveBeenCalled();
+  });
+  it('should not save an empty or whitespace title and restore the old one', () => {
+    projectService.updateIssue.mockClear();
+    component.issue = {title: 'Old'} as any;
+    component.titleControl.setValue('   ');
+    component.onBlur();
+    expect(projectService.updateIssue).not.toHaveBeenCalled();
+    expect(component.titleControl.value).toEqual('Old');
   });
   it('should be able to change title', () => {
     component.issue = {
