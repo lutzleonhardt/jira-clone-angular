@@ -11,7 +11,11 @@ on:
   roles: [admin, maintainer, write]
   status-comment: false
 
-engine: copilot
+# The SDK mode of the Copilot engine, in place of the CLI mode the factory runs in: gh-aw documents
+# that models with different wire APIs can then work in one session.
+engine:
+  id: copilot
+  copilot-sdk: true
 
 skills:
   - .github/skills/factory-review-note
@@ -147,24 +151,29 @@ Rules:
 
 ## Steps
 
-Every reviewer below is a subagent you start with the `task` tool, in the mode `sync`, with the model through the parameter for the model and with this prompt, where `NAME` is the name the step gives the reviewer:
+1. **Two reviewers,** both started in one turn with the `task` tool, in the mode `sync` if the tool has a parameter for the mode. Both get this prompt, where `NAME` is the name the item gives the reviewer:
 
-```
-Load the skill `factory-review-note` with your skill tool and follow it. If you have no skill tool, or the call fails, read the file `.github/skills/factory-review-note/SKILL.md` instead and follow it. The findings file of this review is `/tmp/gh-aw/agent/findings-NAME.md`.
-```
+   ```
+   Load the skill `factory-review-note` with your skill tool and follow it. If you have no skill tool, or the call fails, read the file `.github/skills/factory-review-note/SKILL.md` instead and follow it. The findings file of this review is `/tmp/gh-aw/agent/findings-NAME.md`.
+   ```
 
-1. **Four reviewers,** all four started in one turn:
-
-   - agent type `general-purpose`, model `claude-opus-5.5`, name `opus-general-purpose`
-   - agent type `explore`, model `gpt-6.1-sol`, name `gpt-sol-explore`
-   - agent type `explore`, model `gpt-6.1-terra`, name `gpt-terra-explore`
-   - agent type `general-purpose`, model `gpt-6.1-sol`, name `gpt-sol-general-purpose`
+   - the built-in agent type `general-purpose`, with the model `gpt-6.1-sol` through the parameter for the model, name `gpt-sol-general-purpose`
+   - the custom agent `gpt-reviewer`, without a model argument, name `gpt-sol-inline`
 
 2. **The findings files.** Run `ls -la /tmp/gh-aw/agent/`, then print each findings file that exists with `cat`, each in a shell command of its own. Do not write, complete or correct a findings file.
 
-3. **The report.** Post one comment with the `add_comment` tool, in this form, with one line per reviewer:
+3. **The report.** Post one comment with the `add_comment` tool, in this form:
 
    ```
    Labeled run RUN_ID
-   - NAME (model): findings file written or not; the error message, if any
+   - Parameters of task: every parameter name, with the allowed values of the parameter for the agent type
+   - gpt-sol-general-purpose: findings file written or not; the error message, if any
+   - gpt-sol-inline: findings file written or not; the error message, if any
    ```
+
+## agent: `gpt-reviewer`
+---
+description: Reviews the change of one task of a plan and writes its findings to a file
+model: gpt-6.1-sol
+---
+You are a reviewer with a fresh context. Do what the prompt asks and nothing else. The only file you write is the findings file the prompt names.
