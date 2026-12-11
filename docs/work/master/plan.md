@@ -923,6 +923,8 @@ Apply `factory:implement` to the planned issue of the live check, whose second p
 
 ## Task 14: Record the validation runs
 
+**Closed without a run** (user decision of 2026-12-11): the live checks of Tasks 10 to 13.2 show the mechanics, and their logs hold the durations, the costs and the run links; the review measurements would measure a workflow that the next slice changes. The validation of the next slice takes over the results file, the seed issues and the nine questions. The block is kept for the record; do not start it.
+
 **Depends on:** Task 13.2.
 
 **Instructions**
