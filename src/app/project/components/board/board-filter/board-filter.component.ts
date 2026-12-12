@@ -55,6 +55,10 @@ export class BoardFilterComponent implements OnInit {
     this.filterService.toggleOnlyMyIssue();
   }
 
+  overdueChanged() {
+    this.filterService.toggleOverdue();
+  }
+
   userChanged(user: JUser) {
     this.filterService.toggleUserId(user.id);
   }

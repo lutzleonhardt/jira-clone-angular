@@ -6,6 +6,7 @@ export interface FilterState {
   userIds: string[];
   onlyMyIssue: boolean;
   ignoreResolved: boolean;
+  overdue: boolean;
 }
 
 export function createInitialFilterState(): FilterState {
@@ -13,7 +14,8 @@ export function createInitialFilterState(): FilterState {
     searchTerm: '',
     userIds: [],
     onlyMyIssue: false,
-    ignoreResolved: false
+    ignoreResolved: false,
+    overdue: false
   };
 }
 

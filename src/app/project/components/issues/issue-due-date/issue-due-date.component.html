@@ -1,0 +1,10 @@
+<div class="mt-6 mb-1 uppercase text-textMedium text-13 font-bold">
+  Due date
+</div>
+<nz-date-picker class="due-date-picker"
+  [class.overdue]="isOverdue"
+  [ngModel]="value"
+  (ngModelChange)="onChange($event)"
+  nzFormat="yyyy-MM-dd"
+  nzPlaceHolder="No due date">
+</nz-date-picker>
