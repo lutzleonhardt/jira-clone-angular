@@ -1,7 +1,9 @@
 // Entry point of the start and the end job of a factory workflow. It reads the facts of the
 // issue, asks transitions.mjs for the decision, writes the labels it names and the comments
-// run-comments.mjs words; the end job also starts the next run of a chain.
-// Usage: node transition-run.mjs <start|end>
+// run-comments.mjs words; the end job also starts the next run of a chain. end-failed is the
+// last step of the end job after a failed end step: it reads no fact and marks the issue as
+// blocked.
+// Usage: node transition-run.mjs <start|end|end-failed>
 // Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME, GH_TOKEN, and for the link to the run
 // RUN_URL, GITHUB_WORKFLOW and GITHUB_RUN_NUMBER. start also reads COMMAND and GITHUB_OUTPUT.
 // end reads KIND, TASK and HEAD_BEFORE, the outputs of start, and GITHUB_SERVER_URL; for the
@@ -17,16 +19,20 @@ import {
   DISPATCH_FAILED_COMMENT,
   IGNORED_COMMENT,
   endComment,
+  endFailedComment,
   startedComment
 } from './run-comments.mjs';
 import {
   BLOCKED,
   COMMAND_LABELS,
   RUNNING,
+  STATUS_LABELS,
   STATUS_LABEL_PREFIX,
   decideEnd,
   decideStart
 } from './transitions.mjs';
+
+const STEPS = ['start', 'end', 'end-failed'];
 
 // The factory's own key in the context of a run: which task run of its command the run is,
 // counted from 1.
@@ -227,6 +233,18 @@ export function endRun(facts, run, writer) {
 }
 
 /**
+ * Marks an issue whose end step failed. It reads no fact, so it holds when a read was what
+ * failed; the labels it removes are the ones the failed step may have written or left.
+ * @param {IssueWriter} writer
+ * @param {string} runLink
+ */
+export function markEndFailed(writer, runLink) {
+  const otherStatuses = STATUS_LABELS.filter((label) => label !== BLOCKED);
+  writer.changeLabels({ add: [BLOCKED], remove: [...otherStatuses, ...COMMAND_LABELS] });
+  writer.comment(endFailedComment(runLink));
+}
+
+/**
  * The context of this run for the next run of its chain. A run started by a label builds it; a
  * dispatched run passes on what it received, so every run of a chain names the person who set
  * the label. gh-aw takes strings only.
@@ -304,10 +322,33 @@ function log(name, value) {
   console.log(`${name}: ${JSON.stringify(value)}`);
 }
 
+/**
+ * @param {ReturnType<typeof createGitHubAccess>} github
+ * @param {IssueFacts} facts
+ * @param {{ runLink: string, runUrl: string }} links
+ * @returns {EndedRun} the run of this job, as its environment describes it
+ */
+function endedRunOf(github, facts, { runLink, runUrl }) {
+  const kind = requireEnv('KIND');
+  const task = process.env.TASK || null;
+  const serverUrl = requireEnv('GITHUB_SERVER_URL');
+  return {
+    kind,
+    task,
+    headBefore: process.env.HEAD_BEFORE ?? '',
+    runLink,
+    planLink: `[the plan](${github.planUrl(serverUrl)})`,
+    taskLogUrl: task === null ? null : github.taskLogUrl(serverUrl, facts, task),
+    usage: usageOfRun(github, { kind, pullRequest: facts.pullRequest, runUrl }),
+    // Only a task run continues a chain.
+    context: kind === 'task' ? chainContextOrEmpty(process.env) : {}
+  };
+}
+
 function main() {
   const step = process.argv[2];
-  if (step !== 'start' && step !== 'end') {
-    throw new Error('usage: transition-run.mjs <start|end>');
+  if (!STEPS.includes(step)) {
+    throw new Error(`usage: transition-run.mjs <${STEPS.join('|')}>`);
   }
   const issue = requireEnv('ISSUE');
   // A dispatched run takes the number from an input, and it becomes part of API paths.
@@ -315,30 +356,20 @@ function main() {
     throw new Error('ISSUE is not a number');
   }
   const github = createGitHubAccess({ repo: requireEnv('GITHUB_REPOSITORY'), issue });
-  const facts = github.readFacts();
-  const { labels, pullRequest, planText, commits } = facts;
-  log('facts', { labels, pullRequest, plan: planText !== null, commits: commits.length });
-
   // The anchor is what GitHub calls the run: the name of the workflow and the number of the run.
   const runName = `${requireEnv('GITHUB_WORKFLOW')} #${requireEnv('GITHUB_RUN_NUMBER')}`;
   const runUrl = requireEnv('RUN_URL');
   const runLink = `[${runName}](${runUrl})`;
+  if (step === 'end-failed') {
+    markEndFailed(github, runLink);
+    return;
+  }
+  const facts = github.readFacts();
+  const { labels, pullRequest, planText, commits } = facts;
+  log('facts', { labels, pullRequest, plan: planText !== null, commits: commits.length });
+
   if (step === 'end') {
-    const kind = requireEnv('KIND');
-    const task = process.env.TASK || null;
-    const serverUrl = requireEnv('GITHUB_SERVER_URL');
-    const run = {
-      kind,
-      task,
-      headBefore: process.env.HEAD_BEFORE ?? '',
-      runLink,
-      planLink: `[the plan](${github.planUrl(serverUrl)})`,
-      taskLogUrl: task === null ? null : github.taskLogUrl(serverUrl, facts, task),
-      usage: usageOfRun(github, { kind, pullRequest, runUrl }),
-      // Only a task run continues a chain.
-      context: kind === 'task' ? chainContextOrEmpty(process.env) : {}
-    };
-    log('decision', endRun(facts, run, github));
+    log('decision', endRun(facts, endedRunOf(github, facts, { runLink, runUrl }), github));
     return;
   }
   const event = {

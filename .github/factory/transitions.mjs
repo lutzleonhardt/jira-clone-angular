@@ -16,7 +16,7 @@ export const RUNNING = 'factory-status:running';
 const YOUR_TURN = 'factory-status:your-turn';
 export const BLOCKED = 'factory-status:blocked';
 const REVIEW = 'factory-status:review';
-const STATUS_LABELS = [RUNNING, YOUR_TURN, BLOCKED, REVIEW];
+export const STATUS_LABELS = [RUNNING, YOUR_TURN, BLOCKED, REVIEW];
 
 const UNKNOWN_EVENT_COMMENT =
   'The factory started no run: the trigger or the command of this event is not one it knows. ' +

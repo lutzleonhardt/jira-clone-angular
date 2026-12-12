@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { chainContext, endRun, startRun, usageOf } from './transition-run.mjs';
+import { createGitHubAccess } from './github-access.mjs';
+import { chainContext, endRun, markEndFailed, startRun, usageOf } from './transition-run.mjs';
 
 const RUNNING = 'factory-status:running';
 const YOUR_TURN = 'factory-status:your-turn';
@@ -499,6 +500,89 @@ describe('end step of a task run', () => {
     const again = [...TASK_1_DONE, { sha: '0f1e2d3', subject: 'task-1: add the model again' }];
     const [, { comment }] = end(chainFacts(again), { kind: 'task', task: '1' });
     assert.match(comment, /^Task 1 is done: 0f1e2d3\n/);
+  });
+});
+
+describe('end step during an outage of the API', () => {
+  const SERVER_ERROR = Object.assign(new Error('Command failed: gh'), {
+    stderr: 'HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)\n'
+  });
+
+  // The access to GitHub of an issue whose last task is done, over a stand-in for `gh`. Its
+  // first reads fail with a server error, as many as `failures` says.
+  function accessWithOutage(failures) {
+    const calls = [];
+    let failuresLeft = failures;
+    const answerOf = (args) => {
+      if (args[0] === 'issue') return `["${RUNNING}"]`;
+      if (args[0] === 'pr') return '[14]';
+      if (args.some((arg) => arg.includes('/contents/'))) return PLAN_TEXT;
+      return JSON.stringify({ commits: TASK_2_DONE, files: [] });
+    };
+    const isWrite = (args) => args[0] === 'issue' && args[1] !== 'view';
+    const gh = (args) => {
+      calls.push(args);
+      if (isWrite(args)) {
+        return '';
+      }
+      if (failuresLeft > 0) {
+        failuresLeft -= 1;
+        throw SERVER_ERROR;
+      }
+      return answerOf(args);
+    };
+    const github = createGitHubAccess({ repo: 'owner/repo', issue: '7', gh, pause: () => {} });
+    return { github, writes: () => calls.filter(isWrite) };
+  }
+
+  function writesOfEnd(failures) {
+    const { github, writes } = accessWithOutage(failures);
+    end(github.readFacts(), { kind: 'task', task: '2' }, github);
+    return writes();
+  }
+
+  test('T17-AC-01: reads that fail once or twice and then answer end the run as without', () => {
+    const withoutError = writesOfEnd(0);
+    assert.deepEqual(withoutError[0].slice(-4), [
+      '--add-label',
+      REVIEW,
+      '--remove-label',
+      RUNNING
+    ]);
+    assert.match(withoutError[1].at(-1), /Task 2 is done/);
+    assert.deepEqual(writesOfEnd(1), withoutError);
+    assert.deepEqual(writesOfEnd(2), withoutError);
+  });
+
+  test('T17-AC-03: after an end step that gave up the issue is blocked, with the run link', () => {
+    const writer = recorder();
+    markEndFailed(writer, RUN_LINK);
+    const [{ labels }, { comment }] = writer.writes;
+    assert.equal(writer.writes.length, 2);
+    assert.deepEqual(labels.add, [BLOCKED]);
+    assert.deepEqual(labels.remove, [
+      RUNNING,
+      YOUR_TURN,
+      REVIEW,
+      'factory:plan',
+      'factory:implement'
+    ]);
+    assert.match(comment, /^The end step of this run failed/);
+    assert.ok(comment.includes(`\`${BLOCKED}\``));
+    assert.ok(comment.endsWith(`\n\nRun: ${RUN_LINK}`));
+  });
+
+  test('T17-AC-03: the last step reads no fact, so it holds while every read fails', () => {
+    const { github, writes } = accessWithOutage(Infinity);
+    assert.throws(() => github.readFacts(), SERVER_ERROR);
+    markEndFailed(github, RUN_LINK);
+    assert.deepEqual(
+      writes().map((args) => args.slice(0, 2)),
+      [
+        ['issue', 'edit'],
+        ['issue', 'comment']
+      ]
+    );
   });
 });
 

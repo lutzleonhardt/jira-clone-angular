@@ -83,7 +83,8 @@ jobs:
     # works. Without this job the agent and transition_end are skipped as well.
     if: github.event_name == 'issues'
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    # Above the pauses of a read that is repeated, see github-access.mjs.
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
@@ -117,7 +118,8 @@ jobs:
     # A run whose activation did not succeed, or that no label started, marks nothing.
     if: always() && needs.activation.result == 'success' && needs.transition_start.result == 'success'
     runs-on: ubuntu-slim
-    timeout-minutes: 5
+    # Above the pauses of a read that is repeated, see github-access.mjs.
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write
@@ -136,8 +138,15 @@ jobs:
         with:
           sparse-checkout: .github/factory
           persist-credentials: false
+      # Its timeout leaves the last step its time inside the timeout of the job.
       - name: Decide and mark the end
+        timeout-minutes: 8
         run: node .github/factory/transition-run.mjs end
+      # Whatever made the end step fail, the issue must not keep factory-status:running. This
+      # step reads nothing; it sets factory-status:blocked and comments with the link to the run.
+      - name: Mark a failed end step
+        if: failure()
+        run: node .github/factory/transition-run.mjs end-failed
 
 safe-outputs:
   # How the first plan run of an issue hands over: one draft pull request from

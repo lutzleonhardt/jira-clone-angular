@@ -20,33 +20,47 @@ function failure(stderr) {
 }
 
 const NOT_FOUND = failure('gh: Not Found (HTTP 404)\n');
+// As `gh issue view` and as `gh api` word a server error.
+const GATEWAY_TIMEOUT = failure('HTTP 504: 504 Gateway Timeout (https://api.github.com/graphql)\n');
+const BAD_GATEWAY = failure('gh: Bad Gateway (HTTP 502)\n');
+const UNAVAILABLE = failure('gh: Service Unavailable (HTTP 503)\n');
 
-// Answers by the kind of call; an Error as answer is thrown, as a failed `gh` would.
+const LABELS = '["bug","factory-status:blocked"]\n';
+const ALL_PAUSES = [10_000, 30_000, 60_000, 90_000];
+
+// Answers by the kind of call; an Error as answer is thrown, as a failed `gh` would. A list
+// answers one call after the other. The pauses are recorded, not waited.
 function access(answers = {}) {
   const calls = [];
+  const pauses = [];
   const all = {
-    labels: '["bug","factory-status:blocked"]\n',
+    labels: LABELS,
     pullRequests: '[11]\n',
     plan: PLAN_TEXT,
     comparison: `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`,
     comments: '["Commit pushed: `e4f5a6b`"]\n',
+    write: '',
     ...answers
   };
   const kindOf = (args) => {
-    if (args[0] === 'issue') return 'labels';
+    if (args[0] === 'issue') return args[1] === 'view' ? 'labels' : 'write';
+    if (args[0] === 'workflow') return 'write';
     if (args[0] === 'pr') return 'pullRequests';
     if (args.some((arg) => arg.includes('/comments'))) return 'comments';
     return args.some((arg) => arg.includes('/contents/')) ? 'plan' : 'comparison';
   };
   const gh = (args) => {
     calls.push(args);
-    const answer = all[kindOf(args)];
+    const queued = all[kindOf(args)];
+    const answer = Array.isArray(queued) ? queued.shift() : queued;
     if (answer instanceof Error) {
       throw answer;
     }
     return answer;
   };
-  return { calls, github: createGitHubAccess({ repo: 'owner/repo', issue: '7', gh }) };
+  const pause = (milliseconds) => pauses.push(milliseconds);
+  const github = createGitHubAccess({ repo: 'owner/repo', issue: '7', gh, pause });
+  return { calls, pauses, github };
 }
 
 describe('facts of an issue', () => {
@@ -90,6 +104,71 @@ describe('facts of an issue', () => {
     assert.throws(() => access({ plan: denied }).github.readFacts(), denied);
     assert.throws(() => access({ comparison: denied }).github.readFacts(), denied);
     assert.throws(() => access({ pullRequests: denied }).github.readFacts(), denied);
+  });
+});
+
+describe('reads during an outage of the API', () => {
+  const FACTS = access().github.readFacts();
+
+  test('T17-AC-01: a read that fails with a server error and then answers reads the same', () => {
+    const once = access({ plan: [UNAVAILABLE, PLAN_TEXT] });
+    assert.deepEqual(once.github.readFacts(), FACTS);
+    assert.deepEqual(once.pauses, [10_000]);
+
+    const twice = access({ labels: [GATEWAY_TIMEOUT, BAD_GATEWAY, LABELS] });
+    assert.deepEqual(twice.github.readFacts(), FACTS);
+    assert.deepEqual(twice.pauses, [10_000, 30_000]);
+    assert.equal(twice.calls.filter((args) => args[0] === 'issue').length, 3);
+  });
+
+  test('every read is repeated, the comments of the pull request included', () => {
+    const { github, pauses } = access({
+      pullRequests: [BAD_GATEWAY, '[11]\n'],
+      comparison: [GATEWAY_TIMEOUT, `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`],
+      comments: [UNAVAILABLE, '[]\n']
+    });
+    assert.deepEqual(github.readFacts(), FACTS);
+    assert.deepEqual(github.readBotComments(11), []);
+    assert.deepEqual(pauses, [10_000, 10_000, 10_000]);
+  });
+
+  test('a read that keeps failing gives up after the last pause, with the error', () => {
+    const { calls, github, pauses } = access({ labels: GATEWAY_TIMEOUT });
+    assert.throws(() => github.readFacts(), GATEWAY_TIMEOUT);
+    assert.equal(calls.length, 5);
+    assert.deepEqual(pauses, ALL_PAUSES);
+  });
+
+  test('T17-AC-02: a read that fails with a client error is not repeated', () => {
+    const errors = ['Bad credentials (HTTP 401)', 'Forbidden (HTTP 403)', 'Not Found (HTTP 404)'];
+    for (const message of errors) {
+      const clientError = failure(`gh: ${message}\n`);
+      const { calls, github, pauses } = access({ labels: clientError });
+      assert.throws(() => github.readFacts(), clientError, message);
+      assert.equal(calls.length, 1, message);
+      assert.deepEqual(pauses, [], message);
+    }
+  });
+
+  test('a missing plan is a fact after one call', () => {
+    const { calls, github, pauses } = access({ plan: NOT_FOUND });
+    assert.equal(github.readFacts().planText, null);
+    assert.equal(calls.length, 4);
+    assert.deepEqual(pauses, []);
+  });
+
+  test('a write that fails with a server error is not repeated', () => {
+    const writes = [
+      (github) => github.changeLabels({ add: ['factory-status:review'], remove: [] }),
+      (github) => github.comment('Task 1 is done.'),
+      (github) => github.dispatchTaskRun({ actor: 'octocat' })
+    ];
+    for (const write of writes) {
+      const { calls, github, pauses } = access({ write: GATEWAY_TIMEOUT });
+      assert.throws(() => write(github), GATEWAY_TIMEOUT);
+      assert.equal(calls.length, 1);
+      assert.deepEqual(pauses, []);
+    }
   });
 });
 

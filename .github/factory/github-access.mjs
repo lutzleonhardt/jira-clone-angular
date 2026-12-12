@@ -22,6 +22,12 @@ const TASK_LOG_SLUG = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 // Anyone can comment on a pull request of a public repository; only the bot's text is trusted.
 const BOT_COMMENT_BODIES = '[.[] | select(.user.login == "github-actions[bot]") | .body]';
 
+// The pauses before the second to the fifth try of a read. The jobs that read have a timeout
+// above their sum.
+const READ_PAUSES_MS = [10_000, 30_000, 60_000, 90_000];
+// gh names the status of a failed call in its error output, as `HTTP 504`.
+const SERVER_ERROR = /HTTP 50[234]\b/;
+
 /**
  * What GitHub knows about an issue and its work branch `factory/fq-<issue>`.
  * @typedef {object} IssueFacts
@@ -38,23 +44,49 @@ function runGh(args) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
+/** Blocks the process, as every call of `gh` does. @param {number} milliseconds */
+function sleep(milliseconds) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+}
+
 /**
  * @param {object} options
  * @param {string} options.repo owner/name
  * @param {string} options.issue the number of the issue
  * @param {(args: string[]) => string} [options.gh] runs `gh`; replaced in the test
+ * @param {(milliseconds: number) => void} [options.pause] waits between two tries of a read;
+ *   replaced in the test
  */
-export function createGitHubAccess({ repo, issue, gh = runGh }) {
+export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
   const workBranch = `factory/fq-${issue}`;
   const planPath = `docs/work/fq-${issue}/plan.md`;
   const taskLogDirectory = `docs/work/fq-${issue}/task-log/`;
   const inRepo = ['--repo', repo];
 
+  // Only a read is tried again after a server error: a write whose answer was lost would be
+  // done twice. Each repetition is a line of the job log.
+  function read(args) {
+    for (const pauseMs of READ_PAUSES_MS) {
+      try {
+        return gh(args);
+      } catch (error) {
+        const status = SERVER_ERROR.exec(String(error.stderr))?.[0];
+        if (status === undefined) {
+          throw error;
+        }
+        const call = `gh ${args.slice(0, 2).join(' ')}`;
+        console.error(`read repeated in ${pauseMs / 1000} s after ${status}: ${call}`);
+        pause(pauseMs);
+      }
+    }
+    return gh(args);
+  }
+
   // A missing branch or file is a fact. Every other failure stays an error: read as "nothing
   // there", it would start a run on an issue that has a pull request or a plan.
   function apiOrNull(args) {
     try {
-      return gh(['api', ...args]);
+      return read(['api', ...args]);
     } catch (error) {
       if (String(error.stderr).includes('HTTP 404')) {
         return null;
@@ -64,19 +96,19 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
   }
 
   function readLabels() {
-    const names = gh(['issue', 'view', issue, ...inRepo, '--json', 'labels', '--jq', LABEL_NAMES]);
-    return JSON.parse(names);
+    const labels = ['--json', 'labels', '--jq', LABEL_NAMES];
+    return JSON.parse(read(['issue', 'view', issue, ...inRepo, ...labels]));
   }
 
   function readPullRequest() {
     const open = ['--head', workBranch, '--state', 'open'];
     const numbers = ['--json', 'number,isCrossRepository', '--jq', OWN_PULL_REQUEST_NUMBERS];
-    return JSON.parse(gh(['pr', 'list', ...inRepo, ...open, ...numbers]))[0] ?? null;
+    return JSON.parse(read(['pr', 'list', ...inRepo, ...open, ...numbers]))[0] ?? null;
   }
 
   function readPlan() {
     const path = `repos/${repo}/contents/${planPath}?ref=${workBranch}`;
-    return apiOrNull(['-H', 'Accept: application/vnd.github.raw+json', path]);
+    return apiOrNull([path, '-H', 'Accept: application/vnd.github.raw+json']);
   }
 
   /** @returns {Pick<IssueFacts, 'commits' | 'files'>} */
@@ -133,7 +165,7 @@ export function createGitHubAccess({ repo, issue, gh = runGh }) {
     readBotComments(pullRequest) {
       // One page: the oldest 100 comments of the pull request.
       const comments = `repos/${repo}/issues/${pullRequest}/comments?per_page=100`;
-      return JSON.parse(gh(['api', comments, '--jq', BOT_COMMENT_BODIES]));
+      return JSON.parse(read(['api', comments, '--jq', BOT_COMMENT_BODIES]));
     },
 
     /** Adds and removes labels in one call. @param {{ add: string[], remove: string[] }} change */

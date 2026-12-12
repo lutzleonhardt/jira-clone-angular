@@ -107,7 +107,18 @@ A command applied in the seconds after a run has removed the command label and b
 
 ## When a status label is stuck
 
-`factory-status:running` outlives its run when `transition_end` does not run or fails, which a forced cancellation of the run can cause. It also stays when the next run of a chain was started and never reaches `transition_start`. Every later command is ignored then, and its label stays on the issue. Remove `factory-status:running` and the command label by hand, then apply the command again.
+The factory holds through a short outage of the GitHub API by itself. A read that GitHub answers with HTTP 502, 503 or 504 is tried again, up to four times with pauses of 10, 30, 60 and 90 seconds, in `transition_start` as in `transition_end`; the job log has a line `read repeated` for each of them. A write is not tried again: a comment whose answer was lost would be posted twice.
+
+When the end step of `transition_end` fails all the same, a last step of that job sets `factory-status:blocked` in place of every other status label, removes the command labels and comments that the end step failed, with the link to the run. That step reads nothing, so `factory-status:blocked` says less than usual here: the run may have reached its result. Read the pull request and the work branch, then apply the command that fits. It need not be the command of that run: after a plan run whose commit is on the work branch, `factory:implement` comes next.
+
+`factory-status:running` still outlives its run in four cases:
+
+- The outage outlasts the job: the last step writes through the same API, and its writes are not tried again.
+- `transition_end` does not run or cannot check out the factory scripts, which a forced cancellation of the run can cause.
+- `transition_start` fails after it has set the label: the agent and `transition_end` are skipped then.
+- The next run of a chain was started and never reaches `transition_start`.
+
+Every later command is ignored then, and its label stays on the issue. See that no run is active, remove `factory-status:running` and the command label by hand, and read the work branch before the next command.
 
 ## Live checks
 

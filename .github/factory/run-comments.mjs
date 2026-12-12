@@ -15,6 +15,11 @@ const NO_COUNT_COMMENT =
 export const DISPATCH_FAILED_COMMENT =
   'The chain stopped: the next task run could not be started. ' +
   'Apply `factory:implement` to continue.';
+// It names no command: the run may have reached its result before its end step failed.
+const END_FAILED_COMMENT =
+  'The end step of this run failed, so the factory does not know what the run reached, and the ' +
+  `issue is now \`${BLOCKED}\`. Read the pull request and the work branch, then apply the ` +
+  'command that fits: it need not be the command of this run.';
 
 // A comment holds at most 65,536 characters. These two bounds keep the task list far below it.
 const MAX_LISTED_TASKS = 50;
@@ -33,6 +38,11 @@ const MAX_TITLE_LENGTH = 120;
 export function startedComment(decision, runLink) {
   const what = decision.kind === 'task' ? `task ${decision.task.number}` : `a ${decision.kind} run`;
   return `Started ${what}.\n\nRun: ${runLink}`;
+}
+
+/** The comment of a run whose end step failed. @param {string} runLink */
+export function endFailedComment(runLink) {
+  return `${END_FAILED_COMMENT}\n\nRun: ${runLink}`;
 }
 
 function missingResult(kind, task) {
