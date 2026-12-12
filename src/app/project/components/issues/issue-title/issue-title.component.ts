@@ -24,6 +24,10 @@ export class IssueTitleComponent implements OnChanges {
   }
 
   onBlur() {
+    if (!this.titleControl.value?.trim()) {
+      this.titleControl.setValue(this.issue.title);
+      return;
+    }
     this._projectService.updateIssue({
       ...this.issue,
       title: this.titleControl.value
