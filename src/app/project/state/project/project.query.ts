@@ -29,6 +29,15 @@ export class ProjectQuery extends Query<ProjectState> {
           .sort((a, b) => a.listPosition - b.listPosition))
     );
 
+  issueCountByStatus$: Observable<Record<IssueStatus, number>> = this.issues$.pipe(
+    map((issues) => {
+      const counts = {} as Record<IssueStatus, number>;
+      Object.values(IssueStatus).forEach((status) => (counts[status] = 0));
+      issues.forEach((issue) => counts[issue.status]++);
+      return counts;
+    })
+  );
+
   issueById$(issueId: string){
     return this.issues$.pipe(
       delay(500),
