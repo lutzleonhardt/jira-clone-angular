@@ -1048,42 +1048,35 @@ Read the three answers in the task log and open the run linked for question B: i
 - A probe needs temporary commits on `origin/master`, because a label starts the workflow of the default branch. Pushing and every GitHub-side step need the user's go-ahead, and `gh` has no login inside the session sandbox.
 - A run of the probe of 2026-12-08 took about five minutes and 7 to 15 AI credits.
 
-## Task 16: Record the baseline review of the pull requests 36 and 38
+## Task 16: Start the results file with the runs of the first two slices
 
-**Depends on:** nothing. It has to be done before a closing run touches issue 35 or issue 37.
+**Without the review** (user decision of 2026-12-11): this block also asked for a first human review of the pull requests 36 and 38, as the value the new flow is compared with, and for a comparison of that review with the findings of the probe's reviewer on the commit `9d231c4`. The user does not review the two pull requests; the slice relies on the review inside the run. The two instructions and the criteria T16-AC-02 and T16-AC-03 are removed. No baseline review exists, and nothing holds a closing run back from issue 35 or issue 37.
+
+**Depends on:** nothing.
 
 **Instructions**
 
-Start the results file with the runs the factory has made so far, and record the first human review of factory pull requests. The pull requests 36 and 38 are what the second slice produces: a plan, task commits with their logs, no review inside the run and no description. Their review is the value the new flow is compared with.
+Start the results file with the runs the factory has made so far.
 
 1. **Results file** `.github/factory/results.md`, one row per real run of both slices; runs with a stub agent do not count. Columns: issue, stage (plan, task N or single task), reach of the change (`leaf` or `shared`), run link, duration, cost in AI credits, outcome, size of the task log. The task logs hold the numbers: `task-6-draft-pr-skill.md`, `task-12.2-plan-run-real-planner.md`, `chore-kit-pin-first-test-point.md`, `task-13.1-task-run-green-path.md` and the table in Test Evidence of `task-13.2-task-run-blocked-path.md`.
-2. **The review.** The user reviews pull request 36 (issue 35, three task commits) and pull request 38 (issue 37, a single-task run) as they are. Prepare nothing that shortens it: no summary of the diff and no list of things to look at. Record per pull request:
-   - the minutes the review took, as the user's own rough figure;
-   - whether it would merge unchanged; merging itself is the user's decision and no part of this task;
-   - every change the user made or asked for, tagged `mechanics` or `decision`;
-   - the reach of the change.
-3. **Human against reviewer.** Where the log of Task 15 holds the findings of its reviewer subagent on the commit `9d231c4`, list for that commit which findings both have, which only the human has and which only the subagent has.
-4. **README.** Link the results file in the table of parts.
+2. **README.** Link the results file in the table of parts.
 
 **Acceptance**
 
 - **T16-AC-01** — Every real run of the first two slices is a row with issue, stage, reach, run link, duration, cost in AI credits, outcome and, for a task run, the size of its log.
-- **T16-AC-02** — The pull requests 36 and 38 each have their review minutes, whether they would merge unchanged, and every change of the reviewer with its tag `mechanics` or `decision`.
-- **T16-AC-03** — For a commit that a human and the probe's reviewer both read, the record says which findings both have and which only one of them has.
 
 **Quick functional check**
 
-Open the results file next to the run list of the fork: every real run has a row, and both pull requests have a review record with minutes and tagged changes.
+Open the results file next to the run list of the fork: every real run has a row.
 
 **Key Locations**
 
 - New: `.github/factory/results.md`
 - `.github/factory/README.md` — the table under "Parts"
-- `docs/work/master/task-log/` — the five logs named in instruction 1, and the log of Task 15 for instruction 3
+- `docs/work/master/task-log/` — the five logs named in instruction 1
 
 **Key Discoveries**
 
-- `mechanics` is a reviewer change that a check or a rule could have caught: a missed case, a rule violation, a weak test. `decision` is a different choice between valid implementations. Only mechanics can later become deterministic checks.
 - Reach: `leaf` is a change inside one page or component; `shared` touches code that many files import, as `src/app/project/state/` and `src/app/interface/` do. It is recorded by hand; no tool computes it in this slice.
 - One AI credit is $0.01 according to the gh-aw docs.
 - Measured so far: a single-task run takes 6.5 to 8.6 minutes and 12 to 19 AI credits, a plan run 6 to 7 minutes and 23 to 43 credits, a task run 8 to 9 minutes and 28 to 41 credits. A run that stops costs about as much as one that finishes.
@@ -1217,7 +1210,7 @@ Give a chain an end of its own: after the last task one more run starts, the clo
 8. **Live checks on the fork,** after the user's go-ahead:
    - `factory:implement` on issue 32, whose pull request 33 holds five closed tasks: one closing run by label, title and body replaced, `factory-status:review`.
    - A chain whose last task run dispatches the closing run: on a fixture issue of `.github/factory/fixture.sh`, or on a small planned issue.
-   - Not on issue 35 or issue 37 before Task 16 has recorded their review.
+   - Issue 35 and issue 37 are free for a closing run as well: Task 16 recorded no review of their pull requests (user decision of 2026-12-11).
 
 **Acceptance**
 
@@ -1488,6 +1481,8 @@ Apply `factory:implement` to issue 32 and open pull request 33: the first line o
 
 ## Task 24: Record the validation of the third slice
 
+**Without the human review** (user decision of 2026-12-12): the user reviews no pull request of the factory in this slice. Instructions 3 and 4 and the criterion T24-AC-02 are not carried out. The questions of instruction 6 that need a human review are recorded as not measured: what a human finds against the review per task, whether the human agrees with a declined finding, what a reviewer missed in the description, whether the reach shows in a review, and the share merged unchanged. The decision on the reach report in T24-AC-04 then has no measurement behind it. The text below is kept as written.
+
 **Depends on:** Task 23.
 
 **Instructions**
@@ -1510,7 +1505,7 @@ Record what the runs of this slice showed, and the first reviews of pull request
    - What do the review and the quality check add to a task run, in minutes and AI credits?
    - Does the description let a review start without opening a log, and what did the reviewer miss in it?
    - Does the reach of a change show in the review minutes and in the changes of the reviewer?
-   - What share of the pull requests merged unchanged, against the baseline of Task 16?
+   - What share of the pull requests merged unchanged?
    - The nine questions of the second slice, from the logs of Tasks 8 to 13.2 where those hold the evidence.
 7. **Limits.** With the measured values of the slice: propose limits for a task run and a closing run, and change them only on the user's word.
 
@@ -1540,7 +1535,7 @@ Open the results file next to the run list of the fork: every real run of the sl
 - Reach is recorded by hand as `leaf` or `shared`. Whether it shows in the review minutes and in the changes of the reviewer decides if the reach report of the target design is built; nothing computes it in this slice.
 - Seed issues are written for the playground, so that the expected outcome is known and the fix cannot already be public.
 - The nine questions of the second slice: whether lint, tests and build run inside the sandbox; whether Copilot CLI loads and follows a skill; whether the labels are correct after a cancelled and a timed-out run; what one run costs; whether a plan from a run is approved unchanged; whether plan block and predecessor log carry a fresh run; what a chain costs per task; whether the chain holds over more than two hops and after a block; whether Copilot CLI passes skill arguments.
-- No factory pull request had been reviewed or merged by a human before Task 16.
+- No factory pull request has been reviewed or merged by a human before this task: Task 16 recorded the runs and no review.
 - One AI credit is $0.01. The cost of a run is in gh-aw's run data (`gh aw logs`, `gh aw audit`) and in the footer of gh-aw's comment for the run.
 - The register asks to decide what stays on the fork of the live checks of all slices: issues, draft pull requests and work branches. That decision is the user's, after the reviews.
 - `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.

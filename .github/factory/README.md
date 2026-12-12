@@ -86,6 +86,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |
 | [`gates.sh`](gates.sh), [`gates.md`](gates.md) | The gate: lint, tests and a production build behind one verdict line. |
 | [`models.md`](models.md) | Which models work as the agent of a run and as its reviewer, in which mode of the engine and on which Copilot plan, as measured. |
+| [`results.md`](results.md) | The real runs of the factory, one row per run: stage, reach, duration, cost in AI credits and outcome. |
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
 | [`run-comments.mjs`](run-comments.mjs) | The wording of the comments a run leaves on its issue. |
