@@ -163,4 +163,4 @@ A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the 
 ./.github/factory/fixture.sh <owner/repo> clean <issue>                    # close the fixture, delete its branch
 ```
 
-A task run with its review takes eight to twelve minutes from its start to its end.
+A task run with its review takes seven to twelve minutes from its start to its end, a closing run six to seven.

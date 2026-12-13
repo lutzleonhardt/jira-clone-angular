@@ -76,9 +76,20 @@ Three things of this chain were arranged for the live check of Task 18. The text
 
 The commit of task 2 also changes `tsconfig.spec.json`, a file outside its component.
 
+## Third slice, the chain on the fixture issue 43, 2026-12-13
+
+Duration: from the creation of the run to its last update. Source: [`task-19.2-closing-run-stub-agent.md`](../../docs/work/master/task-log/task-19.2-closing-run-stub-agent.md). The reviewer of the task run is a subagent on `claude-opus-5.5`.
+
+Issue 43 was a fixture of `fixture.sh`: its plan has one task, which adds a line to a notes file next to the plan. The run changes no code, so its figures are those of a task run with its review before any work on the application. The issue, its pull request and its branch were removed after the check.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 43 | task 1 | — | [49149834261](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49149834261) | 7.1 min | 62.8 (27.9) | commit `eb0d543`, the last task of pull request 44; review: no findings; the closing run started by itself | 1,376 bytes |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
+- The closing runs of Task 19.2, whose agent writes a placeholder in place of the description: the runs 49148400651 on issue 32, 49150531620 on issue 43 and 49151725255 on issue 35, each 6.1 to 6.8 minutes and 13.4 to 13.5 credits, and run 49151380711 on issue 35, which was cancelled for the check.
 - The probes of Tasks 8 and 15 and of `chore-probe-chain-and-subagent`.
 - The toolchain check on issue 8, run 46638821481, 12.4 credits: an interim prompt had the agent run the gate and report its verdict.
 - Runs whose command started no agent: a rejected command and a second label event.

@@ -8,9 +8,9 @@ Put the closing run that Task 19.1 decides into the workflow `factory-implement`
 
 DONE
 
-The workflow, its lock file, the two scripts and the two documents are in the working tree. Nothing is committed and nothing is pushed. No independent review has been performed.
+The implementation landed as `4f6e554` and was pushed on the user's go-ahead, together with the commits `f4b69f0` and `00079e6`. On it the live checks of instruction 4 ran on the fork on 2026-12-13, six runs on four issues: a closing run by label on issue 32, a rejected command on issue 37, a task run and the closing run it dispatched on the fixture issue 43, and on issue 35 a cancelled closing run and its retry. Every check ended as expected. Not seen live: a chain that stops at its cap of ten task runs, which stays with its test, and a closing run on a pull request that is no draft of the factory any more.
 
-Not done yet: the live checks of instruction 4 and their rows in `results.md`. A label-triggered workflow runs from the default branch, so they need the commits of Task 19.1 and of this task on `origin/master`. Until they ran, every criterion that names a run on GitHub is `partial`. Their results come into this log with a second wrap-up, and land as a second commit, as for Task 18.
+The record of the checks is in the working tree and not committed: `results.md`, one sentence of `labels.md`, one entry of `docs/improvements.md` and this log. No independent review has been performed.
 
 ### Runtime model
 
@@ -45,8 +45,10 @@ The agent of a closing run reads nothing and commits nothing. `safe_outputs` ski
 - `.github/workflows/factory-implement.lock.yml` (modified) — compiled from the source by `compile.sh`
 - `.github/factory/live-check.sh` (modified) — the usage text of `runs` says one run more than the open tasks; the summary prints title, draft state, base and the first line of the body of the pull request
 - `.github/factory/fixture.sh` (modified) — the plan has one task in the form a plan run writes; the printed call of `live-check.sh` expects two runs; the loop over tasks and `task_count` are gone
-- `.github/factory/labels.md` (modified) — the section "The closing run"; the table of commands, the table of the ends of a task run, the status diagram, the paragraphs on the outcome, on gh-aw's comment, on starting and retrying, and "Live checks"
+- `.github/factory/labels.md` (modified) — the section "The closing run"; the table of commands, the table of the ends of a task run, the status diagram, the paragraphs on the outcome, on gh-aw's comment, on starting and retrying, and "Live checks"; after the live checks the durations of a task run and of a closing run
 - `.github/factory/README.md` (modified) — the intro, the list under "A plan and its chain of task runs" and the section "Labels"
+- `.github/factory/results.md` (modified) — the section of the chain on the fixture issue 43 with the row of its task run; the closing runs of this task under "Left out"
+- `docs/improvements.md` (modified) — the entry on the plan of `fixture.sh` is closed
 - `docs/work/master/task-log/task-19.2-closing-run-stub-agent.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -59,6 +61,8 @@ The agent of a closing run reads nothing and commits nothing. `safe_outputs` ski
 - `unattended/task-run/SKILL.md` of the kit at the pin `c852292`, read through the API of GitHub: its phase Brief and the list `## What stops a run`
 - `docs/improvements.md` — the entry on the plan of `fixture.sh`
 - A search for stale sentences on the end of a chain also printed single lines of the three specs under `docs/specs/`; nothing of them went into the change
+- On the fork, for the live checks, through the API without a login: the six runs and the jobs of the cancelled one, the label events of issue 43, the comments of the issues 32 and 43, the rename events of pull request 33, the bodies of the pull requests 33, 36 and 44, the list of open pull requests before the first check and after the checks, the commit `eb0d543` and the task log it added
+- With a login: the artifact `agent` of the runs 49148400651, 49149834261, 49150531620 and 49151725255 (`agent_usage.json`, `agent-session.jsonl`), the artifact `usage` of run 49149834261 (`agent/token_usage.jsonl`), the job logs of the runs 49148400651, 49149834261 and 49150531620, and the log of the job `transition_end` of the cancelled run 49151380711
 
 ### Key Decisions
 
@@ -85,34 +89,43 @@ Made while building:
 - **`README.md` changes outside its section "Labels":** "It ends with `factory-status:review` after the last task" would be false.
 - **`results.md` is untouched** until a run of this task exists.
 
+— session 2026-12-13, after the commit `4f6e554`
+
+Decided by the user:
+
+- **The push of the three commits, then the checks in two stages:** first issue 32 and issue 37, which cost one run with an agent; the fixture and issue 35 only after issue 32 had ended `factory-status:review`.
+- **The fixture is removed once its chain was read.**
+
+Made while recording:
+
+- **The closing runs of this task are no rows of `results.md`.** The page counts a run as real when its agent was to start on the final skill of its stage, and it lists runs with a stub under "Left out". The four closing runs stand there, with their runs, durations and credits. The task run on the fixture is a row: its agent ran `factory-task` and `task-run` with a review. The Key Locations say "the rows of the live checks"; read by the rule of the page that is this one row. The user has not confirmed this reading.
+- **The entry of `docs/improvements.md` on the plan of `fixture.sh` is closed,** now that a chain ran on the new plan. This supersedes the scope note of the first wrap-up that left it open.
+- **`labels.md` states the duration of a closing run,** six to seven minutes, and that of a task run with its review as seven to twelve, with the run on the fixture. This supersedes "not known yet and not stated" above.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - A run of `factory-implement` whose start step decides the kind `close` starts its agent, and that agent has one way to write: one update of title and body of a pull request whose title starts with `[factory] `.
-  - `fixture.sh new` leaves a plan whose only task is open, so that `factory:implement` starts a task run that ends with a dispatched closing run; its printed call of `live-check.sh` waits for two runs.
-  - `labels.md` and `README.md` say that `factory:implement` on a plan whose tasks are all done starts a closing run, and that the issue keeps `factory-status:running` from the last task run to the end of the closing run.
+  - A run of `factory-implement` whose start step decides the kind `close` starts its agent, and that agent has one way to write: one update of title and body of a pull request whose title starts with `[factory] `. Seen in three runs, each with exactly one tool call.
+  - The last task run of a chain leaves `factory-status:running` and dispatches the closing run, and the issue gets `factory-status:review` when the closing run has ended. Seen on the fixture issue 43, whose plan `fixture.sh new` wrote.
+  - A closing run that ends without its description leaves `factory-status:blocked`, and `factory:implement` runs it again. Seen on issue 35.
 - **Plan deviations:**
   - Instruction 2, "A chain is expected to start one run more than its open tasks" → the usage text of `live-check.sh` and the call that `fixture.sh` prints; the script itself counts nothing → it takes the number as an argument. Added: the summary prints the pull request.
   - Instruction 3 names two sections of `labels.md` and "Labels" of `README.md` → more passages of both changed, see Files Modified → they described the end of a chain as it was.
-  - Instruction 4, the live checks → not run in this session → they need the push; see Status.
-  - Key Locations, `results.md` → not changed yet → no run of this task exists.
+  - Instruction 4 names two live checks and two free issues → four checks: issue 32, issue 37 for the rejection, a fixture, and issue 35 with a cancelled closing run and its retry; user.
+  - Key Locations, `results.md`, "the rows of the live checks" → one row, of the task run; the closing runs under "Left out" → the rule of the page for runs with a stub; session, not confirmed by the user.
   - Key Discoveries, "align the fixture first if the live check uses it" → aligned, and cut from four tasks to one; user.
-  - Beyond the block: the live check on issue 35 with a cancelled closing run; user.
-  - Size: the briefing named 7 files → 6 so far, plus this log; `results.md` follows.
+  - Size: the briefing named 7 files → 7, plus `docs/improvements.md` and this log.
 - **Assumptions / choices:**
-  - The agent sends the title and the body as written, without the backticks of their code spans, as the agent of the probe of Task 15 did.
-  - `${{ github.event.issue.number }}` in the new section resolves in a dispatched run as in a labeled one: the lock file binds it to `github.event.issue.number || inputs.item_number`, as for the section of a task run.
-  - `target: "*"` lets the call reach every pull request with the prefix, not only the one of the issue. That the update goes to the right one rests on the number in the prompt; a wrong number would leave the issue `factory-status:blocked`, because its own pull request lacks the footer, and would change another draft of the factory.
-  - `task-run` at the pin `c852292` takes the block of the fixture: its list of stops names nothing the block lacks. No run has tried it.
-  - `gh pr view --jq` prints the three strings of the new filter one per line and unquoted, as `jq -r` did on sample data.
+  - `target: "*"` lets the call reach every pull request with the prefix, not only the one of the issue. That the update goes to the right one rests on the number in the prompt; a wrong number would leave the issue `factory-status:blocked`, because its own pull request lacks the footer, and would change another draft of the factory. In the three runs the update went to the pull request of the issue, and no other open pull request changed.
+  - Four assumptions of the first wrap-up held in the live checks, and Test Evidence has each: the agent sends title and body as written, without the backticks of their code spans; the number of the issue resolves in a dispatched run; `task-run` at the pin `c852292` takes the block of the fixture; `gh pr view --jq` prints the three strings of the new filter one per line.
 - **Scope notes:**
   - The plan and the output of `fixture.sh` changed for everyone who uses it, not only for this live check.
   - No `.mjs` file and no skill changed. The decisions and comments of a closing run are those of Task 19.1.
-  - The entry of `docs/improvements.md` on the plan of `fixture.sh` is not ticked: the aligned plan has not been through a run.
+  - The placeholder replaced the bodies of the pull requests 33 and 36 on the fork; the body of pull request 33 held `Fixes #32` before.
 - **Read next:**
   - `.github/workflows/factory-implement.md`, the list of kinds and the section "Closing run" — the whole behavior of the agent of a closing run is these lines, and no test runs them.
-  - `.github/factory/fixture.sh`, `plan_text` — a hand-written plan block that a real `task-run` has to accept on the first try.
-  - `.github/factory/labels.md`, "The closing run" and the status diagram — the statements a maintainer acts on, written before any closing run ran.
+  - `.github/factory/results.md`, the new section and "Left out" — whether the closing runs with the placeholder belong there or in rows.
+  - `.github/factory/labels.md`, "The closing run" and the status diagram — the statements a maintainer acts on.
 
 ### Test Evidence
 
@@ -134,81 +147,132 @@ Temporary probes:
 - `unattended/task-run/SKILL.md` of the kit at the pin, fetched through `gh api` into `$TMPDIR` to read what a plan block has to hold. The file is removed.
 - Two copies of lock files and a file of checksums under `$TMPDIR`, for the comparisons above. They are removed.
 
-Not tested: everything on GitHub. No closing run has started, the agent has not read the new section, no chain has run on the new fixture, and the new lines of `live-check.sh` have not called `gh`. The Mermaid diagram of `labels.md` was not rendered.
+Not tested at that point: everything on GitHub. The live checks below ran it.
+
+— session 2026-12-13, after the commit `4f6e554`
+
+The live checks, on the fork, on 2026-12-13. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. Each watch is one call of `./.github/factory/live-check.sh`; the push and the `gh` calls that need a login ran outside the session sandbox. Every run ran the workflow of `origin/master` at `4f6e554`.
+
+| Check | Run | Event | Kind | Duration | AI credits | Status at the end |
+|---|---|---|---|---|---|---|
+| `32 implement` | 49148400651 | `issues` | close | 6.1 min | 13.5 | `factory-status:review` |
+| `37 implement` | 49149111109 | `issues` | none: rejected | about 1 min | none | unchanged, `factory-status:review` |
+| `43 implement plain 2` | 49149834261 | `issues` | task 1 | 7.1 min | 62.8, of them 27.9 the reviewer | stays `factory-status:running` |
+| | 49150531620 | `workflow_dispatch` | close | 6.4 min | 13.4 | `factory-status:review` |
+| `35 implement cancel` | 49151380711 | `issues` | close, cancelled | 2.8 min | not read | `factory-status:blocked` |
+| `35 implement` | 49151725255 | `issues` | close | 6.8 min | 13.4 | `factory-status:review` |
+
+"Duration" is the time from the creation of a run to its last update, the credits those of `agent_usage.json`.
+
+Issue 32, pull request 33:
+
+- The issue went from `factory-status:review` to `factory-status:running` and back to `factory-status:review`; all eight jobs succeeded.
+- Job logs: `decision: {"action":"run","kind":"close"}` in `transition_start`; in `transition_end` `closing: {"descriptionWritten":true,"factoryDraft":true}`, then `decision: {"status":"factory-status:review","nextRun":null,"comment":null}`. This is the first run of the end step for the kind `close`.
+- The session has one tool call, `safeoutputs-update_pull_request`.
+- Pull request 33: at 18:46:47 `github-actions[bot]` renamed it from "[factory] Plan of issue 32" to "[factory] Closing run of issue #32". Its body is the sentence of the placeholder, then `> Generated by [Factory implement](<run url>) for #32 · copilot · sonnet55 · \~14 AIC · ⌖ \~1 AIC · ⊞ 5.5K · [◷](<link to a search>)`, the line `> <sub>Add label <em>factory:implement</em> to run again</sub>` and two HTML comments. It is a draft against `master`. This is the footer of a labeled run with ` for #<issue>`, which the log of Task 19.1 left to read.
+- Before the run the body was "Holds the plan of issue #32.", a line `- Fixes #32` and the footer of the plan run.
+- The six other open pull requests, 42, 38, 36, 23, 17 and 11, have the same `updated_at` after the run as before.
+- Comments on the issue: "Started the closing run." with the link to the run, then "The closing run wrote the description of pull request #33. Review the pull request." with `Usage: copilot · sonnet55 · \~14 AIC · ⌖ \~1 AIC · ⊞ 5.5K` and the link.
+
+Issue 37, pull request 38, which has no plan:
+
+- `transition_start` and `transition_end` succeeded; `agent`, `detection`, `safe_outputs` and `conclusion` were skipped.
+- Comment: "The factory started no run: the open pull request of this issue has no plan, so there is no task to implement and no plan to update. …". The command label is gone, the status label and pull request 38 are unchanged.
+
+The fixture issue 43, pull request 44, branch `factory/fq-43` from `master` at `4f6e554`:
+
+- Label events of the issue: 18:55:09 `factory:implement` set, 18:55:48 removed, 18:56:02 `factory-status:running` set; then nothing until 19:07:43, when `factory-status:review` was set and `factory-status:running` removed.
+- The task run: `decision: {"action":"run","kind":"task","task":{"number":"1","title":"Add a line to the notes"}}`, and at its end `decision: {"status":"factory-status:running","nextRun":{"kind":"close"},"comment":null}`. Its comment: "Task 1 is done: eb0d543…", the link to the log, "The plan has no open task left. The closing run starts by itself and writes the description of the pull request.", the usage and the link to the run.
+- The commit `eb0d543`, "task-1: Add a line to the notes", adds `docs/work/fq-43/notes.txt` with one line and `docs/work/fq-43/task-log/task-1-add-notes-line.md`, 1,376 bytes. The log has the verdict line of a green gate, `Own decisions` and `Review findings` with `none`, and T1-AC-01 as passed. The hand-written block of the fixture went through `task-run` on its first try.
+- The session of the task run has the events `subagent.started` and `subagent.completed` for `general-purpose` on `claude-opus-5.5`. `token_usage.jsonl`: 5 requests on `claude-opus-5.5` with 27.9 credits, 17 on `claude-sonnet-5.5` with 34.8.
+- The closing run was created at 19:01:46, before the run of the task had its last update at 19:02:16, and waited as `pending` in between. Its job logs have the same three lines as on issue 32, and its session has one tool call. The footer of the body of pull request 44 has no ` for #<issue>`, as for a dispatched run.
+- Pull request 44 afterwards: "[factory] Closing run of issue #43", a draft against `master`, with the commits `cee4b45` and `eb0d543`.
+- `fixture.sh <repo> clean 43` closed pull request 44 and issue 43; the ref `factory/fq-43` answers 404.
+
+Issue 35, pull request 36:
+
+- The cancelled run: `factory-status:running` at 19:10:40, cancelled by the script at 19:10:41. The jobs `agent` and `safe_outputs` are cancelled; `detection`, `transition_end` and `conclusion` succeeded. Log of `transition_end`: `closing: {"descriptionWritten":false,"factoryDraft":true}`, then `decision: {"status":"factory-status:blocked","nextRun":null,"comment":null}`. Comment: "This run ended without its description on the open pull request of this issue, so the issue is now `factory-status:blocked`. Apply `factory:implement` to retry." Pull request 36 kept its title "[factory] Plan of issue 35" and its `updated_at` of 2026-12-11.
+- The retry: `factory-status:blocked`, then `factory-status:running`, then `factory-status:review`; all eight jobs succeeded and the session has one tool call. Pull request 36 is "[factory] Closing run of issue #35", a draft against `master`, and its body has the footer of the run with ` for #35`.
+
+At the end the issues 32, 35, 37 and 41 carry `factory-status:review`. Of the open pull requests only 33 and 36 changed, once each.
+
+On the scripts, seen in these calls:
+
+- The new summary of `live-check.sh` printed title, draft state, base and the first line of the body in every check.
+- `gh` writes a hint on `gh event listen` to its error stream after each read of a pull request in a script; it stands in the summary twice when both streams go to one file.
+
+On the final state of the tree, which differs from `4f6e554` in four Markdown files only: `casefile check` → `no checks in …/docs/checks`, exit 0. The tests of the scripts were not run again; no file they read changed.
+
+Temporary files: the artifacts and job logs of the runs lie under `$TMPDIR/run-<run>/`, outside the repository, as do the outputs of the six watches in the job directory of the session.
+
+Not tested: a chain that stops at its cap, live; a closing run on a pull request without the prefix or the draft state, live; the Mermaid diagram of `labels.md` was not rendered.
 
 ### Acceptance Coverage
 
-- **T19.2-AC-01** — partial: the decisions by test, `transitions.test.mjs` "T19.1-AC-01: a task run that did the last open task dispatches the closing run" and `transition-run.test.mjs` "T19.1-AC-04: the last task starts the closing run with the context of its chain"; the plan of the fixture gives the same decisions by hand. That the dispatched run starts its agent and the status stays `running` is the live check on a fixture.
-- **T19.2-AC-02** — partial: the config of the safe output is read in the lock file, target, prefix and `max: 1`. No run has replaced a title or a body; the live check on issue 32 reads pull request 33 and the other open pull requests.
-- **T19.2-AC-03** — partial: by test, `transition-run.test.mjs` "T19.1-AC-03: with its description on the draft it ends as review, with its usage", "… without its description on the pull request it ends blocked" and "… on a pull request that is no draft of the factory it ends blocked". Live: issue 32 for `review`, issue 35 with a cancelled run for `blocked`.
-- **T19.2-AC-04** — partial: by test, `transition-run.test.mjs` "T19.1-AC-02: the command on a plan whose tasks are done starts the closing run" and "T10-AC-04: an open pull request without a plan rejects the command with a comment"; the agent job now starts for that kind. Live: issue 32 and issue 37.
-- **T19.2-AC-05** — passed: `transitions.test.mjs` "T9-AC-04: after the tenth task run with a task open nothing is dispatched", with `factory-status:your-turn`. No live check is planned: it would take ten task runs.
-- **XC-10** (contribution) — by the tests of Task 19.1; the agent job of this task does not write a label. Live with the checks above: no issue keeps `factory-status:running`, the cancelled run included.
-- **XC-11** (contribution) — the safe output is limited to pull requests with the prefix and to one update; the tool refuses `state` and `base`, and `draft: false` has no effect, by the log of Task 15. The end step ends a closing run blocked on a pull request that is no draft against `master` with the prefix. Not seen live.
-- **XC-13** (contribution) — the agent job and the prompt of a single-task run are unchanged except for the wording of the list of kinds; a pull request without a plan gets no closing run, by test. Not seen live in this task.
-- **XC-15** (contribution) — open: the rows of the runs of this task follow with the live checks.
+- **T19.2-AC-01** — passed: by test, `transitions.test.mjs` "T19.1-AC-01: a task run that did the last open task dispatches the closing run" and `transition-run.test.mjs` "T19.1-AC-04: the last task starts the closing run with the context of its chain"; and live on issue 43: run 49149834261 ended with `nextRun: {"kind":"close"}`, run 49150531620 started by `workflow_dispatch` as the kind `close`, and the issue has no label event between `factory-status:running` at 18:56:02 and `factory-status:review` at 19:07:43.
+- **T19.2-AC-02** — partial: verified live, no automated test replaces a title. The runs 49148400651, 49150531620 and 49151725255 each replaced title and body of the pull request of their issue, 33, 44 and 36. Each is an open draft against `master` afterwards whose title starts with `[factory] `, and of the other open pull requests none has a later `updated_at`.
+- **T19.2-AC-03** — passed: by test, `transition-run.test.mjs` "T19.1-AC-03: with its description on the draft it ends as review, with its usage", "T19.1-AC-03: without its description on the pull request it ends blocked" and "T19.1-AC-03: on a pull request that is no draft of the factory it ends blocked"; and live: `factory-status:review` after the three runs with `descriptionWritten: true`, `factory-status:blocked` after the cancelled run 49151380711 with `descriptionWritten: false`. A pull request that is no draft of the factory was not seen live.
+- **T19.2-AC-04** — passed: by test, `transition-run.test.mjs` "T19.1-AC-02: the command on a plan whose tasks are done starts the closing run" and "T10-AC-04: an open pull request without a plan rejects the command with a comment"; and live: the closing runs by label on the issues 32 and 35, the rejection with its comment on issue 37.
+- **T19.2-AC-05** — passed: `transitions.test.mjs` "T9-AC-04: after the tenth task run with a task open nothing is dispatched", with `factory-status:your-turn`. Not seen live: it would take ten task runs.
+- **XC-10** (contribution) — live: no issue kept `factory-status:running` after its last run, neither after the dispatched closing run on issue 43 nor after the cancelled one on issue 35.
+- **XC-11** (contribution) — live for what a closing run does: the three pull requests stayed open drafts with the prefix, and no other pull request changed. That the end step ends blocked on a pull request without the prefix or the draft state is by the tests of Task 19.1.
+- **XC-13** (contribution) — live for a pull request without a plan: issue 37 got no closing run. A single-task run on an issue without a pull request was not part of the checks; its section of the prompt is unchanged.
+- **XC-15** (contribution) — the task run 49149834261 is a row of `.github/factory/results.md`. The four closing runs stand under "Left out" with their figures, see Key Decisions.
 
 ### Open Issues
 
-- The live checks of instruction 4, on issue 32, issue 37, a fixture and issue 35, and their rows in `results.md` (→ Task 19.2, after the push)
-- The duration and the AI credits of a closing run are not in `labels.md`; "Live checks" there states a duration for a task run only (→ Task 19.2, with the live checks)
-- The entry of `docs/improvements.md` on the plan of `fixture.sh` can be closed once a chain ran on the new fixture (→ Task 19.2, with the live checks)
-- From the log of Task 19.1, still open until the first closing run: the end step for the kind `close` has not run, and the footer of a labeled run with ` for #<issue>` was not read from a real body (→ Task 19.2, the live check on issue 32)
 - The description is a placeholder (→ Task 20)
+- The placeholder replaced a body with the line `Fixes #32` on pull request 33, so a merge no longer closes the issue. Pull request 36 began with the same sentence as 33; its old body was not read in full before the run. The description of a closing run has to name the issue in that form again (→ Task 20)
+- Whether the closing runs with the placeholder stay under "Left out" of `results.md` or become rows is the user's call; the closing runs with a real description are rows either way (→ Task 20)
 
 ### Context for Next Task
 
-For the live checks of this task:
+The interface Task 20 builds on:
 
-- Local `master` is two commits ahead of `origin/master`, `f4b69f0` and `00079e6`; the commit of this task is the third. All three have to be pushed first.
-- The calls, with `<repo>` as `lutzleonhardt/jira-clone-angular`:
-  - `./.github/factory/live-check.sh <repo> 32 implement` — one closing run by label; pull request 33 gets the placeholder; `factory-status:review`.
-  - `./.github/factory/live-check.sh <repo> 37 implement` — rejected with a comment, no agent.
-  - `./.github/factory/fixture.sh <repo> new`, then the call it prints, `… implement plain 2` — a task run and the closing run it dispatches; `fixture.sh <repo> clean <issue>` afterwards.
-  - `./.github/factory/live-check.sh <repo> 35 implement cancel` — the closing run is cancelled once the issue is `factory-status:running`; `factory-status:blocked`. Then `… 35 implement` for the retry; `factory-status:review`.
-- What shows that the mechanics work is listed in the log of Task 19.1 under "What a live check shows": the three comments and the line `closing` in the job log of `transition_end`.
-- A first try of the fixture that ends blocked in its task run says something about the plan block of `fixture.sh`, not about the closing run. The closing run can then still be seen on the issues 32 and 35.
-
-For Task 20:
-
-- The work order of a closing run is the section "Closing run" at the end of the prompt of `factory-implement.md`. It names the pull request through `needs.transition_start.outputs.pr_number` and the issue through `github.event.issue.number`.
+- The work order of a closing run is the section "Closing run" at the end of the prompt of `factory-implement.md`. It names the pull request through `needs.transition_start.outputs.pr_number` and the issue through `github.event.issue.number`; both resolved in a labeled and in a dispatched run.
 - The title the run sends has to start with `[factory] `: nothing adds the prefix, and a pull request without it takes no further update and no further push.
 - `update-pull-request` allows one call per run. The body replaces the old one, and gh-aw adds its footer below it; the end step looks for that footer.
 - The agent of a closing run has Node, `node_modules` and the casefile CLI, and the work branches are fetched into its workspace, as for a task run. `skills:` has no skill for a closing run.
 - The prompt of every kind holds the title and the text of the issue, in the section of the single-task run.
 
+Measured, as the floor of a closing run: with one tool call and nothing read it took 6.1 to 6.8 minutes and 13.4 to 13.5 AI credits, in three runs. A task run with its review on a task that changes no code took 7.1 minutes and 62.8 credits.
+
+State of the fork after the checks:
+
+- `origin/master` is at `4f6e554`. The record of the checks is local and not committed.
+- The issues 32 and 35 carry `factory-status:review`; their pull requests 33 and 36 have the title and the body of the placeholder. `factory:implement` on either runs the closing run again, which makes them targets for a live check of the description: 33 holds five task commits with their logs, 36 three.
+- Issue 41 with pull request 42 is untouched: "[factory] Plan of issue 41", with the body of its plan run.
+- Issue 37 with pull request 38 is untouched. The fixture issue 43 and pull request 44 are closed, and the branch `factory/fq-43` is deleted.
+
 Gotchas:
 
+- The dispatched closing run is created while the run of the last task is still open; it waits as `pending` until that run has ended. `live-check.sh` shows both runs open for some seconds.
+- `gh run view <run> --log` fails with "log not found: <job id>" for a run with a cancelled job; `gh run view --job <job id> --log` reads the log of one job.
 - `compile.sh` works inside the session sandbox without access to `api.github.com`; the lock file is the same with it.
-- `gh pr view` needs a login, so the new lines of `live-check.sh` cannot be tried in the sandbox.
+- `gh pr view` needs a login, so the summary of `live-check.sh` cannot be tried in the sandbox.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md                    | 10 ++---
- .github/factory/fixture.sh                   | 37 ++++++++++-------
- .github/factory/labels.md                    | 50 +++++++++++++++--------
- .github/factory/live-check.sh                | 15 +++++--
- .github/workflows/factory-implement.lock.yml | 59 ++++++++++++++++++++++++----
- .github/workflows/factory-implement.md       | 34 +++++++++++++---
- 6 files changed, 152 insertions(+), 53 deletions(-)
+ .github/factory/labels.md                          |   2 +-
+ .github/factory/results.md                         |  11 ++
+ docs/improvements.md                               |   2 +-
+ .../task-log/task-19.2-closing-run-stub-agent.md   | 184 ++++++++++++++-------
+ 4 files changed, 137 insertions(+), 62 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
- M .github/factory/fixture.sh
  M .github/factory/labels.md
- M .github/factory/live-check.sh
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
-?? docs/work/master/task-log/task-19.2-closing-run-stub-agent.md
+ M .github/factory/results.md
+ M docs/improvements.md
+ M docs/work/master/task-log/task-19.2-closing-run-stub-agent.md
 ```
 
-HEAD is `00079e6`, two commits ahead of `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
+HEAD is `4f6e554`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
 
 ### Sessions
 
