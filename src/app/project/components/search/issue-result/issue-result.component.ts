@@ -11,6 +11,11 @@ import { SvgIconComponent } from '../../../../jira-control/svg-icon/svg-icon.com
 })
 export class IssueResultComponent {
   @Input() issue: JIssue;
+  @Input() term: string;
+
+  get titleHtml() {
+    return IssueUtil.highlight(this.issue?.title, this.term);
+  }
 
   get issueTypeIcon() {
     return IssueUtil.getIssueTypeIcon(this.issue?.type);

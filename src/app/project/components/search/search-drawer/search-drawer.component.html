@@ -14,7 +14,8 @@
       @for (issue of results; track issue) {
         <issue-result
           (click)="openIssueModal(issue)"
-        [issue]="issue"></issue-result>
+        [issue]="issue"
+        [term]="searchControl.value"></issue-result>
       }
     } @else {
       <div class="pt-10 flex flex-col justify-center items-center">
