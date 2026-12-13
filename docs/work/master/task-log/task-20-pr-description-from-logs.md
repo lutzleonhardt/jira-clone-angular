@@ -8,7 +8,9 @@ Replace the placeholder of the closing run by a description of the pull request 
 
 DONE
 
-The implementation is complete in the working tree and not committed. Not done yet: the live checks of instruction 4, which need this change on `origin/master` and the user's go-ahead. Until they ran, every acceptance criterion rests on three local dry runs and on the tests of the scripts; `results.md` and `docs/improvements.md` follow with the record of the live checks. No independent review has been performed.
+The implementation landed as `6becac9` and was pushed on the user's go-ahead. On it the two live checks of this task ran on the fork on 2026-12-13, and both ended as expected: a closing run on issue 32 wrote the title and the description of pull request 33 from its five task logs, and a closing run on the fixture issue 45, whose task commit has no log, changed nothing on its pull request and ended `factory-status:blocked`.
+
+Not done: the user's reading of that description against its logs, which instruction 4 asks for. It is an entry of the improvements register now. The record of the checks is in the working tree and not committed: `results.md`, one sentence of `labels.md`, three entries of `docs/improvements.md` and this log. No independent review has been performed.
 
 ### Runtime model
 
@@ -49,7 +51,9 @@ The agent reads only: no commit and no push. The commits of the tasks reach it t
 - `.github/factory/transition-run.mjs` (modified) — `taskCommitsOf` and the output `task_commits` of the start step: for a closing run the commit of every task of the plan
 - `.github/factory/transition-run.test.mjs` (modified) — the six expected outputs of a start have the new field; one new test for a task that was committed twice
 - `.github/factory/README.md` (modified) — the end of a chain without the placeholder; a paragraph that starts the review at the description; `factory-close` in the section on the kit and in the table of parts
-- `.github/factory/labels.md` (modified) — "The closing run": what each part of the description holds and where it comes from, and what happens on a work branch without a task log
+- `.github/factory/labels.md` (modified) — "The closing run": what each part of the description holds and where it comes from, and what happens on a work branch without a task log; after the live checks the duration of a closing run
+- `.github/factory/results.md` (modified) — the stage `closing`; the section of the two closing runs of this task with their rows; the closing runs of Task 19.2 under "Left out" in the past tense
+- `docs/improvements.md` (modified) — the entry on the description is closed without the screenshots, which get an entry of their own; the user's reading of the description as a new entry
 - `docs/work/master/task-log/task-20-pr-description-from-logs.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -63,6 +67,9 @@ The agent reads only: no commit and no push. The commits of the tasks reach it t
 - The kit at the pin `c852292`, through the API of GitHub: `unattended/task-run/SKILL.md`, lines 200 to 434, which hold the sorting of the findings and the layout of a task log
 - gh-aw at the tag `v1.2.2`, through the API of GitHub: of `actions/setup/js/sanitize_content_core.cjs` the function `neutralizeBotTriggers` and, by search, the allowed domains; `update_pull_request.cjs` by search; of `safe_outputs_tools.json` the tool `update_pull_request`
 - `docs/improvements.md` — its head and the entry on the description of a pull request
+- On the fork, for the live checks, through the API without a login: the runs 49160070029 and 49167015231 with their jobs, pull request 33 before and after its run, pull request 46, the list of open pull requests before and after each check, the comments of the issues 32 and 45, the comparison and the tree of `factory/fq-45`, and the head of `master` with the skill file on it
+- With a login: the issues that pull request 33 closes; the job logs of both runs for their lines `facts`, `decision` and `closing`; the artifact `agent` of both runs (`agent_usage.json`, `agent-session.jsonl`, `safeoutputs.jsonl`)
+- `origin/factory/fq-32` after a fetch: the sections `Own decisions` and `Result` of the logs of the tasks 3, 4 and 5
 
 ### Key Decisions
 
@@ -94,12 +101,27 @@ Made while building:
 - **`results.md` and `docs/improvements.md` are untouched** until a run with the skill exists, as in Task 19.2.
 - **Three dry runs instead of one:** issue 32 in a full clone, a branch without a task log, and issue 32 again in a workspace of depth 1 after the commits had moved into the prompt.
 
+— session 2026-12-13, after the commit `6becac9`
+
+Decided by the user:
+
+- **The push of `6becac9`, then the two live checks one after the other,** each with its own go-ahead: issue 32 first, the fixture after that run had ended `factory-status:review`.
+
+Made while recording:
+
+- **Both closing runs are rows of `results.md`,** with a stage `closing`. The run on the fixture stopped without a description and is a row all the same: its agent started on the final skill of its stage, which is the rule of the page.
+- **`labels.md` says "about seven" minutes for a closing run,** from 7.4 and 6.6 minutes with the skill. This supersedes "six to seven" of Task 19.2, which was measured with the placeholder.
+- **The entry of `docs/improvements.md` on the description is closed without the screenshots,** and the screenshots are an entry of their own, with the three questions that were open before.
+- **The user's reading of the description is not part of this log.** The user closed the task without it. It went to the improvements register together with the two things the first run showed, so that the data the plan asks for is not lost.
+- **The session read the description against the logs,** which does not replace that reading: every decision against `Own decisions` of its log or the creation log, and the bullets of the tasks 2 to 5 against `Result`.
+- **The fixture was removed** once its run was read, as agreed for the check.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - The start step of a closing run hands the commit of every task of the plan to the later jobs, and every other run an empty value. Tested.
-  - The agent of a closing run on a work branch with task logs makes one call of `update_pull_request`, with a title that starts with `[factory] ` and a body of four parts and a last line `Fixes #<issue>`. Seen in two dry runs, not live.
-  - On a work branch without a task log it makes no update and one comment, and the run ends `factory-status:blocked`. The first half was seen in a dry run, the second is by the tests of Task 19.1.
+  - A closing run on a finished chain replaces the title and the description of the pull request of its issue with a description built from the plan and the task logs: four parts, every entry with its task or the plan, per task the commit, the log and the verdict line, and a last line that makes a merge close the issue. Seen on pull request 33.
+  - The start step of a closing run hands the commit of every task of the plan to the agent, which takes no hash from git. Tested, and seen in run 49160070029.
+  - On a work branch without a task log a closing run changes nothing on the pull request, its agent says why in a comment, and the issue ends `factory-status:blocked`. Seen on the fixture issue 45.
 - **Plan deviations:**
   - Instruction 1, read "the result of the quality tool" → not in the skill → the factory has none and the log has no section for it; user.
   - Instruction 1, Evidence "per task its commit", and Key Locations without a script → `transition-run.mjs` hands the commits over, with its test → the workspace holds the work branch at depth 1.
@@ -107,24 +129,23 @@ Made while building:
   - Instruction 1, findings "accepted" → `fixed`, and open ones first → the words of the kit's log.
   - Instruction 2, the values of the run → also the commits of the tasks.
   - Instruction 3, `README.md` "A plan and its chain of task runs" and "Parts" → also the section on the kit → it names the stage skills.
-  - Instruction 4, one live check → not run yet; two are agreed, issue 32 and a fixture without a task log; user.
-  - Key Locations, `results.md` → untouched until the live check.
+  - Instruction 4, one live check → two: issue 32 and a fixture without a task log; user.
+  - Instruction 4, "Record what the user would change in it" → not recorded; an entry of the improvements register → the user closed the task before reading the description.
   - Key Locations, "the six logs" of issue 32 → five task logs and the creation log.
-  - Size: the briefing named 7 files → 7 so far, with the two scripts in place of `results.md` and `docs/improvements.md`, which follow with the record; 9 in the end, plus this log.
+  - Size: the briefing named 7 files → 9, the two scripts beyond it, plus this log.
 - **Assumptions / choices:**
-  - The agent of a real run, the Copilot CLI on `claude-sonnet-5.5` inside gh-aw, follows the skill as the subagents of the dry runs did. They ran on Claude Sonnet as subagents of the session, with files in place of the two tools.
-  - `task_commits` reaches the prompt as `kind` and `pr_number` do. The lock file binds it as a deferred value like them; no run has shown it.
-  - `Fixes #<issue>` passes gh-aw's sanitizer and links the issue. Read in the source of `v1.2.2`, not seen on a pull request.
-  - A link `blob/<full hash>/<path>` still resolves after the work branch is deleted, because the pull request keeps its commits.
-  - `git rev-parse HEAD` in the workspace is the head of the work branch on GitHub: nothing pushes to it during a closing run.
+  - A link `blob/<full hash>/<path>` still resolves after the work branch is deleted, because the pull request keeps its commits. Not seen: no pull request of the factory was merged.
+  - One description is all the evidence for how the agent of a real run follows the skill. Its part "Findings" is the one line for logs without a review; no run wrote a finding by state or the line `no findings`.
+  - The three sentences the skill got after the last dry run were exercised only as far as that one description goes: its entry of Task 1, D1 agrees with the log, and its shared line reads "Tasks 1, 2, 3, 4 and 5: no review recorded".
+  - `git rev-parse HEAD` in the workspace is the head of the work branch on GitHub. True in run 49160070029, where nothing pushed to the branch.
 - **Scope notes:**
   - `transition-run.mjs` is the start step of both workflows. Every start now writes a line `task_commits=` to its outputs; `factory-plan.md` maps no such output and is unchanged. The file grew from 454 to 471 lines.
   - `transitions.mjs` and `run-comments.mjs` are unchanged: the decisions and the comments of a closing run are those of Task 19.1.
-  - The pull requests 33 and 36 on the fork keep the placeholder until a closing run with the skill ran on them.
+  - On the fork pull request 33 has the description of the run and closes issue 32 on a merge again. Pull request 36 still has the placeholder.
 - **Read next:**
   - `.github/skills/factory-close/SKILL.md`, the sections "Body" and its list "How to write it" — the whole behavior of the agent is these lines, and no test runs them.
   - `.github/factory/transition-run.mjs`, `taskCommitsOf` — it relies on the decision for the fact that every task has a commit.
-  - `.github/factory/labels.md`, "The closing run" — the statements a maintainer acts on, with the case without a task log.
+  - `.github/factory/results.md`, the section of the two closing runs — whether a closing run that stopped belongs in a row.
 
 ### Test Evidence
 
@@ -154,36 +175,75 @@ The dry runs. Each is a subagent of the session on Claude Sonnet with a fresh co
 
 Temporary probes: the three workspaces, the outputs of the dry runs, the fetched files of the kit and of gh-aw, and checksums lie under the temp directory of the session, outside the repository. They are not removed; the body of the third dry run is `…/t20/out-32b/update_pull_request.json` there.
 
-Not tested: everything on GitHub. No run has loaded the skill, and no pull request has a description by it.
+Not tested at that point: everything on GitHub. The live checks below ran it.
+
+— session 2026-12-13, after the commit `6becac9`
+
+The live checks, on the fork, on 2026-12-13. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. Each watch is one call of `./.github/factory/live-check.sh`; the push, the watches, the fixture and the reads that need a login ran outside the session sandbox. Both runs ran the workflow of `origin/master` at `6becac9`.
+
+| Check | Run | Event | Kind | Duration | AI credits | Status at the end |
+|---|---|---|---|---|---|---|
+| `32 implement` | 49160070029 | `issues` | close | 7.4 min | 21.0 | `factory-status:review` |
+| `45 implement` | 49167015231 | `issues` | close, stopped | 6.6 min | 15.9 | `factory-status:blocked` |
+
+"Duration" is the time from the creation of a run to its last update, the credits those of `agent_usage.json`.
+
+Issue 32, pull request 33:
+
+- The issue went from `factory-status:review` to `factory-status:running` and back; all eight jobs succeeded. The job `agent` took 3.2 minutes.
+- Job logs: `facts: {"labels":["factory-status:review"],"pullRequest":33,"plan":true,"commits":6}`, `decision: {"action":"run","kind":"close"}` and `Set output 'task_commits'` in `transition_start`; in `transition_end` `closing: {"descriptionWritten":true,"factoryDraft":true}`, then `decision: {"status":"factory-status:review","nextRun":null,"comment":null}`.
+- The session has four tool calls: `skill` with `factory-close`; a shell call that switches to the work branch, prints the head and lists the work root; a shell call that reads the plan, the creation log and the task logs; and `safeoutputs-update_pull_request` with the number 33, the title and a body of 4,238 characters. It has no call of `git log`.
+- Pull request 33 afterwards: "[factory] Add optional due dates to issues", an open draft against `master`. Its body has 5,233 characters with gh-aw's footer: five bullets under "What was done", 13 entries under "Decisions" of which four are `(plan)`, the line "Tasks 1, 2, 3, 4 and 5: no review recorded" under "Findings", five lines under "Evidence" and the last line.
+- Checked by a script against the branch: each line under "Evidence" has the hash of the commit of its task, a link to its log through the head `6f2ef93…`, a path that exists on the branch, and the verdict line of the log's `gate` verbatim. The last line is `Fixes #32 · [plan](…/blob/6f2ef93…/docs/work/fq-32/plan.md)`, and the body has no HTML and no redacted link.
+- `gh pr view 33 --json closingIssuesReferences` lists issue 32: the closing keyword passed gh-aw's sanitizer.
+- Read by the session against the logs: the 13 decisions agree with `Own decisions` of their logs and with the creation log, and the entries "Key Locations match the code" of the tasks 4 and 5 are left out, as the skill says. The bullets of the tasks 2 to 5 agree with `Result` of their logs. The bullet of task 1 was read against its decisions and the plan, not against its `Result`.
+- The six other open pull requests have the same `updated_at` after the run as before.
+- Comments on the issue: "Started the closing run." and "The closing run wrote the description of pull request #33. Review the pull request." with `Usage: copilot · sonnet55 · \~22 AIC · ⌖ \~2 AIC · ⊞ 5.5K`, each with the link to the run.
+
+The fixture issue 45, pull request 46, branch `factory/fq-45` from `master` at `6becac9`:
+
+- `fixture.sh <repo> new` wrote the plan of one task. One call of the API then added `docs/work/fq-45/notes.txt` with the subject `task-1: Add a line to the notes`, commit `3941075`. The work root held `plan.md` and `notes.txt` and no `task-log/`.
+- The issue went from no status label to `factory-status:running` and to `factory-status:blocked`; all eight jobs succeeded.
+- Job logs: `decision: {"action":"run","kind":"close"}` in `transition_start`; in `transition_end` `closing: {"descriptionWritten":false,"factoryDraft":true}`, then `decision: {"status":"factory-status:blocked","nextRun":null,"comment":null}`.
+- The session has three tool calls: `skill`, one shell call that switches to the work branch and lists the work root, and `safeoutputs-add_comment`. It has no call of `update_pull_request`.
+- Comments on the issue: "Started the closing run."; the comment of the agent, "Closing run for #45: the work branch `factory/fq-45` holds no task log (`docs/work/fq-45/task-log/task-*.md`), so the pull request description was not updated.", with gh-aw's footer; and "This run ended without its description on the open pull request of this issue, so the issue is now `factory-status:blocked`. Apply `factory:implement` to retry." The agent passed the number of the pull request, and the comment stands on the issue.
+- Pull request 46 kept its title, its body and its `updated_at` of 21:35:24, and the seven other open pull requests are unchanged as well.
+- `fixture.sh <repo> clean 45` closed pull request 46 and issue 45; the ref `factory/fq-45` answers 404.
+
+On the final state of the tree, which differs from `6becac9` in three Markdown files and this log: `node --test .github/factory/*.test.mjs` → `tests 160`, `pass 160`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0.
+
+Temporary files: the artifacts of the two runs and the outputs of the two watches lie in the job directory of the session, the lists of pull requests under its temp directory, all outside the repository.
+
+Not tested: a description with a finding by state or with the line `no findings`, live; a task that was committed twice, live; a link of a description after its work branch was deleted; a retry of the blocked closing run on the fixture.
 
 ### Acceptance Coverage
 
-- **T20-AC-01** — partial: the third dry run. Its body states what was done, the decisions with their reasons and the findings line, and each entry names its task or the plan. No task log of issue 32 has a review, so findings by state were not exercised. The live check on issue 32 is pending.
-- **T20-AC-02** — partial: the third dry run. The body has no account per file; one of its 13 decisions contradicts its log, see Test Evidence. The live check and the user's reading against the five logs are pending.
-- **T20-AC-03** — partial: both dry runs on issue 32 wrote a title that starts with `[factory] ` and says what the work is. A title without the prefix ends the run blocked, by `transition-run.test.mjs` "T19.1-AC-03: on a pull request that is no draft of the factory it ends blocked". The live check is pending.
-- **T20-AC-04** — partial: the dry run on a branch without a task log made no update and one comment; that such a run ends `factory-status:blocked` is by `transition-run.test.mjs` "T19.1-AC-03: without its description on the pull request it ends blocked". The live check on a fixture is pending.
-- **XC-11** (contribution) — the skill passes neither a draft state nor a state or a base and forbids merge, approval and push; the config of `update-pull-request` with its required title prefix is unchanged since Task 19.2. Not seen live with the skill.
-- **XC-15** (contribution) — pending: the closing run of the live check becomes a row of `results.md`.
+- **T20-AC-01** — partial: verified live, no automated test. The description that run 49160070029 wrote on pull request 33 states what was done, 13 decisions with their reasons and the findings line, and every entry names its task or the plan. Findings that were declined, accepted or left open were not exercised: no log of issue 32 has a review.
+- **T20-AC-02** — partial: verified live by the reading of the session, no automated test. The description has no account per file, and no entry was found that its log does not hold; the bullet of task 1 was not read against its `Result`. The user's reading has not happened.
+- **T20-AC-03** — partial: verified live, no automated test. The title is "[factory] Add optional due dates to issues". A title without the prefix ends the run blocked, by `transition-run.test.mjs` "T19.1-AC-03: on a pull request that is no draft of the factory it ends blocked".
+- **T20-AC-04** — partial: verified live on the fixture issue 45. Run 49167015231 made no update, pull request 46 kept its title, its body and its `updated_at`, and the issue ended `factory-status:blocked`. The end step is also by `transition-run.test.mjs` "T19.1-AC-03: without its description on the pull request it ends blocked"; no automated test runs the agent.
+- **XC-11** (contribution) — live: pull request 33 stayed an open draft against `master` whose title starts with `[factory] `, the call passed the number, the title and the body and nothing else, and no other pull request changed in either run.
+- **XC-15** (contribution) — both closing runs are rows of `.github/factory/results.md`.
 
 ### Open Issues
 
-- The live check on issue 32: `factory:implement`, then the user reads the description of pull request 33 against its five logs and says what they would change (→ Task 20, after the commit and the push)
-- The live check of T20-AC-04 on a fixture whose task commit has no log (→ Task 20, after the commit and the push)
-- The record of the live checks: the row of the closing run in `results.md` with a stage of its own, the duration of a closing run in `labels.md`, and the entry of `docs/improvements.md` on the description, of which the screenshots stay open (→ Task 20, with the record)
-- Two things the dry runs showed and the user has to judge on a real description: 13 decisions for five tasks, among them choices of test style, may be more detail than a view from above; and limits of the verification that the logs hold, such as "Not checked in a browser" and criteria that are `partial`, have no place in the description (→ Task 20, the user's reading)
+- Promoted: the user's reading of the description of pull request 33 against its five logs, with the two things the first run showed (→ improvements register)
 - The result of the quality tool as a source of the description (→ Task 22)
 - The verdict line of a gate outside the agent at the head of the body (→ Task 23)
+- No run has written a description with a finding by state (→ Task 24, by its heading the validation of the slice; its block was not read)
 
 ### Context for Next Task
 
-What the live checks and the later tasks build on:
+What the later tasks build on:
 
 - The work order of a closing run is the skill `factory-close`; the prompt section "Closing run" only loads it and names the values. A change of the skill needs no recompile: the lock file holds its path only.
 - `needs.transition_start.outputs.task_commits` is `<task>=<full sha>` per task of the plan, joined by `, `, and empty for every run that is no closing run.
 - The body has the headings `## What was done`, `## Decisions`, `## Findings` and `## Evidence` and ends with `Fixes #<issue> · [plan](<link>)`. Task 23 puts a line of the system in front of it; the end step finds gh-aw's footer by its own line and does not depend on the parts.
 - The agent reads `plan.md` above its first task and the task headings, `task-log/docs-plan-creation.md`, and of each task log the front matter and the sections `Own decisions`, `Result` and `Review findings`.
 
-The commands of the second live check, written down and not run:
+Measured: a closing run that read five task logs and wrote the description took 7.4 minutes and 21.0 AI credits, 3.2 minutes of them in the job `agent`; one that stopped at a work branch without a task log 6.6 minutes and 15.9 credits. With the placeholder of Task 19.2 it was 13.4 to 13.5 credits.
+
+How the fixture without a task log was made, on 2026-12-13:
 
 ```sh
 ./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular new        # prints the issue
@@ -194,44 +254,45 @@ gh api -X PUT repos/lutzleonhardt/jira-clone-angular/contents/docs/work/fq-<issu
 ./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular clean <issue>
 ```
 
-Expected: a closing run, a comment of the agent that the work branch holds no task log, an unchanged pull request and `factory-status:blocked`.
+State of the fork after the checks:
 
-State of the fork: `origin/master` is at `382dff3`. The issues 32 and 35 carry `factory-status:review`, and their pull requests 33 and 36 have the title and the body of the placeholder.
+- `origin/master` is at `6becac9`. The record of the checks is local and not committed.
+- Issue 32 carries `factory-status:review`. Pull request 33 has the description of run 49160070029 and closes the issue on a merge; `factory:implement` on the issue writes the description again.
+- Issue 35 carries `factory-status:review`, and its pull request 36 still has the placeholder; its three task logs have no review.
+- Issue 41 with pull request 42, "[factory] Plan of issue 41", is untouched. By `results.md` its two task runs had a review without findings, so a closing run there would write the line `no findings`.
+- Issue 37 with pull request 38 is untouched. The fixture issue 45 and pull request 46 are closed, and the branch `factory/fq-45` is deleted.
 
 Gotchas:
 
 - A dry run of a skill in a full clone hides what a run cannot see. Build the workspace as the checkout does: `git init`, `git remote add`, then `git fetch --depth=1` of `master` and of the work branch.
+- The comment of an agent stands on the issue also when the agent passes the number of the pull request.
+- The end comment of a closing run that ended blocked has no usage line; the usage stands in gh-aw's footer below the comment of the agent.
+- `git push` inside the session sandbox fails with `Permission denied (publickey)`; the push ran outside it.
 - The local ref `origin/factory/fq-41` is older than the branch on GitHub: it holds the plan and no task log.
-- `gh api` reads of public repositories work inside the session sandbox with `api.github.com` allowed; that is how the kit's skill and the sources of gh-aw were read.
+- `gh api` reads of public repositories work inside the session sandbox with `api.github.com` allowed.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md                    |  9 ++++--
- .github/factory/labels.md                    | 15 ++++++++-
- .github/factory/transition-run.mjs           | 21 ++++++++++--
- .github/factory/transition-run.test.mjs      | 24 ++++++++++----
- .github/workflows/factory-implement.lock.yml | 48 +++++++++++++++++++++-------
- .github/workflows/factory-implement.md       | 30 ++++++++++-------
- 6 files changed, 112 insertions(+), 35 deletions(-)
+ .github/factory/labels.md                          |   2 +-
+ .github/factory/results.md                         |  15 +-
+ docs/improvements.md                               |   4 +-
+ .../task-log/task-20-pr-description-from-logs.md   | 153 ++++++++++++++-------
+ 4 files changed, 124 insertions(+), 50 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
  M .github/factory/labels.md
- M .github/factory/transition-run.mjs
- M .github/factory/transition-run.test.mjs
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
-?? .github/skills/factory-close/
-?? docs/work/master/task-log/task-20-pr-description-from-logs.md
+ M .github/factory/results.md
+ M docs/improvements.md
+ M docs/work/master/task-log/task-20-pr-description-from-logs.md
 ```
 
-HEAD is `382dff3`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
+HEAD is `6becac9`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
 
 ### Sessions
 

@@ -6,7 +6,7 @@ No run of the first two slices had a reviewer; from the third slice on a task ru
 
 ## How to read a row
 
-- **Stage:** `plan`, `task N` of a planned issue, or `single task` for an issue without a plan.
+- **Stage:** `plan`, `task N` of a planned issue, `closing` for the closing run of its chain, or `single task` for an issue without a plan.
 - **Reach:** `leaf` is a change inside one page or component. `shared` touches code that many files import: `src/app/interface/`, `src/app/project/state/` or `src/app/project/utils/issue.ts`. It is set by hand from the paths of the commit. A run that changed no code has `—`.
 - **Duration:** each section says from where to where it is measured.
 - **AI credits:** those of the agent job, from `agent_usage.json` or `gh aw audit`; from the third slice on they include the reviewer, whose share stands in brackets. A value with `~` is the rounded figure in the footer of gh-aw's comment; `not read` means that nobody read the figure. Detection adds 1 to 2 credits per run and is not counted. One AI credit is $0.01.
@@ -86,10 +86,21 @@ Issue 43 was a fixture of `fixture.sh`: its plan has one task, which adds a line
 |---|---|---|---|---|---|---|---|
 | 43 | task 1 | — | [49149834261](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49149834261) | 7.1 min | 62.8 (27.9) | commit `eb0d543`, the last task of pull request 44; review: no findings; the closing run started by itself | 1,376 bytes |
 
+## Third slice, the closing runs on issue 32 and on the fixture issue 45, 2026-12-13
+
+Duration: from the creation of the run to its last update. Source: [`task-20-pr-description-from-logs.md`](../../docs/work/master/task-log/task-20-pr-description-from-logs.md).
+
+The first closing runs that follow the skill `factory-close`, each started by `factory:implement`. The five task logs of issue 32 are older than the review per task, so the part "Findings" of its description is one line. Issue 45 was a fixture of `fixture.sh` whose task was committed by hand, without a task log, to show the run that has nothing to write a description from; the issue, its pull request and its branch were removed after the check.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 32 | closing | — | [49160070029](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49160070029) | 7.4 min | 21.0 | title and description of pull request 33 from its five task logs, 13 decisions; `factory-status:review` | — |
+| 45 | closing | — | [49167015231](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49167015231) | 6.6 min | 15.9 | stopped without a description: the work branch holds no task log, as the fixture intends; pull request 46 unchanged; `factory-status:blocked` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
-- The closing runs of Task 19.2, whose agent writes a placeholder in place of the description: the runs 49148400651 on issue 32, 49150531620 on issue 43 and 49151725255 on issue 35, each 6.1 to 6.8 minutes and 13.4 to 13.5 credits, and run 49151380711 on issue 35, which was cancelled for the check.
+- The closing runs of Task 19.2, whose agent wrote a placeholder in place of the description: the runs 49148400651 on issue 32, 49150531620 on issue 43 and 49151725255 on issue 35, each 6.1 to 6.8 minutes and 13.4 to 13.5 credits, and run 49151380711 on issue 35, which was cancelled for the check.
 - The probes of Tasks 8 and 15 and of `chore-probe-chain-and-subagent`.
 - The toolchain check on issue 8, run 46638821481, 12.4 credits: an interim prompt had the agent run the gate and report its verdict.
 - Runs whose command started no agent: a rejected command and a second label event.
