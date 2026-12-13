@@ -17,14 +17,15 @@ engine:
   id: copilot
   model: claude-sonnet-5.5
 
-# The stage skills of this repository, factory-implement for a single-task run and factory-task
-# for a task run, and the casefile skills of a task run, which gh-aw installs from the kit's
-# repository: the agent follows task-run, the reviewer it starts follows task-review. Their
-# commit is the pin of the kit: a step under pre-agent-steps installs the CLI of the same
-# commit. The prompt below adds only what belongs to this platform.
+# The stage skills of this repository, factory-implement for a single-task run, factory-task
+# for a task run and factory-close for a closing run, and the casefile skills of a task run,
+# which gh-aw installs from the kit's repository: the agent follows task-run, the reviewer it
+# starts follows task-review. Their commit is the pin of the kit: a step under pre-agent-steps
+# installs the CLI of the same commit. The prompt below adds only what belongs to this platform.
 skills:
   - .github/skills/factory-implement
   - .github/skills/factory-task
+  - .github/skills/factory-close
   - lutzleonhardt/casefile/unattended/task-run/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
   - lutzleonhardt/casefile/unattended/task-review/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
 
@@ -112,6 +113,7 @@ jobs:
       kind: ${{ steps.transition.outputs.kind }}
       task: ${{ steps.transition.outputs.task }}
       pr_number: ${{ steps.transition.outputs.pr_number }}
+      task_commits: ${{ steps.transition.outputs.task_commits }}
     env:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number || inputs.item_number }}
@@ -288,12 +290,18 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 
 ## Closing run
 
-Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue, and its plan has no open task. This run replaces the title and the description of that pull request and changes nothing else.
+Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue on the branch `factory/fq-${{ github.event.issue.number }}`, and its plan has no open task. This run replaces the title and the description of that pull request and changes nothing else.
 
-The description is a placeholder for now: this run does not write it from the task logs yet. Make exactly one call of `update_pull_request`, with these values as written. It is the real update of this run:
+### Procedure
 
-- `pull_request_number`: ${{ needs.transition_start.outputs.pr_number }}
-- `title`: `[factory] Closing run of issue #${{ github.event.issue.number }}`
-- `body`: `Placeholder of the closing run for issue #${{ github.event.issue.number }}. The description of this pull request is not written from its task logs yet.`
+Load the skill `factory-close` before anything else and follow it. It is the procedure of this run: how to reach the work branch, what to read there, how the title and the description are built from the plan and the task logs, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
 
-Load no skill, read no file, change no file and make no commit. If `update_pull_request` is not available, report that with the `add_comment` tool and end the run.
+### The values of this run
+
+- Repository: `${{ github.repository }}`
+- Issue: ${{ github.event.issue.number }}
+- Work branch: `factory/fq-${{ github.event.issue.number }}`
+- Work root: `docs/work/fq-${{ github.event.issue.number }}/`
+- Pull request: ${{ needs.transition_start.outputs.pr_number }}
+- Commits of the tasks, as `<task>=<hash>`: ${{ needs.transition_start.outputs.task_commits }}
+- Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

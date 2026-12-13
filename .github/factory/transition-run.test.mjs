@@ -140,7 +140,8 @@ describe('start step', () => {
       task: '',
       pr_number: '',
       plan_run: '',
-      head: ''
+      head: '',
+      task_commits: ''
     });
   });
 
@@ -168,7 +169,8 @@ describe('start step', () => {
       task: '',
       pr_number: '11',
       plan_run: '',
-      head: 'a1b2c3d'
+      head: 'a1b2c3d',
+      task_commits: ''
     });
   });
 
@@ -222,7 +224,8 @@ describe('start step', () => {
       task: '2',
       pr_number: '14',
       plan_run: '',
-      head: 'e4f5a6b'
+      head: 'e4f5a6b',
+      task_commits: ''
     });
   });
 
@@ -241,7 +244,8 @@ describe('start step of a closing run', () => {
     task: '',
     pr_number: '14',
     plan_run: '',
-    head: 'c7d8e9f'
+    head: 'c7d8e9f',
+    task_commits: '1=e4f5a6b, 2=c7d8e9f'
   };
   const STARTED = { comment: `Started the closing run.\n\nRun: ${RUN_LINK}` };
 
@@ -258,6 +262,12 @@ describe('start step of a closing run', () => {
       assert.deepEqual(outputs, CLOSING_OUTPUTS, status);
     }
   });
+
+  test('a task that was committed twice counts with its newest commit', () => {
+    const again = [...TASK_2_DONE, { sha: 'f1a2b3c', subject: 'task-1: add the model again' }];
+    const { outputs } = start(chainFacts(again), DISPATCHED);
+    assert.equal(outputs.task_commits, '1=f1a2b3c, 2=c7d8e9f');
+  });
 });
 
 describe('start step of a plan run', () => {
@@ -272,7 +282,8 @@ describe('start step of a plan run', () => {
       task: '',
       pr_number: '',
       plan_run: 'first',
-      head: ''
+      head: '',
+      task_commits: ''
     });
   });
 
@@ -284,7 +295,8 @@ describe('start step of a plan run', () => {
       task: '',
       pr_number: '14',
       plan_run: 'later',
-      head: 'e4f5a6b'
+      head: 'e4f5a6b',
+      task_commits: ''
     });
   });
 

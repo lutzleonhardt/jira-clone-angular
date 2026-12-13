@@ -74,13 +74,26 @@ Every run of a chain passes the role check of the first one: it validates the pe
 
 The closing run is the last run of a chain. It starts by itself after the task run that did the last open task, and the issue keeps `factory-status:running` until it has ended. `factory:implement` starts it as well, on an issue whose plan has tasks and none open: after a closing run that ended blocked, or to have the description written again.
 
-A closing run replaces the title and the description of the pull request of its issue and changes nothing else: it makes no commit and touches no other pull request. For now the description is a placeholder that names the issue.
+A closing run replaces the title and the description of the pull request of its issue and changes nothing else: it makes no commit and touches no other pull request. Its agent follows the stage skill `factory-close`. It reads the plan, the log of the plan's creation and the task logs on the work branch and writes the description from them alone, not from the diff.
+
+| Part of the description | What it holds | Where it comes from |
+|---|---|---|
+| What was done | What the application does now, by behavior and not by file | `Result` of the task logs |
+| Decisions | The choices of the runs, each with its reason | `Own decisions` of the task logs; `docs-plan-creation.md` for the choices of a plan run |
+| Findings | Every finding of a review as open, declined or fixed, with its reason, open ones first; `no review recorded` for a task whose log has no review | `Review findings` of the task logs |
+| Evidence | Per task its commit, the link to its log and the verdict line of its gate | The commits of the pull request, which the start step of the run hands to the agent; `gate` in the front matter of the log |
+
+Every entry of the first three parts names the task whose log holds it, or the plan. The last line is `Fixes #<issue>` with a link to the plan, so a merge of the pull request closes the issue. The links to the logs and the plan go through the hash of the head of the work branch and outlive the branch. The title is `[factory] ` and one line that says what the work is.
+
+The verdict lines are the copies the logs hold, written by the agents of the task runs. A closing run runs no gate.
 
 | How a closing run ends | Status | What follows |
 |---|---|---|
 | Its description is on the pull request, which is a draft against `master` whose title starts with `[factory] ` | `factory-status:review` | The chain is finished. Review the pull request. |
 | The pull request is no such draft any more | `factory-status:blocked` | A comment names that cause. Restore the title, the draft state or the base by hand, then apply `factory:implement`. |
 | Anything else | `factory-status:blocked` | A comment links the run. Apply `factory:implement` to run the closing run again. |
+
+A work branch without a task log gets no description, because there is nothing to write it from: the agent makes no update and says so in a comment of its own, and the run ends by the last row. Applying `factory:implement` again changes nothing then. That takes tasks that were committed by hand; a task run commits its log with its code.
 
 The outcome is read from the pull request, as the outcome of a task run is read from the work branch. A description counts as written by a run when the body of the pull request holds the footer gh-aw puts below it, with the link to that run. The title is checked because the factory writes only to pull requests whose title starts with `[factory] `: one that lost the prefix takes no further push and no further description.
 

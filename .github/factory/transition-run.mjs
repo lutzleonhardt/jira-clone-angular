@@ -29,7 +29,9 @@ import {
   STATUS_LABELS,
   STATUS_LABEL_PREFIX,
   decideEnd,
-  decideStart
+  decideStart,
+  isTaskCommit,
+  planProgress
 } from './transitions.mjs';
 
 const STEPS = ['start', 'end', 'end-failed'];
@@ -73,6 +75,8 @@ const TITLE_PREFIX = '[factory] ';
  * @property {string} plan_run 'first' for a plan run without a pull request, 'later' for one
  *   with it, empty for every other run
  * @property {string} head the head of the work branch as the start found it, empty for none
+ * @property {string} task_commits for a closing run `<task>=<sha>` for every task of the plan,
+ *   joined by ', ', empty for every other run
  */
 
 /**
@@ -126,6 +130,18 @@ function planRunOf(decision, facts) {
     return '';
   }
   return facts.pullRequest === null ? 'first' : 'later';
+}
+
+// The agent of a closing run names the commit of every task, and its workspace holds the work
+// branch at depth 1, where git shows the newest commit only.
+function taskCommitsOf(decision, facts) {
+  if (decision.action !== 'run' || decision.kind !== 'close') {
+    return '';
+  }
+  const { tasks } = planProgress(facts.planText, subjectsOf(facts));
+  // A closing run is decided only when every task has its commit. Of several, the newest counts.
+  const commitOf = (task) => facts.commits.findLast(({ subject }) => isTaskCommit(subject, task));
+  return tasks.map(({ number }) => `${number}=${commitOf(number).sha}`).join(', ');
 }
 
 /** @param {IssueWriter} writer @param {string[]} add @param {string[]} remove */
@@ -245,7 +261,8 @@ export function startRun(facts, { trigger, command, runLink }, writer) {
     task: decision.task?.number ?? '',
     pr_number: String(facts.pullRequest ?? ''),
     plan_run: planRunOf(decision, facts),
-    head: headOf(facts)
+    head: headOf(facts),
+    task_commits: taskCommitsOf(decision, facts)
   };
   return { decision, outputs };
 }
