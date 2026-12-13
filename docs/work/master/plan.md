@@ -1423,7 +1423,7 @@ Read the five answers in the task log and open the run linked for question B: th
 Have every task run measure its change with the quality tool of the repository after the review has settled, and fix or justify what the change introduced.
 
 1. **Pin.** Move both workflows to the kit commit with the quality phase. `skills:` of `factory-implement` also lists the kit's quality skill. Recompile.
-2. **The tool.** `factory-implement` defines the quality tool under `mcp-scripts`, with the token of CodeScene in the `env:` of the tool, as Task 21 found it to work. The names of the tools are the ones the quality skill calls. A step before the agent installs `cs` on the host.
+2. **The tool.** `factory-implement` defines the quality tool under `mcp-scripts`, with the token of CodeScene in the `env:` of the tool, as Task 21 found it to work. The names of the tools are the ones the quality skill calls. A step before the agent installs `cs` on the host. `.github/factory/bootstrap.sh` reports the secret `CS_ACCESS_TOKEN` as present or missing, as it does for `COPILOT_GITHUB_TOKEN`, and never handles its value.
 3. **Workflow.** The prompt section of a task run names the quality skill as a value of the run.
 4. **Stage skill `factory-task`.** It names no tool and no vendor.
    - The quality check has the place `task-run` gives it: after the corrections of the review, before the phase Commit.
@@ -1456,6 +1456,7 @@ Apply `factory:implement` to the planned issue of the live check: the log of eac
 - `.github/workflows/factory-plan.md` with its lock file — the pin
 - `.github/skills/factory-task/SKILL.md` — "Procedure", "After a stop", "Rules"
 - `.github/factory/README.md` — "A plan and its chain of task runs", "The casefile kit", "Parts"; `.github/factory/labels.md`
+- `.github/factory/bootstrap.sh` — the report under `== secret ==`
 - `.github/factory/results.md` — the rows of the live check, if Task 16 created the file
 - `docs/improvements.md` — the register a run adds to, on the work branch
 - The kit at the pin: `unattended/task-run/SKILL.md` and the quality skill; `skills/cs/SKILL.md` is the interactive skill it derives from
