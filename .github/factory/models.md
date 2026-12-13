@@ -4,14 +4,16 @@ A run has up to two models: the one of its agent, which does the work, and the o
 
 This page records what was run on 2026-12-11, with gh-aw `v1.2.2`, Copilot CLI `1.0.103` and firewall `v0.29.11`. The runs and their evidence are in the log of Task 15, [`task-15-probe-review-and-closing-run.md`](../../docs/work/master/task-log/task-15-probe-review-and-closing-run.md). Check a pair again after an upgrade of gh-aw.
 
-Today neither workflow names a model: a run resolves `auto` to `claude-sonnet-5.5`, and no run starts a reviewer.
+[`factory-implement`](../workflows/factory-implement.md) names both models of a task run. `engine.model` is `claude-sonnet-5.5`, the agent of a task run and of a single-task run. The line `Review model` in the prompt of a task run is `claude-opus-5.5`, the reviewer that run starts; a single-task run starts none. That is the second pair of the table below. gh-aw's threat detection stays on its alias `detection`, which the workflow source names for it. [`factory-plan`](../workflows/factory-plan.md) names no model: a plan run resolves `auto`, to `claude-sonnet-5.5` in every run so far.
+
+That pair has not run with a named model of the agent: the runs of 2026-12-11 had `auto`.
 
 ## Pairs
 
 | Agent of the run | Reviewer | Mode of the engine | State |
 |---|---|---|---|
 | `claude-sonnet-5.5` | `kimi-k3` | CLI | Works. Run with the agent types `general-purpose`, `code-review` and `explore`. |
-| `claude-sonnet-5.5` | `claude-opus-5.5` | CLI | Works on Copilot Pro+. Run with `general-purpose`. |
+| `claude-sonnet-5.5` | `claude-opus-5.5` | CLI | Works on Copilot Pro+. Run with `general-purpose`. The pair of a task run. |
 | `claude-sonnet-5.5` | a GPT model | CLI | Fails. Run with `gpt-6.1-sol`, `gpt-5.6-sol` and `gpt-6.1-terra`, with the agent types `general-purpose`, `code-review` and `explore`, on Copilot Pro and on Pro+. |
 | `claude-sonnet-5.5` | `gpt-6.1-sol` | SDK, the reviewer as an inline agent | The reviewer works. No task run was tried in this mode. |
 | `claude-fable-5.2` | any | | Not run. |
@@ -48,5 +50,5 @@ Every review above is of the same diff, four files, and each pair ran once. The 
 ## Before a model is named
 
 - **The catalog of a run is no proof.** It lists models that the plan of the account does not include. What a plan includes is in the table "Supported AI models per Copilot plan" of [GitHub Docs](https://docs.github.com/en/copilot/reference/ai-models/supported-models); the endpoint of a model is `supported_endpoints` in `sandbox/firewall/logs/api-proxy-logs/models.json` of a run's artifact.
-- **The model of the agent** is `engine.model` of a workflow source; without it a run takes `auto`. A change needs [`compile.sh`](compile.sh), because the lock file carries the value.
-- **The model of a reviewer** in the CLI mode is the `model` argument of the call that starts it.
+- **The model of the agent** is `engine.model` of a workflow source; without it a run takes `auto`. A change needs [`compile.sh`](compile.sh), because the lock file carries the value. The compiler gives a named model to the threat detection as well, unless `safe-outputs.threat-detection.engine` names another.
+- **The model of a reviewer** in the CLI mode is the `model` argument of the call that starts it. A task run takes it from the line `Review model` of its prompt, in the workflow source; the stage skill `factory-task` says how the reviewer is started.

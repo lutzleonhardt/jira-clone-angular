@@ -11,16 +11,22 @@ on:
   # the AI credits of the run.
   status-comment: false
 
-engine: copilot
+# The model of the agent. The model of the reviewer that a task run starts is a value of its
+# prompt below; .github/factory/models.md has the pairs that were run.
+engine:
+  id: copilot
+  model: claude-sonnet-5.5
 
 # The stage skills of this repository, factory-implement for a single-task run and factory-task
-# for a task run, and the casefile skill task-run, which gh-aw installs from the kit's
-# repository. Its commit is the pin of the kit: a step under pre-agent-steps installs the CLI
-# of the same commit. The prompt below adds only what belongs to this platform.
+# for a task run, and the casefile skills of a task run, which gh-aw installs from the kit's
+# repository: the agent follows task-run, the reviewer it starts follows task-review. Their
+# commit is the pin of the kit: a step under pre-agent-steps installs the CLI of the same
+# commit. The prompt below adds only what belongs to this platform.
 skills:
   - .github/skills/factory-implement
   - .github/skills/factory-task
-  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@bcd71a1e9f7ded9a91f64e29ac9e034bedb99aa6
+  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
+  - lutzleonhardt/casefile/unattended/task-review/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
 
 # A command applied while a run is active starts no job. This reads the labels of the event
 # payload, a snapshot from the moment the label was applied; transition_start reads them
@@ -67,7 +73,7 @@ pre-agent-steps:
       package-manager-cache: false
   - name: Install dependencies
     run: npm ci --ignore-scripts
-  # The casefile CLI, at the commit the skills: entry above pins the kit to; the script reads
+  # The casefile CLI, at the commit the skills: entries above pin the kit to; the script reads
   # it from this file. The tool cache is a directory of the host that the sandbox sees.
   - name: Install the casefile CLI
     run: |
@@ -201,6 +207,11 @@ safe-outputs:
     continue-on-error: false
     report-as-issue: false
     max-ai-credits: 100
+    # Keeps the detection on gh-aw's alias for it: without this the compiler gives the
+    # detection the model that engine.model names for the agent.
+    engine:
+      id: copilot
+      model: detection
 ---
 
 # Factory implement
@@ -250,7 +261,7 @@ Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of 
 
 ### Procedure
 
-Load the skill `factory-task` before anything else and follow it. It is the procedure of this run: how to reach the work branch, how the task is briefed, implemented, logged and committed, how the gate proves the change, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
+Load the skill `factory-task` before anything else and follow it. It is the procedure of this run: how to reach the work branch, how the task is briefed, implemented, logged, reviewed and committed, how the gate proves the change, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
 
 ### The values of this run
 
@@ -260,4 +271,5 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 - Work root: `docs/work/fq-${{ github.event.issue.number }}/`
 - Task: ${{ needs.transition_start.outputs.task }}
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
+- Review model: `claude-opus-5.5`
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
