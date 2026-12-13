@@ -81,6 +81,17 @@ token_patterns() {
   printf '\n'
 }
 
+# The SHA-256 of the token as hex, base64 and base64url, the last two without padding. A value
+# a program derived from the token, such as a file name, is no token, but it tells one token
+# from another.
+token_hashes() {
+  local hex b64
+  hex=$(printf '%s' "$token" | sha256sum | cut -d ' ' -f 1)
+  b64=$(printf '%b' "$(sed 's/../\\x&/g' <<< "$hex")" | base64 -w 0)
+  b64=${b64%%=*}
+  printf '%s\n%s\n%s\n' "$hex" "$b64" "$(tr '+/' '-_' <<< "$b64")"
+}
+
 # The patterns reach grep through a file descriptor: an argument shows in a process list.
 files_with_token() {
   grep -rlaF -f <(token_patterns) -- "$1" || true
@@ -219,10 +230,11 @@ local_check() {
 # --- search ---
 
 search() {
-  local hits archives
+  local hits hashed archives
   require_token
   [[ -d $out ]] || usage
   hits=$(files_with_token "$out")
+  hashed=$(grep -rlaF -f <(token_hashes) -- "$out" || true)
   archives=$(find "$out" -type f \( -name '*.zip' -o -name '*.gz' -o -name '*.tgz' -o -name '*.tar' \))
   printf 'searched: %s files, %s bytes, under %s\n' \
     "$(find "$out" -type f | wc -l)" "$(du -sb "$out" | cut -f 1)" "$out"
@@ -232,6 +244,8 @@ search() {
   printf 'files that hold the name CS_ACCESS_TOKEN: %s\n' "$(grep -rlaF 'CS_ACCESS_TOKEN' -- "$out" | grep -c . || true)"
   printf 'archives, searched as raw bytes only: %s\n' "$(grep -c . <<< "$archives" || true)"
   [[ -z $archives ]] || sed 's/^/  /' <<< "$archives"
+  printf 'files that hold a SHA-256 of the token: %s\n' "$(grep -c . <<< "$hashed" || true)"
+  [[ -z $hashed ]] || sed 's/^/  /' <<< "$hashed"
   printf 'files that hold the token: %s\n' "$(grep -c . <<< "$hits" || true)"
   if [[ -n $hits ]]; then
     sed 's/^/  /' <<< "$hits"
