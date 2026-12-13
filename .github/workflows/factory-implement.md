@@ -271,5 +271,5 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 - Work root: `docs/work/fq-${{ github.event.issue.number }}/`
 - Task: ${{ needs.transition_start.outputs.task }}
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
-- Review model: `gpt-6.1-sol`
+- Review model: `claude-opus-5.5`
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
