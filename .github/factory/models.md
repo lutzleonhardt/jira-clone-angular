@@ -6,7 +6,7 @@ This page records what was run on 2026-12-11, with gh-aw `v1.2.2`, Copilot CLI `
 
 [`factory-implement`](../workflows/factory-implement.md) names both models of a task run. `engine.model` is `claude-sonnet-5.5`, the agent of a task run and of a single-task run. The line `Review model` in the prompt of a task run is `claude-opus-5.5`, the reviewer that run starts; a single-task run starts none. That is the second pair of the table below. gh-aw's threat detection stays on its alias `detection`, which the workflow source names for it. [`factory-plan`](../workflows/factory-plan.md) names no model: a plan run resolves `auto`, to `claude-sonnet-5.5` in every run so far.
 
-That pair has not run with a named model of the agent: the runs of 2026-12-11 had `auto`.
+That pair ran with the named model of the agent on 2026-12-13, in the task runs of issue 41: see [`results.md`](results.md) and the log of Task 18, [`task-18-review-per-task.md`](../../docs/work/master/task-log/task-18-review-per-task.md). The runs of 2026-12-11 had `auto`.
 
 ## Pairs
 
@@ -36,16 +36,16 @@ Prices are AI credits per 10,000 tokens for input, output and cached input, from
 | Model | Endpoint a subagent needs | Included from | Price | As a reviewer |
 |---|---|---|---|---|
 | `claude-sonnet-5.5` | yes | Copilot Pro | 2, 10, 0.1 | The agent of every run so far. |
-| `claude-haiku-5.5` | yes | Copilot Pro | 0.1, 0.5, 0.01 | Ran as a subagent on 2026-12-08, not as a reviewer. |
-| `claude-opus-5.5` | yes | Copilot Pro+ | 4, 20, 0.2 | One review: 35 credits, two findings. |
+| `claude-haiku-5.5` | yes | Copilot Pro | 0.1, 0.5, 0.01 | Ran as a subagent on 2026-12-08, not as a reviewer. The alias `detection` resolved to it on 2026-12-13, for about 1 credit a run. |
+| `claude-opus-5.5` | yes | Copilot Pro+ | 4, 20, 0.2 | One review in the probe: 35 credits, two findings. Two reviews in task runs: 30.6 and 35.8 credits, no findings. |
 | `claude-fable-5.2` | yes | Copilot Pro+, by the docs | 8, 40, 0.2 | Not run. |
 | `kimi-k3` | yes | Copilot Pro, where it ran | 3, 15, 0.3 | Three reviews: about 4 credits with `explore`, 14 with `general-purpose`, 16 with `code-review`; no findings. |
 | `gpt-6.1-sol` | no, `/responses` only | Copilot Pro+ | 2, 10, 0.1 | SDK mode: two reviews of about 4.5 credits each; no findings. |
 | `gpt-6.1-terra` | no, `/responses` only | Copilot Pro, by the docs | 1, 5, 0.05 | Fails in the CLI mode. Not run in the SDK mode. |
 
-A task run without a reviewer took 29 to 41 credits.
+A task run without a reviewer took 29 to 41 credits; the two task runs with a reviewer took 65.5 and 112.3, the reviewer included.
 
-Every review above is of the same diff, four files, and each pair ran once. The number of findings says nothing on which model reviews better.
+Every review of the probe is of the same diff, four files, and each pair ran once there. The number of findings says nothing on which model reviews better.
 
 ## Before a model is named
 

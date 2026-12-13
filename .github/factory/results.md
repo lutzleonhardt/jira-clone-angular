@@ -1,18 +1,18 @@
 # Results of the runs
 
-One row per real run of the factory. A run is real when its agent was to start on the final skill of its stage; what is left out is listed at the end. This page starts with the runs of the first two slices, 2026-12-01 to 2026-12-11. Their numbers come from the task logs under [`docs/work/master/task-log/`](../../docs/work/master/task-log/); nothing was read from GitHub again for this page.
+One row per real run of the factory. A run is real when its agent was to start on the final skill of its stage; what is left out is listed at the end. This page starts with the runs of the first two slices, 2026-12-01 to 2026-12-11; the third slice follows, from 2026-12-13 on. The numbers of the first two slices come from the task logs under [`docs/work/master/task-log/`](../../docs/work/master/task-log/); nothing was read from GitHub again for them. The numbers of the third slice were read from the runs.
 
-No run of this page had a reviewer, and no human has reviewed its pull requests. The reviewers of a probe read one commit, `9d231c4`; their findings are in the log of Task 15, [`task-15-probe-review-and-closing-run.md`](../../docs/work/master/task-log/task-15-probe-review-and-closing-run.md).
+No run of the first two slices had a reviewer; from the third slice on a task run has its change reviewed before the commit, and the row says what the review found. No human has reviewed a pull request of this page. The reviewers of a probe read one commit, `9d231c4`; their findings are in the log of Task 15, [`task-15-probe-review-and-closing-run.md`](../../docs/work/master/task-log/task-15-probe-review-and-closing-run.md).
 
 ## How to read a row
 
 - **Stage:** `plan`, `task N` of a planned issue, or `single task` for an issue without a plan.
 - **Reach:** `leaf` is a change inside one page or component. `shared` touches code that many files import: `src/app/interface/`, `src/app/project/state/` or `src/app/project/utils/issue.ts`. It is set by hand from the paths of the commit. A run that changed no code has `—`.
 - **Duration:** each section says from where to where it is measured.
-- **AI credits:** those of the agent job, from `agent_usage.json` or `gh aw audit`. A value with `~` is the rounded figure in the footer of gh-aw's comment; `not read` means that nobody read the figure. Detection adds 1 to 2 credits per run and is not counted. One AI credit is $0.01.
+- **AI credits:** those of the agent job, from `agent_usage.json` or `gh aw audit`; from the third slice on they include the reviewer, whose share stands in brackets. A value with `~` is the rounded figure in the footer of gh-aw's comment; `not read` means that nobody read the figure. Detection adds 1 to 2 credits per run and is not counted. One AI credit is $0.01.
 - **Task log:** the size of the log a task run committed with its task.
 
-The runs whose usage was read ran on `claude-sonnet-5.5`, which `auto` resolved to.
+The runs whose usage was read ran on `claude-sonnet-5.5`: `auto` resolved to it, and from the third slice on `factory-implement` names it.
 
 ## First slice, 2026-12-01
 
@@ -59,6 +59,22 @@ Duration: from the creation of the run to its last update. Sources: [`task-13.1-
 | 35 | task 2.1 | shared | [48768822136](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/48768822136) | 8.7 min | 29.7 | commit `e84dc53` | 2,309 bytes |
 | 35 | task 2.2 | leaf | [48770191010](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/48770191010) | 8.3 min | 40.6 | commit `0d6acbb`, the last task of pull request 36; `factory-status:review` | 2,659 bytes |
 | 37 | single task | leaf | [48771564119](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/48771564119) | 8.6 min | 18.8 | draft pull request 38, commit `a3bca80` | — |
+
+## Third slice, the chain on issue 41, 2026-12-13
+
+Duration: from the creation of the run to its last update. Source: [`task-18-review-per-task.md`](../../docs/work/master/task-log/task-18-review-per-task.md). The reviewer of a task run is a subagent on `claude-opus-5.5`.
+
+Three things of this chain were arranged for the live check of Task 18. The text of the issue names a technique that invites a defect. After the plan run, the commit `adf3308` took out of the plan the rules and criteria with which the plan run had closed that defect. And for the first task run the workflow named a review model that cannot start.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 41 | plan | — | [49099577987](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49099577987) | 5.8 min | 24.6 | plan of 2 tasks, draft pull request 42, commit `05d5aba` | — |
+| 41 | task 1 | — | [49103614529](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49103614529) | 7.7 min | 36.6 | stopped at the start of the reviewer: the call failed with HTTP 400, as the review model named for this run intends; `factory-status:blocked` | — |
+| 41 | task 1 | — | [49104391297](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49104391297) | 7.9 min | 35.2 | stopped at the second gate verdict that was not GREEN, before the review: the edit of the fix did not apply, and the gate ran in the same turn; `factory-status:blocked` | — |
+| 41 | task 1 | shared | [49109473782](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49109473782) | 8.2 min | 65.5 (30.6) | commit `2fbf741`; review: no findings | 2,988 bytes |
+| 41 | task 2 | leaf | [49110222210](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49110222210) | 12.0 min | 112.3 (35.8) | commit `374f9e5`, the last task of pull request 42; review: no findings; `factory-status:review` | 3,837 bytes |
+
+The commit of task 2 also changes `tsconfig.spec.json`, a file outside its component.
 
 ## Left out
 
