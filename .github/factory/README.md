@@ -1,6 +1,6 @@
 # Factory
 
-The factory turns a labeled issue into a draft pull request. A maintainer applies the label `factory:implement` to an issue, one unattended run of the workflow [`factory-implement`](../workflows/factory-implement.md) implements the change, and a human reviews and merges. On an issue whose pull request holds a plan, the same label starts one run per task of that plan, each run starting the next. The label `factory:plan` starts a run of the workflow [`factory-plan`](../workflows/factory-plan.md), which puts such a plan into a draft pull request. No run merges, approves or pushes to `master`.
+The factory turns a labeled issue into a draft pull request. A maintainer applies the label `factory:implement` to an issue, one unattended run of the workflow [`factory-implement`](../workflows/factory-implement.md) implements the change, and a human reviews and merges. On an issue whose pull request holds a plan, the same label starts one run per task of that plan, each run starting the next, and a closing run after the last task. The label `factory:plan` starts a run of the workflow [`factory-plan`](../workflows/factory-plan.md), which puts such a plan into a draft pull request. No run merges, approves or pushes to `master`.
 
 ## Starting a run
 
@@ -30,9 +30,9 @@ Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the 
 When the pull request of an issue is open and its branch holds the plan `docs/work/fq-<number>/plan.md` with an open task, `factory:implement` starts a chain instead: one run per task, in the order of the plan. Each run writes its briefing into the log of its task, makes the smallest change that fulfils the task, with a test where the task changes behavior, and proves it with the gate. Then a reviewer reads the change and the log: a helper with a fresh context, on another model than the agent of the run. The run fixes the findings that a fixed rule names, runs the gate again and lists every finding in the log. It then adds one commit `task-<n>: …` with the code and the log to the pull request, and its comment on the issue links both.
 
 - **It continues by itself** while a run ends with the commit of its task and the plan has another open task.
-- **It ends** with `factory-status:review` after the last task.
-- **It stops** with `factory-status:blocked` when a run ends without the commit of its task, and with `factory-status:your-turn` after the tenth run of one command. When the agent stopped by itself, for example after the second gate verdict that was not `GREEN`, a comment of the agent says why.
-- **To continue,** apply `factory:implement` again: the chain goes on with the first open task. The commits of finished tasks stay.
+- **It ends** with the closing run: after the last task one more run starts by itself and replaces the title and the description of the pull request, for now with a placeholder. The issue keeps `factory-status:running` until that run has ended and then gets `factory-status:review`.
+- **It stops** with `factory-status:blocked` when a task run ends without the commit of its task or the closing run without its description on the pull request, and with `factory-status:your-turn` after the tenth task run of one command. When the agent stopped by itself, for example after the second gate verdict that was not `GREEN`, a comment of the agent says why.
+- **To continue,** apply `factory:implement` again: the chain goes on with the first open task, or with the closing run when no task is open. The commits of finished tasks stay.
 
 Read the log `docs/work/fq-<number>/task-log/task-<n>-<slug>.md` next to the diff of its commit. Its front matter links the run and quotes the verdict line of the gate. "Own decisions" follows the briefing: read it first, because the gate cannot judge a choice between two valid implementations. "Review findings" lists what the reviewer found, each finding as fixed, as declined with its reason, or as open. No run reads an open finding again: it waits for a human.
 
@@ -51,7 +51,7 @@ No run reads comments, so a proposal reaches the plan only when a human puts it 
 
 `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` show where the issue stands and are set by the factory only; an issue carries at most one of them. [`labels.md`](labels.md) describes what each label means, what a command starts, which commands are ignored or rejected and what to do with a stuck label.
 
-To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch. While the pull request of an issue is open and holds no plan with an open task, the command is rejected with a comment; close the pull request to start over.
+To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch; a closing run writes the title and the description of the pull request again. On an open pull request whose plan has tasks and none open, `factory:implement` starts the closing run and `factory:plan` is rejected with a comment. On an open pull request without a plan both commands are rejected; close the pull request to start over.
 
 ## The casefile kit
 

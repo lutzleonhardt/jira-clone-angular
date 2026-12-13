@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Applies a command label of the factory to an issue and prints every change of the issue's
-# labels until the runs this started have ended, then their jobs, the commits of the issue's
-# pull request and the new comments. It starts real runs, which cost AI credits, and it
-# reports what happened without judging it.
+# labels until the runs this started have ended, then their jobs, the issue's pull request with
+# its commits and the new comments. It starts real runs, which cost AI credits, and it reports
+# what happened without judging it.
 # Usage: live-check.sh <owner/repo> <issue|new> <plan|implement> [plain|again|cancel] [runs]
 #   new        instead of an issue number: create a throwaway issue for this check
 #   plan       apply factory:plan and watch the runs of the workflow factory-plan
@@ -11,7 +11,8 @@
 #   again      apply the label a second time as soon as factory-status:running is set
 #   cancel     cancel the first run as soon as factory-status:running is set
 #   runs       how many runs the command is expected to start: 1 by default, for
-#              factory:implement the number of open tasks of an issue with a plan
+#              factory:implement on an issue with a plan one more than its open tasks,
+#              because the closing run follows the last task run
 
 set -euo pipefail
 
@@ -144,6 +145,12 @@ printf '\n== labels ==\n%s\n' "$(labels)"
 
 pr=$(gh pr list --repo "$repo" --head "factory/fq-$issue" --state open --json number --jq '.[0].number // empty')
 if [[ -n $pr ]]; then
+  # What a closing run replaces, and what its end step reads next to the footer of the body.
+  printf '\n== pull request %s ==\n' "$pr"
+  gh pr view "$pr" --repo "$repo" --json title,body,isDraft,baseRefName --jq '
+    "title: \(.title)",
+    "draft: \(.isDraft)  base: \(.baseRefName)",
+    "body, first line: \(.body | split("\n")[0] | rtrimstr("\r"))"'
   printf '\n== commits of pull request %s ==\n' "$pr"
   gh api "repos/$repo/pulls/$pr/commits" --jq '.[] | "\(.sha[0:7])  \(.commit.message | split("\n")[0])"'
 fi

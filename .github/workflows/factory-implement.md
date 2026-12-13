@@ -89,7 +89,10 @@ jobs:
   agent:
     timeout-minutes: 30
     needs: [transition_start]
-    if: needs.transition_start.outputs.kind == 'single-task' || needs.transition_start.outputs.kind == 'task'
+    if: >-
+      needs.transition_start.outputs.kind == 'single-task' ||
+      needs.transition_start.outputs.kind == 'task' ||
+      needs.transition_start.outputs.kind == 'close'
   # transition_start and transition_end are the only writers of the status labels; the agent
   # has no permission to change labels. Both call .github/factory/transition-run.mjs, which
   # decides with transitions.mjs.
@@ -192,7 +195,15 @@ safe-outputs:
     required-title-prefix: "[factory] "
     max: 1
     fallback-as-pull-request: false
-  # For the report of a run that stopped without a pull request or without its push.
+  # The only way a closing run writes: one update of the title and the body of a pull request.
+  # The call names the pull request, as for the push, and the required title prefix limits the
+  # update to pull requests the factory opened. The tool answers "success" for an update that
+  # is skipped afterwards, so transition_end reads the outcome from the pull request.
+  update-pull-request:
+    target: "*"
+    required-title-prefix: "[factory] "
+    max: 1
+  # For the report of a run that stopped without a pull request, its push or its update.
   add-comment:
     max: 1
     pull-requests: false
@@ -218,10 +229,11 @@ safe-outputs:
 
 This run works on issue #${{ github.event.issue.number }} of `${{ github.repository }}`. It is unattended: nobody answers questions.
 
-The kind of this run is `${{ needs.transition_start.outputs.kind }}`. It decides which of the two sections below is your work order:
+The kind of this run is `${{ needs.transition_start.outputs.kind }}`. It decides which of the three sections below is your work order:
 
-- `single-task`: follow "Single-task run". "Task run" does not apply.
-- `task`: follow "Task run". "Single-task run" does not apply, and neither does the text of the issue.
+- `single-task`: follow "Single-task run". The two other sections do not apply.
+- `task`: follow "Task run". The two other sections do not apply, and neither does the text of the issue.
+- `close`: follow "Closing run". The two other sections do not apply, and neither does the text of the issue.
 - Any other value: do no work. Report the value with the `add_comment` tool and end the run.
 
 ## Single-task run
@@ -273,3 +285,15 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
 - Review model: `claude-opus-5.5`
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+## Closing run
+
+Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue, and its plan has no open task. This run replaces the title and the description of that pull request and changes nothing else.
+
+The description is a placeholder for now: this run does not write it from the task logs yet. Make exactly one call of `update_pull_request`, with these values as written. It is the real update of this run:
+
+- `pull_request_number`: ${{ needs.transition_start.outputs.pr_number }}
+- `title`: `[factory] Closing run of issue #${{ github.event.issue.number }}`
+- `body`: `Placeholder of the closing run for issue #${{ github.event.issue.number }}. The description of this pull request is not written from its task logs yet.`
+
+Load no skill, read no file, change no file and make no commit. If `update_pull_request` is not available, report that with the `add_comment` tool and end the run.

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Prepares an issue for a live check of the task chain: a throwaway issue, its work branch
-# factory/fq-<issue> from the default branch with a plan of four trivial tasks, and the draft
-# pull request of that branch. Everything goes through the API, so the local checkout is not
-# touched. It starts no run; live-check.sh does.
+# factory/fq-<issue> from the default branch with a plan of one trivial task, and the draft
+# pull request of that branch. One task is a chain already: its task run starts the closing
+# run. Everything goes through the API, so the local checkout is not touched. It starts no
+# run; live-check.sh does.
 # Usage: fixture.sh <owner/repo> new
 #        fixture.sh <owner/repo> clean <issue>
 #   new     create the fixture and print the number of its issue
@@ -15,23 +16,28 @@ issue_title='Factory chain fixture (throwaway)'
 # The prefix the workflow sets on a pull request it opens and requires for a push; see
 # safe-outputs in .github/workflows/factory-implement.md.
 title_prefix='[factory] '
-task_count=4
 
 usage() {
   printf 'usage: %s <owner/repo> new\n       %s <owner/repo> clean <issue>\n' "${0##*/}" "${0##*/}" >&2
   exit 2
 }
 
-# A task of the fixture appends one line to a notes file next to the plan.
+# The plan in the form a plan run writes, so that a task run finds what it reads in a block. Its
+# task appends one line to a notes file next to the plan and changes nothing a gate checks.
 plan_text() {
-  local task
+  local notes="docs/work/fq-$issue/notes.txt"
   printf '# Plan: chain fixture for issue #%s\n\n' "$issue"
-  printf 'Throwaway plan for a live check of the task chain. Not for merging.\n'
-  for ((task = 1; task <= task_count; task++)); do
-    printf '\n## Task %s: Add line %s to the notes\n\n' "$task" "$task"
-    printf 'Append the line `line %s` to the file `docs/work/fq-%s/notes.txt`. ' "$task" "$issue"
-    printf 'Create the file when it does not exist. Change no other file.\n'
-  done
+  printf 'Throwaway plan for a live check of the task chain. Not for merging.\n\n'
+  printf '## Task 1: Add a line to the notes\n\n'
+  printf '**Instructions**\n\n'
+  printf 'Append the line `line 1` to the file `%s`. ' "$notes"
+  printf 'Create the file when it does not exist. '
+  printf 'The task changes no behavior of the application, so it needs no test.\n\n'
+  printf '**Acceptance**\n'
+  printf -- '- T1-AC-01: The last line of `%s` is `line 1`.\n\n' "$notes"
+  printf '**Quick functional check**: `tail -n 1 %s` prints `line 1`.\n\n' "$notes"
+  printf '**Key Locations**\n'
+  printf -- '- New: `%s`\n' "$notes"
 }
 
 create() {
@@ -51,10 +57,11 @@ create() {
     -f body="Throwaway pull request for a live check of the task chain, issue #$issue. Not for merging." \
     --jq '.number')
   printf 'issue %s: %s\n' "$issue" "$url"
-  printf 'branch %s from %s at %s, with a plan of %s tasks\n' "$branch" "$base_branch" "${base_sha:0:7}" "$task_count"
+  printf 'branch %s from %s at %s, with a plan of one task\n' "$branch" "$base_branch" \
+    "${base_sha:0:7}"
   printf 'draft pull request %s\n' "$pr"
-  printf 'next: %s/live-check.sh %s %s implement plain %s\n' "$(dirname "$0")" "$repo" "$issue" \
-    "$task_count"
+  # Two runs: the task run and the closing run it starts.
+  printf 'next: %s/live-check.sh %s %s implement plain 2\n' "$(dirname "$0")" "$repo" "$issue"
 }
 
 # Every step runs although an earlier one failed, so that one missing piece does not keep the

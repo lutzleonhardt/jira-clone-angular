@@ -5,7 +5,7 @@ A maintainer gives the factory a command by applying a label to an issue. The fa
 | Label | Kind | Meaning |
 |---|---|---|
 | `factory:plan` | command | Starts a plan run, which puts a plan into a draft pull request. The run removes the label again. |
-| `factory:implement` | command | Starts a single-task run, or the task runs of a plan one after the other. The first run removes the label again. |
+| `factory:implement` | command | Starts a single-task run, or the task runs of a plan one after the other and the closing run after the last. The first run removes the label again. |
 | `factory-status:running` | status | A run is active, or the next run of a chain is about to start. |
 | `factory-status:your-turn` | status | The factory has stopped and waits for the next command. |
 | `factory-status:blocked` | status | The last run did not reach its result. A comment on the issue links the run log. |
@@ -21,8 +21,8 @@ A status label reports and authorizes nothing. What a command starts is read fro
 |---|---|---|
 | No open pull request | plan run | single-task run |
 | Open pull request, plan with an open task | plan run | task run for the first open task |
-| Open pull request without a plan | rejected | rejected |
-| Open pull request, plan without an open task | rejected | rejected |
+| Open pull request, plan whose tasks are all done | rejected | closing run |
+| Open pull request without a plan, or with a plan that names no task | rejected | rejected |
 
 While the issue carries `factory-status:running`, every command is ignored, wherever the issue stands. A rejected command changes no label; a comment on the issue names the cause and what can be done.
 
@@ -47,7 +47,7 @@ Skill and CLI of a plan run come from the casefile kit at one pinned commit; the
 
 ## The chain of task runs
 
-On an issue whose pull request holds a plan with an open task, one `factory:implement` starts a chain of task runs. Each run does the first open task, adds one commit whose subject starts with `task-<number>:` to the pull request and leaves one comment on the issue that names its outcome. Nobody has to act between two runs: the job `transition_end` starts the next one, and the issue keeps `factory-status:running` in between.
+On an issue whose pull request holds a plan with an open task, one `factory:implement` starts a chain of task runs. Each run does the first open task, adds one commit whose subject starts with `task-<number>:` to the pull request and leaves one comment on the issue that names its outcome. Nobody has to act between two runs: the job `transition_end` starts the next one, and the issue keeps `factory-status:running` in between. After the last task the chain ends with one more run, the closing run of the next section.
 
 A task run follows the stage skill `factory-task`, which hands the task to the casefile skill `task-run`. The run writes its briefing into the task log before it changes code, makes the smallest change that fulfils the block of its task, with a test where the task changes behavior, and runs the gate. On a green verdict it completes the log.
 
@@ -60,35 +60,51 @@ The gate of a task run is the one of the default branch: after the switch to the
 | How a task run ends | Status | What follows |
 |---|---|---|
 | Its commit is on the work branch and a task is open | stays `factory-status:running` | The next run starts by itself. |
-| Its commit is on the work branch and no task is open | `factory-status:review` | The chain is finished. Review the pull request. |
+| Its commit is on the work branch and no task is open | stays `factory-status:running` | The closing run starts by itself. |
 | Its commit is on the work branch, a task is open, and it was the tenth task run of the command | `factory-status:your-turn` | Apply `factory:implement` to continue. |
 | Its commit is missing | `factory-status:blocked` | No run follows, and the commits of earlier tasks stay on the pull request. Apply `factory:implement` to run the same task again. |
 
 The outcome is read from the work branch: the commit of the task is there or it is not. Why it is missing makes no difference, so a cancelled run and a run that hit its timeout end as blocked like one whose agent gave up. A run stops by itself after the second verdict that is not green, wherever in the run it falls, when its reviewer cannot be started, and when `task-run` stops, as it does after a review that left no findings file; it then commits nothing and posts the blocked report of `task-run` as a comment of its own: the reason, the evidence and a proposal. The [README](README.md) says how to go on from each kind of proposal. A task run reads the block of its task and no comment.
 
-Two more things stop a chain, both as `factory-status:blocked` with a comment: the pull request was closed between two runs, or the next run could not be started. When someone finishes the last task by hand between two runs, the next run starts no agent and sets `factory-status:review`.
+Three more things stop a chain, each as `factory-status:blocked` with a comment: the pull request was closed between two runs, the next run could not be started, or a task run cannot tell which task run of its command it is and so has nothing to start the next run with. When someone finishes the last task by hand between two runs, the next run is the closing run.
 
 Every run of a chain passes the role check of the first one: it validates the person who set the label, not the workflow that started the run.
+
+## The closing run
+
+The closing run is the last run of a chain. It starts by itself after the task run that did the last open task, and the issue keeps `factory-status:running` until it has ended. `factory:implement` starts it as well, on an issue whose plan has tasks and none open: after a closing run that ended blocked, or to have the description written again.
+
+A closing run replaces the title and the description of the pull request of its issue and changes nothing else: it makes no commit and touches no other pull request. For now the description is a placeholder that names the issue.
+
+| How a closing run ends | Status | What follows |
+|---|---|---|
+| Its description is on the pull request, which is a draft against `master` whose title starts with `[factory] ` | `factory-status:review` | The chain is finished. Review the pull request. |
+| The pull request is no such draft any more | `factory-status:blocked` | A comment names that cause. Restore the title, the draft state or the base by hand, then apply `factory:implement`. |
+| Anything else | `factory-status:blocked` | A comment links the run. Apply `factory:implement` to run the closing run again. |
+
+The outcome is read from the pull request, as the outcome of a task run is read from the work branch. A description counts as written by a run when the body of the pull request holds the footer gh-aw puts below it, with the link to that run. The title is checked because the factory writes only to pull requests whose title starts with `[factory] `: one that lost the prefix takes no further push and no further description.
+
+A closing run is no task run. The cap of ten task runs does not hold it back, and a chain that stops at the cap with a task open starts none. A single-task run gets no closing run either: its pull request has no plan.
 
 ## Status of an issue
 
 ```mermaid
 flowchart LR
     idle(["no status label,<br/>or any but running"]) -- "command starts a run" --> running["factory-status:running"]
-    running -- "single-task run: a pull request is open<br/>task run: its task is done, none is open" --> review["factory-status:review"]
-    running -- "task run: its task is done, a task<br/>is open: the next run starts" --> running
+    running -- "single-task run: a pull request is open<br/>closing run: its description is on the pull request" --> review["factory-status:review"]
+    running -- "task run: its task is done: the next task run<br/>starts, or the closing run after the last task" --> running
     running -- "tenth task run of a command:<br/>its task is done, a task is open" --> turn["factory-status:your-turn"]
     running -- "plan run: the plan is on the pull<br/>request, the branch has a new commit" --> turn
     running -- "the run did not<br/>reach its result" --> blocked["factory-status:blocked"]
     running -. "command: ignored" .-> running
-    review -. "command: rejected while<br/>the pull request is open" .-> review
+    review -. "factory:plan, and factory:implement without<br/>a plan: rejected while the pull request is open" .-> review
 ```
 
-The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run, the commit of its task in the case of a task run and a new commit with the plan in the case of a plan run, and that a human has to act.
+The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run, the commit of its task in the case of a task run, a new commit with the plan in the case of a plan run and its description on the pull request in the case of a closing run, and that a human has to act.
 
 Every run that starts an agent comments the issue itself: `transition_start` says what started, `transition_end` what the run reached, and both link the run log. The comments gh-aw would add at the start and the end of a run are switched off in the workflow: a run the chain starts would get neither, so the issue would show a different picture for the first run than for the others.
 
-One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task run or of a later plan run, and the end comment of that run repeats its usage figures on the issue; a run without a push shows none. After a new pull request it stands on the issue and names that pull request. A single-task run gets no end comment of `transition_end` for that reason; the first plan run of an issue gets its task list next to it.
+One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task run or of a later plan run, and the end comment of that run repeats its usage figures on the issue; a run without a push shows none. After a new pull request it stands on the issue and names that pull request. A closing run gets no comment of gh-aw: the footer stands below the description it wrote, and the end comment of the run repeats its usage figures on the issue. A single-task run gets no end comment of `transition_end` for that reason; the first plan run of an issue gets its task list next to it.
 
 The usage figures read like `copilot · sonnet55 · ~66 AIC · ⌖ ~2 AIC · ⊞ 5.3K`, and like `copilot · auto (Claude Sonnet 5.5) · ~25 AIC · ⌖ ~1 AIC · ⊞ 5.2K` for a plan run, whose workflow names no model: the engine and the model of the agent, then the AI credits of the agent, in a task run with those of its reviewer, whose model the figures do not name, behind `⌖` the AI credits of gh-aw's threat detection, a model call of its own that checks the result of the agent, and behind `⊞` the tokens of the first request of the run, which is the weight of the prompt and the tools before any work. One AI credit (AIC) is 0.01 USD.
 
@@ -96,7 +112,7 @@ No label locks an issue. After a pull request was merged or closed, `factory-sta
 
 ## Starting and retrying
 
-Apply a command to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label. On a blocked issue that is the retry: `factory:plan` after a plan run, `factory:implement` after any other run. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes. The comment that links the run comes together with `factory-status:running`.
+Apply a command to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label; `factory:implement` also to one whose plan has tasks and none open. On a blocked issue that is the retry: `factory:plan` after a plan run, `factory:implement` after any other run. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes. The comment that links the run comes together with `factory-status:running`.
 
 Only actors with the role admin, maintainer or write start a run. A label event from anyone else starts nothing and leaves the labels as they are.
 
@@ -126,7 +142,7 @@ Every later command is ignored then, and its label stays on the issue. See that 
 
 ## Live checks
 
-`live-check.sh` is a tool for checking the workflows on GitHub, not a part of the factory. It applies a command to an issue, or with `new` to a throwaway issue it creates, and prints the label changes, the runs and the new comments. The third argument names the command, `plan` or `implement`.
+`live-check.sh` is a tool for checking the workflows on GitHub, not a part of the factory. It applies a command to an issue, or with `new` to a throwaway issue it creates, and prints the label changes, the runs, the pull request of the issue and the new comments. The third argument names the command, `plan` or `implement`.
 
 ```sh
 ./.github/factory/live-check.sh <owner/repo> <issue|new> implement         # apply the label and watch
@@ -135,16 +151,16 @@ Every later command is ignored then, and its label stays on the issue. See that 
 ./.github/factory/live-check.sh <owner/repo> <issue|new> plan cancel       # cancel the first run once it is running
 ```
 
-Called for an issue whose pull request is open and holds no plan, it shows a rejected command. Every call starts a real run, and a run that reaches the agent costs AI credits.
+Called for an issue whose pull request is open and holds no plan, it shows a rejected command; called with `implement` for one whose plan has no open task, it starts a closing run. Every call starts a real run, and a run that reaches the agent costs AI credits.
 
 A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the text of that issue, so the number of tasks in its plan is not fixed; check the chain with `fixture.sh`.
 
-`fixture.sh` prepares an issue for a check of the chain alone: a throwaway issue, its work branch with a plan of four trivial tasks, and the draft pull request. A fifth argument tells `live-check.sh` how many runs to expect; the watch also ends when no run was open for a minute, because a blocked chain starts no next run.
+`fixture.sh` prepares an issue for a check of the chain alone: a throwaway issue, its work branch with a plan of one trivial task, and the draft pull request. One task is a chain already, because its task run starts the closing run, and every further task run costs AI credits. A fifth argument tells `live-check.sh` how many runs to expect, for a chain one more than the open tasks of its plan; the watch also ends when no run was open for a minute, because a blocked chain starts no next run.
 
 ```sh
 ./.github/factory/fixture.sh <owner/repo> new                              # prints the number of the issue
-./.github/factory/live-check.sh <owner/repo> <issue> implement plain 4     # follow the chain of four runs
+./.github/factory/live-check.sh <owner/repo> <issue> implement plain 2     # follow the task run and the closing run
 ./.github/factory/fixture.sh <owner/repo> clean <issue>                    # close the fixture, delete its branch
 ```
 
-A task run takes eight to nine minutes from its start to its end, so a chain of four runs takes about thirty-five minutes.
+A task run with its review takes eight to twelve minutes from its start to its end.
