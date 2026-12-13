@@ -42,6 +42,8 @@ const STATIONS = {
 const PLAN_RUN = { action: 'run', kind: 'plan' };
 const SINGLE_TASK_RUN = { action: 'run', kind: 'single-task' };
 const TASK_RUN = { action: 'run', kind: 'task', task: TASK_2 };
+const CLOSING_RUN = { action: 'run', kind: 'close' };
+const NO_TASK_HEADING = '# Plan\n\nNothing cut into tasks yet.\n';
 const IGNORED = { action: 'ignore' };
 
 // What a command label starts at each station; 'reject' stands for a rejection with a comment.
@@ -53,7 +55,7 @@ const TABLE = [
   ['no plan', 'factory:plan', 'reject'],
   ['no plan', 'factory:implement', 'reject'],
   ['every task done', 'factory:plan', 'reject'],
-  ['every task done', 'factory:implement', 'reject']
+  ['every task done', 'factory:implement', CLOSING_RUN]
 ];
 
 // Every combination of one value per key.
@@ -121,7 +123,7 @@ describe('start decision for a command label', () => {
         command,
         status: YOUR_TURN,
         pullRequestOpen: true,
-        planText: '# Plan\n\nNothing cut into tasks yet.\n',
+        planText: NO_TASK_HEADING,
         commitSubjects: []
       });
       assertRejected(decision, command);
@@ -129,17 +131,14 @@ describe('start decision for a command label', () => {
   });
 
   test('the comment of a rejection names the cause and what can be done', () => {
-    const rejected = (station) =>
-      decideStart({
-        trigger: 'label',
-        command: 'factory:implement',
-        status: REVIEW,
-        ...STATIONS[station]
-      });
-    assert.match(rejected('no plan').comment, /has no plan/);
-    assert.match(rejected('no plan').comment, /`factory:plan` or `factory:implement`/);
-    assert.match(rejected('every task done').comment, /no open task/);
-    assert.match(rejected('every task done').comment, /apply `factory:implement`/);
+    const rejected = (station, command) =>
+      decideStart({ trigger: 'label', command, status: REVIEW, ...STATIONS[station] });
+    const noPlan = rejected('no plan', 'factory:implement').comment;
+    assert.match(noPlan, /has no plan/);
+    assert.match(noPlan, /`factory:plan` or `factory:implement`/);
+    const everyTaskDone = rejected('every task done', 'factory:plan').comment;
+    assert.match(everyTaskDone, /no open task/);
+    assert.match(everyTaskDone, /apply `factory:implement`/);
   });
 });
 
@@ -167,18 +166,34 @@ describe('start decision for a dispatched run', () => {
     }
   });
 
-  test('T9-AC-01: without an open task it starts no agent and settles the issue as review', () => {
-    for (const station of ['no plan', 'every task done']) {
+  test('T19.1-AC-02: with every task done it is the closing run, whatever the command', () => {
+    for (const command of [...COMMANDS, null]) {
+      const decision = decideStart({
+        trigger: 'dispatch',
+        command,
+        status: RUNNING,
+        ...STATIONS['every task done']
+      });
+      assert.deepEqual(decision, CLOSING_RUN, `command ${command}`);
+    }
+  });
+
+  test('T9-AC-01: without a task in the plan it starts no agent and settles as review', () => {
+    const withoutTask = [
+      STATIONS['no plan'],
+      { pullRequestOpen: true, planText: NO_TASK_HEADING, commitSubjects: [] }
+    ];
+    for (const facts of withoutTask) {
       const decision = decideStart({
         trigger: 'dispatch',
         command: 'factory:implement',
         status: RUNNING,
-        ...STATIONS[station]
+        ...facts
       });
-      assert.deepEqual(Object.keys(decision), ['action', 'status', 'comment'], station);
-      assert.equal(decision.action, 'settle', station);
-      assert.equal(decision.status, REVIEW, station);
-      assert.match(decision.comment, /chain ended.*no open task/, station);
+      assert.deepEqual(Object.keys(decision), ['action', 'status', 'comment']);
+      assert.equal(decision.action, 'settle');
+      assert.equal(decision.status, REVIEW);
+      assert.match(decision.comment, /chain ended.*no open task/);
     }
   });
 
@@ -345,6 +360,8 @@ function endOf(kind, facts) {
     branchMoved: true,
     planText: PLAN_TEXT,
     commitSubjects: TASK_1_DONE,
+    descriptionWritten: false,
+    factoryDraft: false,
     ...facts
   });
 }
@@ -354,9 +371,26 @@ function endOfTaskRun(facts) {
   return endOf('task', { task: '2', commitSubjects: TASK_2_DONE, ...facts });
 }
 
-function settled(status) {
-  return { status, nextTaskRun: null, comment: null };
+// A closing run after the last task; by default its description is on a pull request that is
+// still a draft of the factory.
+function endOfClosingRun(facts) {
+  return endOf('close', {
+    commitSubjects: ALL_DONE,
+    descriptionWritten: true,
+    factoryDraft: true,
+    ...facts
+  });
 }
+
+function settled(status) {
+  return { status, nextRun: null, comment: null };
+}
+
+function nextTaskRun(taskRun) {
+  return { status: RUNNING, nextRun: { kind: 'task', taskRun }, comment: null };
+}
+
+const CLOSING_RUN_NEXT = { status: RUNNING, nextRun: { kind: 'close' }, comment: null };
 
 describe('end decision', () => {
   test('T9-AC-03: a plan run with the plan on the moved branch of an open pull request', () => {
@@ -382,16 +416,16 @@ describe('end decision', () => {
   });
 
   test('T9-AC-03: a task run with its task done and another open dispatches the next run', () => {
-    assert.deepEqual(endOfTaskRun({}), { status: RUNNING, nextTaskRun: 2, comment: null });
-    assert.deepEqual(endOfTaskRun({ taskRun: 4 }), {
-      status: RUNNING,
-      nextTaskRun: 5,
-      comment: null
-    });
+    assert.deepEqual(endOfTaskRun({}), nextTaskRun(2));
+    assert.deepEqual(endOfTaskRun({ taskRun: 4 }), nextTaskRun(5));
   });
 
-  test('T9-AC-03: a task run with its task done and none open ends as review', () => {
-    assert.deepEqual(endOf('task', { task: '3', commitSubjects: ALL_DONE }), settled(REVIEW));
+  test('T19.1-AC-01: a task run that did the last open task dispatches the closing run', () => {
+    assert.deepEqual(endOf('task', { task: '3', commitSubjects: ALL_DONE }), CLOSING_RUN_NEXT);
+    assert.deepEqual(
+      endOf('task', { task: '3', taskRun: 4, commitSubjects: ALL_DONE }),
+      CLOSING_RUN_NEXT
+    );
   });
 
   test('T9-AC-03: a task run whose task is not done ends blocked', () => {
@@ -408,7 +442,7 @@ describe('end decision', () => {
   });
 
   test('T9-AC-03: a run that was ignored or rejected at its start changes nothing', () => {
-    const unchanged = { status: null, nextTaskRun: null, comment: null };
+    const unchanged = { status: null, nextRun: null, comment: null };
     assert.deepEqual(endOf('none', {}), unchanged);
     assert.deepEqual(endOf('none', { task: '2', commitSubjects: TASK_2_DONE }), unchanged);
     assert.deepEqual(endOf('none', { pullRequestOpen: false, planText: null }), unchanged);
@@ -421,56 +455,88 @@ describe('end decision', () => {
   });
 });
 
+describe('end decision of a closing run', () => {
+  test('T19.1-AC-03: with its description on a draft of the factory it ends as review', () => {
+    assert.deepEqual(endOfClosingRun({}), settled(REVIEW));
+    assert.deepEqual(endOfClosingRun({ branchMoved: false, taskRun: NaN }), settled(REVIEW));
+  });
+
+  test('T19.1-AC-03: without its description on the pull request it ends blocked', () => {
+    assert.deepEqual(endOfClosingRun({ descriptionWritten: false }), settled(BLOCKED));
+    assert.deepEqual(endOfClosingRun({ pullRequestOpen: false }), settled(BLOCKED));
+  });
+
+  test('T19.1-AC-03: on a pull request that is no draft of the factory it ends blocked', () => {
+    for (const descriptionWritten of [true, false]) {
+      const decision = endOfClosingRun({ factoryDraft: false, descriptionWritten });
+      assert.equal(decision.status, BLOCKED);
+      assert.equal(decision.nextRun, null);
+      assert.match(decision.comment, /no longer a draft against the default branch/);
+      assert.match(decision.comment, /title starts with `\[factory\] `/);
+      assert.match(decision.comment, /apply `factory:implement`/);
+    }
+  });
+});
+
 describe('cap of a chain', () => {
   test('the cap is ten task runs', () => {
     assert.equal(MAX_TASK_RUNS, 10);
   });
 
   test('T9-AC-04: the ninth task run still dispatches the tenth', () => {
-    assert.deepEqual(endOfTaskRun({ taskRun: 9 }), {
-      status: RUNNING,
-      nextTaskRun: 10,
-      comment: null
-    });
+    assert.deepEqual(endOfTaskRun({ taskRun: 9 }), nextTaskRun(10));
   });
 
   test('T9-AC-04: after the tenth task run with a task open nothing is dispatched', () => {
     const decision = endOfTaskRun({ taskRun: 10 });
     assert.equal(decision.status, YOUR_TURN);
-    assert.equal(decision.nextTaskRun, null);
+    assert.equal(decision.nextRun, null);
     assert.match(decision.comment, /10 task runs/);
     assert.match(decision.comment, /Apply `factory:implement` to continue/);
   });
 
-  test('the cap changes nothing when no task is open or the task of the run is not done', () => {
-    assert.deepEqual(
-      endOf('task', { task: '3', taskRun: 10, commitSubjects: ALL_DONE }),
-      settled(REVIEW)
-    );
+  test('T19.1-AC-01: the cap does not hold back the closing run', () => {
+    for (const taskRun of [10, 11]) {
+      assert.deepEqual(
+        endOf('task', { task: '3', taskRun, commitSubjects: ALL_DONE }),
+        CLOSING_RUN_NEXT,
+        `count ${taskRun}`
+      );
+    }
+  });
+
+  test('the cap changes nothing when the task of the run is not done', () => {
     assert.deepEqual(endOfTaskRun({ taskRun: 10, commitSubjects: TASK_1_DONE }), settled(BLOCKED));
   });
 
   test('a count beyond the cap dispatches nothing either', () => {
     assert.equal(endOfTaskRun({ taskRun: 11 }).status, YOUR_TURN);
-    assert.equal(endOfTaskRun({ taskRun: 11 }).nextTaskRun, null);
+    assert.equal(endOfTaskRun({ taskRun: 11 }).nextRun, null);
   });
 
   test('a count that is no whole number from 1 on ends blocked instead of dispatching', () => {
     for (const taskRun of [0, -1, 1.5, NaN, Infinity, '3', null, undefined]) {
       assert.deepEqual(endOfTaskRun({ taskRun }), settled(BLOCKED), `count ${taskRun}`);
+      assert.deepEqual(
+        endOf('task', { task: '3', taskRun, commitSubjects: ALL_DONE }),
+        settled(BLOCKED),
+        `count ${taskRun}, last task`
+      );
     }
   });
 });
 
 describe('status labels across every end decision', () => {
   const everyEnd = combinations({
-    kind: ['none', 'plan', 'single-task', 'task', 'review'],
-    task: ['2', null],
+    kind: ['none', 'plan', 'single-task', 'task', 'close', 'review'],
+    task: ['2', '3', null],
     taskRun: [1, 9, 10, 11, NaN],
     pullRequestOpen: [true, false],
     branchMoved: [true, false],
     planText: [PLAN_TEXT, null],
-    commitSubjects: [[], TASK_1_DONE, TASK_2_DONE, ALL_DONE]
+    commitSubjects: [[], TASK_1_DONE, TASK_2_DONE, ALL_DONE],
+    descriptionWritten: [true, false],
+    factoryDraft: [true, false]
   });
 
   test('XC-05: every run that started ends with exactly one known status label', () => {
@@ -486,8 +552,16 @@ describe('status labels across every end decision', () => {
 
   test('XC-06: factory-status:running stays only together with a dispatched next run', () => {
     for (const facts of everyEnd) {
-      const { status, nextTaskRun } = decideEnd(facts);
-      assert.equal(status === RUNNING, nextTaskRun !== null, JSON.stringify(facts));
+      const { status, nextRun } = decideEnd(facts);
+      assert.equal(status === RUNNING, nextRun !== null, JSON.stringify(facts));
+    }
+  });
+
+  test('T19.1-AC-03: only a task run dispatches, so a closing run starts no further run', () => {
+    for (const facts of everyEnd) {
+      if (facts.kind !== 'task') {
+        assert.equal(decideEnd(facts).nextRun, null, JSON.stringify(facts));
+      }
     }
   });
 

@@ -37,6 +37,12 @@ const NO_PULL_REQUEST_COMMENT =
   'to add its commit to. Apply `factory:plan` or `factory:implement` to start over.';
 const CHAIN_DONE_COMMENT =
   'The chain ended: this issue has no open task left. Review the pull request.';
+// It claims no description: this check comes before the one for the footer of the run.
+const NOT_A_FACTORY_DRAFT_COMMENT =
+  'The closing run ended blocked: the pull request of this issue is no longer a draft against ' +
+  'the default branch whose title starts with `[factory] `, so the factory writes to it no more. ' +
+  'Restore the title, the draft state or the base by hand, then apply `factory:implement` to ' +
+  'run the closing run again.';
 const CAP_COMMENT =
   `The chain ended after ${MAX_TASK_RUNS} task runs, the most one \`factory:implement\` starts, ` +
   'and the plan still has an open task. Apply `factory:implement` to continue.';
@@ -57,7 +63,7 @@ const CAP_COMMENT =
 /**
  * 'settle' starts no agent and still sets a status label; 'ignore' and 'reject' change no label.
  * Only 'ignore' carries no comment for the issue.
- * @typedef {{ action: 'run', kind: 'plan' | 'single-task' }
+ * @typedef {{ action: 'run', kind: 'plan' | 'single-task' | 'close' }
  *   | { action: 'run', kind: 'task', task: Task }
  *   | { action: 'ignore' }
  *   | { action: 'reject', comment: string }
@@ -67,19 +73,29 @@ const CAP_COMMENT =
 /**
  * What the caller found when a run has ended.
  * @typedef {object} EndFacts
- * @property {'plan' | 'single-task' | 'task' | 'none'} kind 'none' when the start ran no agent
+ * @property {'plan' | 'single-task' | 'task' | 'close' | 'none'} kind 'none' when the start ran
+ *   no agent
  * @property {string | null} task the number of the task of a task run
  * @property {number} taskRun which task run of its command this is, counted from 1
  * @property {boolean} pullRequestOpen an open pull request from the work branch exists
  * @property {boolean} branchMoved the head of the work branch is another commit than before the run
  * @property {string | null} planText the plan on the work branch, null for none
  * @property {string[]} commitSubjects the subjects of the commits on the work branch
+ * @property {boolean} descriptionWritten read for a closing run: the body of the pull request
+ *   carries the footer of this run
+ * @property {boolean} factoryDraft read for a closing run: the pull request is a draft against
+ *   the default branch whose title has the prefix of the factory
+ */
+
+/**
+ * The run an end step dispatches. A closing run takes no count: it is no task run.
+ * @typedef {{ kind: 'task', taskRun: number } | { kind: 'close' }} NextRun
  */
 
 /**
  * @typedef {object} EndDecision
  * @property {string | null} status the status label to set, null to leave the labels as they are
- * @property {number | null} nextTaskRun the count of the task run to dispatch, null for none
+ * @property {NextRun | null} nextRun the run to dispatch, null for none
  * @property {string | null} comment a comment for the issue, null for none
  */
 
@@ -135,14 +151,20 @@ function decideCommand({ command, pullRequestOpen, planText, commitSubjects }) {
   if (!pullRequestOpen) {
     return { action: 'run', kind: command === PLAN_COMMAND ? 'plan' : 'single-task' };
   }
-  const { nextTask } = planProgress(planText, commitSubjects);
-  if (nextTask === null) {
-    return reject(planText === null ? NO_PLAN_COMMENT : NO_OPEN_TASK_COMMENT);
+  const { tasks, nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask !== null) {
+    return command === PLAN_COMMAND
+      ? { action: 'run', kind: 'plan' }
+      : { action: 'run', kind: 'task', task: nextTask };
   }
-  if (command === PLAN_COMMAND) {
-    return { action: 'run', kind: 'plan' };
+  if (planText === null) {
+    return reject(NO_PLAN_COMMENT);
   }
-  return { action: 'run', kind: 'task', task: nextTask };
+  // A plan that names no task has no last task a closing run could follow.
+  if (command === IMPLEMENT_COMMAND && tasks.length > 0) {
+    return { action: 'run', kind: 'close' };
+  }
+  return reject(NO_OPEN_TASK_COMMENT);
 }
 
 // A chain keeps `factory-status:running` between two of its runs, so a dispatched run without that
@@ -156,11 +178,15 @@ function decideDispatchedStart({ status, pullRequestOpen, planText, commitSubjec
   if (!pullRequestOpen) {
     return { action: 'settle', status: BLOCKED, comment: NO_PULL_REQUEST_COMMENT };
   }
-  const { nextTask } = planProgress(planText, commitSubjects);
-  if (nextTask === null) {
+  const { tasks, nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask !== null) {
+    return { action: 'run', kind: 'task', task: nextTask };
+  }
+  // Without a task in the plan there is no last task a closing run could follow.
+  if (tasks.length === 0) {
     return { action: 'settle', status: REVIEW, comment: CHAIN_DONE_COMMENT };
   }
-  return { action: 'run', kind: 'task', task: nextTask };
+  return { action: 'run', kind: 'close' };
 }
 
 /**
@@ -186,7 +212,7 @@ export function decideStart(facts) {
 
 /** @returns {EndDecision} */
 function endWith(status, comment = null) {
-  return { status, nextTaskRun: null, comment };
+  return { status, nextRun: null, comment };
 }
 
 /** @param {EndFacts} facts @returns {EndDecision} */
@@ -194,17 +220,32 @@ function decideTaskRunEnd({ task, taskRun, planText, commitSubjects }) {
   if (!isDone(task, commitSubjects)) {
     return endWith(BLOCKED);
   }
-  if (planProgress(planText, commitSubjects).nextTask === null) {
-    return endWith(REVIEW);
-  }
-  // A count that is no whole number from 1 on would never reach the cap.
+  // A count that is no whole number from 1 on would never reach the cap, and a run without it
+  // has no context of its chain to dispatch with.
   if (!Number.isInteger(taskRun) || taskRun < 1) {
     return endWith(BLOCKED);
+  }
+  // The closing run is no task run, so the cap does not hold it back.
+  if (planProgress(planText, commitSubjects).nextTask === null) {
+    return { status: RUNNING, nextRun: { kind: 'close' }, comment: null };
   }
   if (taskRun >= MAX_TASK_RUNS) {
     return endWith(YOUR_TURN, CAP_COMMENT);
   }
-  return { status: RUNNING, nextTaskRun: taskRun + 1, comment: null };
+  return { status: RUNNING, nextRun: { kind: 'task', taskRun: taskRun + 1 }, comment: null };
+}
+
+// The outcome is read from the pull request: the tool answers an agent "success" for an update
+// that is skipped afterwards.
+/** @param {EndFacts} facts @returns {EndDecision} */
+function decideClosingRunEnd({ pullRequestOpen, factoryDraft, descriptionWritten }) {
+  if (!pullRequestOpen) {
+    return endWith(BLOCKED);
+  }
+  if (!factoryDraft) {
+    return endWith(BLOCKED, NOT_A_FACTORY_DRAFT_COMMENT);
+  }
+  return endWith(descriptionWritten ? REVIEW : BLOCKED);
 }
 
 /**
@@ -217,13 +258,15 @@ export function decideEnd(facts) {
   const { kind, pullRequestOpen, branchMoved, planText } = facts;
   switch (kind) {
     case 'none':
-      return { status: null, nextTaskRun: null, comment: null };
+      return endWith(null);
     case 'plan':
       return endWith(pullRequestOpen && planText !== null && branchMoved ? YOUR_TURN : BLOCKED);
     case 'single-task':
       return endWith(pullRequestOpen ? REVIEW : BLOCKED);
     case 'task':
       return decideTaskRunEnd(facts);
+    case 'close':
+      return decideClosingRunEnd(facts);
     default:
       // The run is over, so an unknown kind must not leave `factory-status:running` behind.
       return endWith(BLOCKED);

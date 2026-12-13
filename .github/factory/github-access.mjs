@@ -1,14 +1,15 @@
-// Reads the facts of an issue and the bot's comments on its pull request from GitHub, writes its
-// labels and comments and starts the next run of a chain, all through `gh`. It also knows where
-// the work of an issue lives: the work branch, the plan on it and the logs of its tasks.
+// Reads the facts of an issue, the page of its pull request and the bot's comments on it from
+// GitHub, writes its labels and comments and starts the next run of a chain, all through `gh`. It
+// also knows where the work of an issue lives: the work branch, the plan on it and the logs of
+// its tasks.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
 import { execFileSync } from 'node:child_process';
 
 const DEFAULT_BRANCH = 'master';
-// The compiled workflow every task run of a chain is a run of.
-const TASK_RUN_WORKFLOW = 'factory-implement.lock.yml';
+// The compiled workflow every run of a chain is a run of.
+const CHAIN_WORKFLOW = 'factory-implement.lock.yml';
 
 const LABEL_NAMES = '[.labels[].name]';
 // A pull request from a fork can carry the same branch name; it is not the work branch.
@@ -21,6 +22,8 @@ const COMPARISON = `{commits: ${COMMITS}, files: ${FILES}}`;
 const TASK_LOG_SLUG = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 // Anyone can comment on a pull request of a public repository; only the bot's text is trusted.
 const BOT_COMMENT_BODIES = '[.[] | select(.user.login == "github-actions[bot]") | .body]';
+const AGAINST_DEFAULT_BRANCH = `againstDefaultBranch: (.baseRefName == "${DEFAULT_BRANCH}")`;
+const PULL_REQUEST_PAGE = `{title, body, draft: .isDraft, ${AGAINST_DEFAULT_BRANCH}}`;
 
 // The pauses before the second to the fifth try of a read. The jobs that read have a timeout
 // above their sum.
@@ -37,6 +40,16 @@ const SERVER_ERROR = /HTTP 50[234]\b/;
  * @property {{ sha: string, subject: string }[]} commits the commits the work branch has ahead
  *   of the default branch, oldest first
  * @property {string[]} files the paths of the files those commits added or changed
+ */
+
+/**
+ * What a pull request shows of itself: the part a closing run rewrites, and what marks it as a
+ * pull request the factory may write to.
+ * @typedef {object} PullRequestPage
+ * @property {string} title
+ * @property {string} body
+ * @property {boolean} draft
+ * @property {boolean} againstDefaultBranch its base is the default branch
  */
 
 /** @param {string[]} args @returns {string} the standard output of `gh` */
@@ -168,6 +181,12 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
       return JSON.parse(read(['api', comments, '--jq', BOT_COMMENT_BODIES]));
     },
 
+    /** @param {number} pullRequest @returns {PullRequestPage} */
+    readPullRequestPage(pullRequest) {
+      const fields = ['--json', 'title,body,isDraft,baseRefName', '--jq', PULL_REQUEST_PAGE];
+      return JSON.parse(read(['pr', 'view', String(pullRequest), ...inRepo, ...fields]));
+    },
+
     /** Adds and removes labels in one call. @param {{ add: string[], remove: string[] }} change */
     changeLabels({ add, remove }) {
       const added = add.flatMap((label) => ['--add-label', label]);
@@ -181,13 +200,14 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
     },
 
     /**
-     * Starts the next task run of the chain. Always on the default branch: a run takes the
-     * workflow and the factory scripts from the ref it is dispatched on.
+     * Starts the next run of the chain, a task run or the closing run: the start step of that
+     * run decides which. Always on the default branch: a run takes the workflow and the factory
+     * scripts from the ref it is dispatched on.
      * @param {Record<string, string>} context becomes the input `aw_context` of that run
      */
-    dispatchTaskRun(context) {
+    dispatchRun(context) {
       const inputs = ['-f', `item_number=${issue}`, '-f', `aw_context=${JSON.stringify(context)}`];
-      gh(['workflow', 'run', TASK_RUN_WORKFLOW, ...inRepo, '--ref', DEFAULT_BRANCH, ...inputs]);
+      gh(['workflow', 'run', CHAIN_WORKFLOW, ...inRepo, '--ref', DEFAULT_BRANCH, ...inputs]);
     }
   };
 }

@@ -1201,38 +1201,80 @@ Apply `factory:implement` to the planned issue of the live check: each task comm
 - The single-task run keeps the skill `factory-implement` and gets no review.
 - The rule that no run reads a comment stays in `factory-task`.
 
-## Task 19: Add the closing run with a stub agent
+## Task 19.1: Add the decision for the closing run
 
 **Depends on:** Task 15, for its answers on `update-pull-request`.
 
 **Instructions**
 
-Give a chain an end of its own: after the last task one more run starts, the closing run, which replaces the title and the body of the pull request. This task builds its mechanics with a stub in place of the description; the description follows in the next task.
+Give a chain an end of its own: after the last task one more run starts, the closing run, which replaces the title and the body of the pull request. This task builds what decides and what reads, tested without GitHub; Task 19.2 adds the workflow and the live checks. The two were one block, Task 19, cut on 2026-12-13 when the briefing counted about fourteen files. The commit of this task is pushed together with the one of Task 19.2: with the decision alone the agent job does not run for a closing run, and every chain would end `factory-status:blocked` after its last task.
 
-1. **Decision,** in `transitions.mjs`, tested without GitHub. A new kind of run, `close`:
+1. **Decision,** in `transitions.mjs`. A new kind of run, `close`:
    - A task run whose commit landed and whose plan has no open task: the status stays `factory-status:running` and the closing run is dispatched. Today it ends with `factory-status:review`.
    - A dispatched run on an issue with `factory-status:running`, a pull request and no open task: it is the closing run. Today the start settles `review`.
    - `factory:implement` on a pull request with a plan and no open task: the closing run starts. Today the command is rejected. A pull request without a plan rejects the command as before, and `factory:plan` at this station stays rejected.
    - The end of a closing run: `factory-status:review` when the description of this run is on the pull request, `factory-status:blocked` otherwise.
    - The closing run does not count for the cap: a chain that reaches ten task runs ends with `factory-status:your-turn` as before, and nothing is dispatched.
-2. **The outcome is read from the pull request,** not from a report of the agent. Use what Task 15 found: gh-aw's footer in the body, which names the run, or the body compared with the one the start step saw. The access layer reads the title and the body of the pull request for it.
-3. **Workflow `factory-implement`.** The agent job also runs for the kind `close`. The prompt gets a third section, "Closing run", for now a stub: one call of `update_pull_request` with the number of the pull request, a fixed title that starts with `[factory] ` and a fixed body that names the issue. `safe-outputs` gets `update-pull-request` with `target: "*"`, `required-title-prefix: "[factory] "` and `max: 1`.
-4. **A pull request stays a draft.** If Task 15 showed that a call can send `draft`, `state` or `base`: the end step checks that the pull request is still an open draft against `master`, and ends `blocked` with a comment when it is not.
-5. **Comments.** The start comment and the outcome comment name the closing run; the outcome comment links the pull request.
-6. **Live-check script.** A chain is expected to start one run more than its open tasks.
-7. **Documents.** `.github/factory/labels.md` and `.github/factory/README.md`: what `factory:implement` starts without an open task, and that the status stays `running` until the closing run has ended.
-8. **Live checks on the fork,** after the user's go-ahead:
+2. **The outcome is read from the pull request,** not from a report of the agent: the body of an updated pull request ends with gh-aw's footer, which names the run. The access layer reads the title and the body of the pull request for it, whether it is a draft, and its base.
+3. **A pull request stays a draft.** The end step checks that the pull request is still an open draft against `master` whose title starts with `[factory] `, and ends `blocked` with a comment when it is not.
+4. **Dispatch.** The last task run of a chain dispatches the closing run with the context it would pass to a next task run, the count of task runs unchanged. A closing run dispatches nothing.
+5. **Comments.** The start comment and the outcome comment name the closing run; the outcome comment links the pull request. The comment of the last task run says that the closing run starts by itself.
+
+**Acceptance**
+
+- **T19.1-AC-01** — The end decision of a task run whose commit landed and whose plan has no open task keeps `factory-status:running` and names the closing run as the run to dispatch, at the cap of ten task runs as well; with a task open at the cap it is `factory-status:your-turn` and names no run.
+- **T19.1-AC-02** — The start decision is a closing run for a dispatched run on an issue with `factory-status:running`, a pull request and a plan whose tasks are all done, and for `factory:implement` on such a pull request; `factory:plan` there, and both commands on a pull request without a plan, are rejected with a comment.
+- **T19.1-AC-03** — The end decision of a closing run is `factory-status:review` when the body of the pull request carries the footer of this run and the pull request is an open draft against `master` whose title starts with `[factory] `; in every other case it is `factory-status:blocked`. It dispatches nothing.
+- **T19.1-AC-04** — The end step of the last task run dispatches one run, with the context of its chain and the count of task runs it has; when that dispatch fails, the issue is `factory-status:blocked`.
+- **T19.1-AC-05** — The start comment and the outcome comment of a closing run name the closing run, the outcome comment names the pull request by its number, and the comment of the last task run says that the closing run starts by itself.
+
+Contributes to XC-10, XC-11, XC-13.
+
+**Quick functional check**
+
+`node --test .github/factory/*.test.mjs`: every test passes, the ones of the closing run among them.
+
+**Key Locations**
+
+- `.github/factory/transitions.mjs` — `decideCommand`, `decideDispatchedStart`, `decideTaskRunEnd`, `decideEnd`; `.github/factory/transitions.test.mjs`
+- `.github/factory/transition-run.mjs` — `startRun`, `endRun`, `dispatchNextRun`, `usageOf`; `.github/factory/transition-run.test.mjs`
+- `.github/factory/github-access.mjs` — `readFacts`, `readBotComments`, `dispatchTaskRun`; `.github/factory/github-access.test.mjs`
+- `.github/factory/run-comments.mjs` — `startedComment`, `endComment`
+
+**Key Discoveries**
+
+- The chain today: `decideTaskRunEnd` returns `nextTaskRun`, the count of the next task run, and `endRun` dispatches through `dispatchTaskRun` with the context of the chain. The own key `factory_task_run` counts the task runs of one command for the cap `MAX_TASK_RUNS`. Only a task run builds or passes on a context (`main` of `transition-run.mjs`); the closing run is dispatched by the last task run and dispatches nothing itself.
+- A dispatched run passes gh-aw's role check only when its `aw_context` names the trigger label and the person who set it. A run started by a label builds the context, a dispatched run passes on `inputs.aw_context`. The end job dispatches only after a successful activation. A run that is dispatched without that context fails the role check, and then no job of it marks the issue.
+- gh-aw posts no start and no end comment for a dispatched run and removes no label; `transition_start` and `transition_end` comment every run. gh-aw comments no update of a pull request either, so the usage of a closing run is not in a comment.
+- The footer below a description, as pull request 40 of Task 15 holds it: `> Generated by [<workflow>](<run url>) · <usage> · [◷](<link to a search>)`, followed by a line on the label and by two HTML comments that name the run as well. In a run started by a label, ` for #<issue>` stands between the link and the usage. Below the comment of a push the footer has neither: `usageOf` reads that form today.
+- The end step cannot trust the result of the tool: `update_pull_request` answers "success" for a pull request that `safe_outputs` then skips, and every job of that run succeeds. A title without the prefix `[factory] ` replaces the old one once and then locks the pull request out of every later update and push.
+- The tool lets an agent send `draft` and refuses `state` and `base`. The handler passes `draft` on to GitHub, which ignores it there today. The factory never marks a pull request as ready.
+- Decided in the briefing of 2026-12-13: the outcome is read from the footer, not from a comparison with the body the start step saw, which would need a value passed from the start job to the end job. A plan that names no task has no last task: `factory:implement` stays rejected there. A last task run that cannot tell its count of task runs has no context to dispatch with: it ends `factory-status:blocked`, and `factory:implement` then starts the closing run.
+- The single-task run gets no closing run: its pull request has no plan, so the command stays rejected there.
+
+## Task 19.2: Run the closing run with a stub agent
+
+**Depends on:** Task 19.1.
+
+**Instructions**
+
+Put the closing run that Task 19.1 decides into the workflow, with a stub in place of the description; the description follows in the next task.
+
+1. **Workflow `factory-implement`.** The agent job also runs for the kind `close`. The prompt gets a third section, "Closing run", for now a stub: one call of `update_pull_request` with the number of the pull request, a fixed title that starts with `[factory] ` and a fixed body that names the issue. `safe-outputs` gets `update-pull-request` with `target: "*"`, `required-title-prefix: "[factory] "` and `max: 1`.
+2. **Live-check script.** A chain is expected to start one run more than its open tasks.
+3. **Documents.** `.github/factory/labels.md` and `.github/factory/README.md`: what `factory:implement` starts without an open task, and that the status stays `running` until the closing run has ended.
+4. **Live checks on the fork,** after the user's go-ahead and the push of the commits of both tasks:
    - `factory:implement` on issue 32, whose pull request 33 holds five closed tasks: one closing run by label, title and body replaced, `factory-status:review`.
    - A chain whose last task run dispatches the closing run: on a fixture issue of `.github/factory/fixture.sh`, or on a small planned issue.
    - Issue 35 and issue 37 are free for a closing run as well: Task 16 recorded no review of their pull requests (user decision of 2026-12-11).
 
 **Acceptance**
 
-- **T19-AC-01** — After the last task run of a chain a closing run starts by itself, and the issue stays `factory-status:running` until it has ended.
-- **T19-AC-02** — A closing run replaces the title and the body of the pull request of its issue and of no other pull request; afterwards that pull request is an open draft against `master` whose title starts with `[factory] `.
-- **T19-AC-03** — After a closing run whose description is on the pull request the issue is `factory-status:review`; after any other closing run it is `factory-status:blocked`.
-- **T19-AC-04** — `factory:implement` on a pull request with a plan and no open task starts a closing run; on a pull request without a plan it is rejected with a comment, as before.
-- **T19-AC-05** — A chain that reaches its cap of ten task runs ends with `factory-status:your-turn` and starts no closing run.
+- **T19.2-AC-01** — After the last task run of a chain a closing run starts by itself, and the issue stays `factory-status:running` until it has ended.
+- **T19.2-AC-02** — A closing run replaces the title and the body of the pull request of its issue and of no other pull request; afterwards that pull request is an open draft against `master` whose title starts with `[factory] `.
+- **T19.2-AC-03** — After a closing run whose description is on the pull request the issue is `factory-status:review`; after any other closing run it is `factory-status:blocked`.
+- **T19.2-AC-04** — `factory:implement` on a pull request with a plan and no open task starts a closing run; on a pull request without a plan it is rejected with a comment, as before.
+- **T19.2-AC-05** — A chain that reaches its cap of ten task runs ends with `factory-status:your-turn` and starts no closing run.
 
 Contributes to XC-10, XC-11, XC-13, XC-15.
 
@@ -1242,33 +1284,25 @@ Apply `factory:implement` to issue 32: one run starts, pull request 33 gets the 
 
 **Key Locations**
 
-- `.github/factory/transitions.mjs` — `decideCommand`, `decideDispatchedStart`, `decideTaskRunEnd`, `decideEnd`; `.github/factory/transitions.test.mjs`
-- `.github/factory/transition-run.mjs` — `startRun`, `endRun`, `dispatchNextRun`, `usageOf`; `.github/factory/transition-run.test.mjs`
-- `.github/factory/github-access.mjs` — `readFacts`, `dispatchTaskRun`; `.github/factory/github-access.test.mjs`
-- `.github/factory/run-comments.mjs` — `startedComment`, `endComment`
 - `.github/workflows/factory-implement.md` — the `if:` of the job `agent`, the prompt, `safe-outputs`; `.github/workflows/factory-implement.lock.yml`
 - `.github/factory/live-check.sh`, `.github/factory/fixture.sh`
 - `.github/factory/labels.md` — "What a command starts", "The chain of task runs"; `.github/factory/README.md` — "Labels"
-- `.github/factory/results.md` — the rows of the live checks, if Task 16 created the file
+- `.github/factory/results.md` — the rows of the live checks
 
 **Key Discoveries**
 
-- This is the largest task of the slice, in the shape of Task 12.1, which landed in three commits. Should the briefing count more than about ten files, cut it into the decision with its tests and the workflow with its live checks.
-- The chain today: `decideTaskRunEnd` returns `nextTaskRun`, the count of the next task run, and `endRun` dispatches through `dispatchTaskRun` with the context of the chain. The own key `factory_task_run` counts the task runs of one command for the cap `MAX_TASK_RUNS`. Only a task run builds or passes on a context (`main` of `transition-run.mjs`); the closing run is dispatched by the last task run and dispatches nothing itself.
-- A dispatched run passes gh-aw's role check only when its `aw_context` names the trigger label and the person who set it. A run started by a label builds the context, a dispatched run passes on `inputs.aw_context`. The end job dispatches only after a successful activation.
-- gh-aw posts no start and no end comment for a dispatched run and removes no label; `transition_start` and `transition_end` comment every run. `usageOf` reads engine, model and AI credits of a run from the footer `> Generated by [<workflow>](<run url>) · <usage>` that gh-aw writes; whether an update of a pull request body carries that footer is an answer of Task 15.
 - `update-pull-request` of gh-aw `v1.2.2`: with `target: "*"` the call names `pull_request_number`; `required-title-prefix` limits it to pull requests of the factory; a title always replaces the old one, and nothing adds the prefix. `push-to-pull-request-branch` requires the same prefix, so a pull request whose title lost it takes no further push.
-- The handler copies `draft`, `state` and `base` of a call into the update. The factory never marks a pull request as ready.
 - The job `agent` runs with `if: needs.transition_start.outputs.kind == 'single-task' || needs.transition_start.outputs.kind == 'task'`. `transition_start` hands over `kind`, `task` and `pr_number`; the prompt names them.
 - Every run of `factory-implement` has the title and the text of the issue in its prompt, in the section of the single-task run. For a closing run that text is context, not a work order.
 - `factory-plan` has no agent for a dispatched run; its `transition_start` runs for the event `issues` only. The closing run is a run of `factory-implement`.
-- The plan of `.github/factory/fixture.sh` has four trivial tasks whose blocks say "Change no other file", while a task run commits the log of its task next to that file. No chain has run on a fixture since the stub of the task run is gone; align the fixture first if the live check uses it.
-- Issue 32 with pull request 33 on `factory/fq-32` holds five task commits and their logs, written at the kit pin `8e84e4d`. By the log of Task 13.1 the issue carries `factory-status:review`.
+- The plan of `.github/factory/fixture.sh` has four trivial tasks whose blocks say "Change no other file", while a task run commits the log of its task next to that file. No chain has run on a fixture since the stub of the task run is gone; align the fixture first if the live check uses it. Its last line prints the call of `live-check.sh` with the number of runs to expect.
+- A task run with a review took 65.5 and 112.3 AI credits in the live check of Task 18. A chain of one task is enough for T19.2-AC-01.
+- Issue 32 with pull request 33 on `factory/fq-32` holds five task commits and their logs, written at the kit pin `8e84e4d`. By the log of Task 13.1 the issue carries `factory-status:review`. Issue 41 with pull request 42 holds two task commits and carries `factory-status:review` since the live check of Task 18.
 - The single-task run gets no closing run: its pull request has no plan, so the command stays rejected there.
 
 ## Task 20: Write the pull request description from the logs
 
-**Depends on:** Task 19.
+**Depends on:** Task 19.2.
 
 **Instructions**
 
@@ -1571,9 +1605,9 @@ For Tasks 8 to 14:
 
 For Tasks 15 to 24:
 
-- **XC-10** — No issue stays `factory-status:running` after the last run of its command has ended, the closing run included, and after an end step that failed while the API still answers. **Touches:** T17, T19, T23.
-- **XC-11** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; it changes the title and the body only of pull requests it opened, and such a pull request stays an open draft whose title starts with `[factory] `. **Touches:** T19, T20, T23.
+- **XC-10** — No issue stays `factory-status:running` after the last run of its command has ended, the closing run included, and after an end step that failed while the API still answers. **Touches:** T17, T19.1, T19.2, T23.
+- **XC-11** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; it changes the title and the body only of pull requests it opened, and such a pull request stays an open draft whose title starts with `[factory] `. **Touches:** T19.1, T19.2, T20, T23.
 - **XC-12** — A task lands as one commit with its code and its final log, and only after a verdict `status=GREEN` that is later than the last change of its run. **Touches:** T18, T22.
-- **XC-13** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim, no review, no quality check and no closing run. **Touches:** T18, T19, T22, T23.
+- **XC-13** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim, no review, no quality check and no closing run. **Touches:** T18, T19.1, T19.2, T22, T23.
 - **XC-14** — In every run the workflow definition, the skills, the gate and the steps on the host come from the default branch, and the kit from the commit the default branch pins; the gate job of a closing run included. **Touches:** T18, T22, T23.
-- **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19, T20, T22, T23, T24.
+- **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19.2, T20, T22, T23, T24.

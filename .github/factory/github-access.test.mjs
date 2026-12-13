@@ -26,6 +26,12 @@ const BAD_GATEWAY = failure('gh: Bad Gateway (HTTP 502)\n');
 const UNAVAILABLE = failure('gh: Service Unavailable (HTTP 503)\n');
 
 const LABELS = '["bug","factory-status:blocked"]\n';
+const PAGE = {
+  title: '[factory] Add the model',
+  body: 'What the pull request holds.',
+  draft: true,
+  againstDefaultBranch: true
+};
 const ALL_PAUSES = [10_000, 30_000, 60_000, 90_000];
 
 // Answers by the kind of call; an Error as answer is thrown, as a failed `gh` would. A list
@@ -39,13 +45,14 @@ function access(answers = {}) {
     plan: PLAN_TEXT,
     comparison: `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`,
     comments: '["Commit pushed: `e4f5a6b`"]\n',
+    page: `${JSON.stringify(PAGE)}\n`,
     write: '',
     ...answers
   };
   const kindOf = (args) => {
     if (args[0] === 'issue') return args[1] === 'view' ? 'labels' : 'write';
     if (args[0] === 'workflow') return 'write';
-    if (args[0] === 'pr') return 'pullRequests';
+    if (args[0] === 'pr') return args[1] === 'view' ? 'page' : 'pullRequests';
     if (args.some((arg) => arg.includes('/comments'))) return 'comments';
     return args.some((arg) => arg.includes('/contents/')) ? 'plan' : 'comparison';
   };
@@ -125,11 +132,13 @@ describe('reads during an outage of the API', () => {
     const { github, pauses } = access({
       pullRequests: [BAD_GATEWAY, '[11]\n'],
       comparison: [GATEWAY_TIMEOUT, `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`],
-      comments: [UNAVAILABLE, '[]\n']
+      comments: [UNAVAILABLE, '[]\n'],
+      page: [BAD_GATEWAY, `${JSON.stringify(PAGE)}\n`]
     });
     assert.deepEqual(github.readFacts(), FACTS);
     assert.deepEqual(github.readBotComments(11), []);
-    assert.deepEqual(pauses, [10_000, 10_000, 10_000]);
+    assert.deepEqual(github.readPullRequestPage(11), PAGE);
+    assert.deepEqual(pauses, [10_000, 10_000, 10_000, 10_000]);
   });
 
   test('a read that keeps failing gives up after the last pause, with the error', () => {
@@ -161,7 +170,7 @@ describe('reads during an outage of the API', () => {
     const writes = [
       (github) => github.changeLabels({ add: ['factory-status:review'], remove: [] }),
       (github) => github.comment('Task 1 is done.'),
-      (github) => github.dispatchTaskRun({ actor: 'octocat' })
+      (github) => github.dispatchRun({ actor: 'octocat' })
     ];
     for (const write of writes) {
       const { calls, github, pauses } = access({ write: GATEWAY_TIMEOUT });
@@ -245,6 +254,31 @@ describe('comments on a pull request', () => {
   });
 });
 
+describe('page of a pull request', () => {
+  test('T19.1-AC-03: title, body, draft state and base are read by the number', () => {
+    const { calls, github } = access();
+    assert.deepEqual(github.readPullRequestPage(11), PAGE);
+    assert.deepEqual(calls, [
+      [
+        'pr',
+        'view',
+        '11',
+        '--repo',
+        'owner/repo',
+        '--json',
+        'title,body,isDraft,baseRefName',
+        '--jq',
+        '{title, body, draft: .isDraft, againstDefaultBranch: (.baseRefName == "master")}'
+      ]
+    ]);
+  });
+
+  test('a pull request that cannot be read is an error', () => {
+    const { github } = access({ page: NOT_FOUND });
+    assert.throws(() => github.readPullRequestPage(11), NOT_FOUND);
+  });
+});
+
 describe('writes to an issue', () => {
   test('labels are added and removed in one call', () => {
     const { calls, github } = access();
@@ -289,7 +323,7 @@ describe('writes to an issue', () => {
 describe('next run of a chain', () => {
   test('T11-AC-05: it is dispatched on the default branch with the issue and the context', () => {
     const { calls, github } = access();
-    github.dispatchTaskRun({ actor: 'octocat', factory_task_run: '2' });
+    github.dispatchRun({ actor: 'octocat', factory_task_run: '2' });
     assert.deepEqual(calls, [
       [
         'workflow',

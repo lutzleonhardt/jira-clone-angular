@@ -8,13 +8,14 @@ export const IGNORED_COMMENT =
   `The factory ignored this command: the issue carries \`${RUNNING}\`, so a run is active. ` +
   'If no run is active, remove that label and apply the command again.';
 const NEXT_RUN_COMMENT = 'The next task run starts by itself.';
-const LAST_TASK_COMMENT = 'The plan has no open task left. Review the pull request.';
+const CLOSING_RUN_NEXT_COMMENT =
+  'The plan has no open task left. The closing run starts by itself and writes the description ' +
+  'of the pull request.';
 const NO_COUNT_COMMENT =
   'The chain stopped: this run cannot tell which task run of its command it is. ' +
   'Apply `factory:implement` to continue.';
 export const DISPATCH_FAILED_COMMENT =
-  'The chain stopped: the next task run could not be started. ' +
-  'Apply `factory:implement` to continue.';
+  'The chain stopped: its next run could not be started. Apply `factory:implement` to continue.';
 // It names no command: the run may have reached its result before its end step failed.
 const END_FAILED_COMMENT =
   'The end step of this run failed, so the factory does not know what the run reached, and the ' +
@@ -36,8 +37,15 @@ const MAX_TITLE_LENGTH = 120;
  * @param {string} runLink
  */
 export function startedComment(decision, runLink) {
-  const what = decision.kind === 'task' ? `task ${decision.task.number}` : `a ${decision.kind} run`;
-  return `Started ${what}.\n\nRun: ${runLink}`;
+  return `Started ${startedWhat(decision)}.\n\nRun: ${runLink}`;
+}
+
+/** @param {{ kind: string, task?: Task }} decision */
+function startedWhat({ kind, task }) {
+  if (kind === 'task') {
+    return `task ${task.number}`;
+  }
+  return kind === 'close' ? 'the closing run' : `a ${kind} run`;
 }
 
 /** The comment of a run whose end step failed. @param {string} runLink */
@@ -52,6 +60,9 @@ function missingResult(kind, task) {
   if (kind === 'plan') {
     return 'a new commit that holds the plan on the branch of an open pull request';
   }
+  if (kind === 'close') {
+    return 'its description on the open pull request of this issue';
+  }
   return kind === 'task' && task !== null ? `the commit of task ${task}` : 'its result';
 }
 
@@ -65,13 +76,20 @@ function blockedText({ kind, task }) {
 
 /** @param {EndDecision} decision */
 function afterFinishedTask(decision) {
-  if (decision.status === RUNNING) {
-    return NEXT_RUN_COMMENT;
+  if (decision.nextRun !== null) {
+    return decision.nextRun.kind === 'close' ? CLOSING_RUN_NEXT_COMMENT : NEXT_RUN_COMMENT;
   }
+  // An end without a next run names its cause, except the one without a count of task runs.
+  return decision.comment ?? NO_COUNT_COMMENT;
+}
+
+/** @param {EndDecision} decision @param {EndedRun} run @param {IssueFacts} facts */
+function closingRunText(decision, run, facts) {
   if (decision.status === BLOCKED) {
-    return decision.comment ?? NO_COUNT_COMMENT;
+    return decision.comment ?? blockedText(run);
   }
-  return decision.comment ?? LAST_TASK_COMMENT;
+  const written = `The closing run wrote the description of pull request #${facts.pullRequest}.`;
+  return `${written} Review the pull request.`;
 }
 
 // A title is text of the work branch, and this comment is posted with the token of the job. As a
@@ -117,6 +135,9 @@ function planReadyText(run, facts) {
 function outcomeText(decision, run, facts) {
   if (run.kind === 'plan' && decision.status !== BLOCKED) {
     return planReadyText(run, facts);
+  }
+  if (run.kind === 'close') {
+    return closingRunText(decision, run, facts);
   }
   const commit =
     run.kind === 'task'
