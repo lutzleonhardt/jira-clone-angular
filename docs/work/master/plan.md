@@ -1,7 +1,9 @@
-# Plan: Playground, first, second and third slice
+# Plan: Playground, first, second, third and fourth slice
 
-Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24)
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
+
+Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request puts the decisions on behavior first and gets the numbers of the work and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
 
 Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run writes the title and the description of the pull request from the task logs. A gate outside the agent, which Task 23 planned for that run, is not built: a repository runs its checks as CI on its pull requests. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
 
@@ -17,6 +19,7 @@ Conventions for every task:
 - **Label vocabulary from Task 10 on (exact names):** `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` are status labels, set by the system only. An issue carries at most one status label.
 - **Terms from Task 8 on:** the *work branch* of an issue is `factory/fq-<issue>`. Its plan is `docs/work/fq-<issue>/plan.md` on that branch. An *open task* is a `## Task N` heading in that plan without a commit on the work branch whose subject starts with `task-N:`.
 - **Terms from Task 15 on:** the *closing run* is the run after the last task of a chain, which replaces the title and the body of the pull request. A *reviewer* is a helper with a fresh context that the agent of a task run starts; its *findings file* is what it hands back.
+- **Terms from Task 25 on:** an *unread comment* is a comment of a human on the issue or on its pull request that the plan does not name by its link. The *feedback run* is the run that works unread comments into the plan before a chain goes on.
 - **Live checks:** label-triggered workflows run only from the default branch, so checks against GitHub need the task's commits on `origin/master`. Pushing and every GitHub-side change need the user's go-ahead; `gh` may be unauthenticated inside the agent sandbox.
 - **gh-aw facts** were researched on 2026-11-25 against the docs and schema of gh-aw v1.2.2. The compiler is the authority: where `gh aw compile --strict` disagrees, follow it and record the difference in the task log. The gh-aw facts in Tasks 8 to 14 were read on 2026-12-08 in the source and the docs of the tag `v1.2.2` of `github/gh-aw`, those in Tasks 15 to 24 on 2026-12-11.
 - **Public repository:** no secrets, tokens or private hostnames in any committed file.
@@ -1675,6 +1678,745 @@ Open the results file next to the run list of the fork: every real run of the sl
 - The register asks to decide what stays on the fork of the live checks of all slices: issues, draft pull requests and work branches. That decision is the user's, after the reviews.
 - `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
 
+## Task 25: Probe what a run reads of the comments of an issue and its pull request
+
+**Depends on:** nothing.
+
+**Instructions**
+
+Answer four questions with one throwaway workflow on the fork, before the tasks that let a run read comments. The workflow, its script and its label are removed again; the answers stay in the task log. Tasks 8, 15 and 21 worked the same way.
+
+1. **Throwaway workflow** `factory-probe` with a label command of its own, `factory:probe`, and with the network list, the limits, the permissions and the tool flags of `factory-plan`, so that the probe reads under the conditions of a real plan run. Start from the probe of Task 15: `git show 4585744:.github/workflows/factory-probe.md` and `git show dd30bcb:.github/factory/probe.sh`.
+2. **Fixture.** A throwaway issue with a draft pull request whose title starts with `[factory] `; `.github/factory/fixture.sh` creates both. The comments have to come from a human with write access, so the user writes them, after the session has proposed the list:
+   - on the issue, one comment;
+   - on the pull request, one comment in the conversation, and one submitted review with a text of its own and two comments on lines of the diff;
+   - a reply in one of the two threads, and the other thread resolved;
+   - then one push that changes a commented line, so that a thread is outdated.
+
+   The pull request also holds what the factory writes itself: gh-aw's comment of a push, by `github-actions[bot]`.
+3. **Question A: what an agent gets.** The agent lists through the GitHub tool the comments of the issue (`issue_read` with the method `get_comments`) and, of the pull request, the conversation (`pull_request_read` with `get_comments`), the reviews (`get_reviews`) and the comments on lines (`get_review_comments`). The script lists the same through the API outside the run. Record per kind which of the existing items the agent saw, and the fields of an item: an id, a link, the author with the association, the time, and for a comment on a line the path, the line, the excerpt of the diff and the thread it belongs to.
+4. **Question B: the state of a thread.** Whether an agent can tell a resolved thread and an outdated thread from an open one, and a reply from the comment it answers.
+5. **Question C: what the workflow needs.** Whether the agent of a workflow with the source of `factory-plan` has these four calls without a change, or what its `tools:` has to name. Record the guard policy of the run from the job log and from the log of the gateway.
+6. **Question D: the filter by author.** Ask the user for an account without write access. With one: a comment of that account on the issue and one on the pull request, and whether the agent sees them. Without one the question stays open, as after Task 15, and the log says so.
+7. **Clean up.** Revert the commits of the probe, delete the label, close the issue and the pull request of the fixture. Both lock files of the factory are as before.
+8. **Record** per question in the task log: the answer, the evidence, the way around a "no", and the task whose block changes with it.
+
+**Acceptance**
+
+- **T25-AC-01** — For each of the four kinds of comment, on the issue, in the conversation of the pull request, as the text of a review and on a line of the diff, the task log records which of the existing items an agent saw, next to the list of the API, and the fields of an item.
+- **T25-AC-02** — The log says whether a run can tell a resolved and an outdated thread from an open one, and names the way around a "no" with the task it changes.
+- **T25-AC-03** — The log says what the source of `factory-plan` needs so that its agent can read these comments, and which guard policy the probe run had.
+- **T25-AC-04** — After the task the repository and the fork hold nothing of the probe: no probe workflow, script or label, and both lock files of the factory equal their state before.
+
+**Quick functional check**
+
+Read the four answers in the task log and open the run linked for question A: its session lists the four calls and what each returned.
+
+**Key Locations**
+
+- New and removed again: `.github/workflows/factory-probe.md` with its lock file, `.github/factory/probe.sh`
+- `git show 4585744:.github/workflows/factory-probe.md`, `git show dd30bcb:.github/factory/probe.sh`
+- `.github/workflows/factory-plan.md` — `permissions`, `network`, the limits and `safe-outputs` as the model
+- `.github/factory/compile.sh`, `.github/factory/fixture.sh`
+- `docs/work/master/task-log/task-15-probe-review-and-closing-run.md` — the section on question C
+
+**Key Discoveries**
+
+- What the answers are for: Tasks 29 and 32 let a plan run read these comments, and Tasks 31 and 33.1 count the comments a plan has not read. The plan names a comment by its link, so a run needs the link or the id of every item.
+- What Task 15 found for the comments of an issue, with gh-aw `v1.2.2` and its gateway `gh-aw-mcpg` `v0.5.6`:
+  - An agent reads comments only through the gateway. A public repository gets the guard policy `min-integrity: approved` without any configuration; the job log says so.
+  - Under that policy the agent saw the comment of the owner (`OWNER`) and the comment of `github-actions[bot]`. The gateway trusts that bot by its name, whatever its association says.
+  - `gh` in a step before the agent reads every comment, unfiltered, unless the workflow source sets a guard policy itself.
+  - Never observed: a comment of a human with the association `NONE` or `CONTRIBUTOR` being withheld.
+- Read on 2026-12-14 at the tag `v0.5.6` of `github/gh-aw-mcpg`, never run: `guards/github-guard/rust-guard/src/labels/response_items.rs` rates every item of `pull_request_read` with the methods `get_comments`, `get_reviews` and `get_review_comments` by `user_authored_integrity` of `helpers.rs`. That function takes `author_association_floor`, the one Task 15 read for the comments of an issue, raises the level through the permission of a collaborator, and blocks the users a policy lists.
+- The lock file of `factory-plan` gives the GitHub tool the toolsets `context,repos,issues,pull_requests`.
+- A comment of a review that was started and not submitted is visible to its author only: the user submits the review before the probe run starts.
+- The factory comments a lot: issue 55 holds 15 comments of `github-actions[bot]` after one chain, and pull request 57 five, one per push. Each of gh-aw's comments ends with a footer line that starts with `> Generated by [`.
+- A probe needs temporary commits on `origin/master`, because a label starts the workflow of the default branch. Pushing and every GitHub-side step need the user's go-ahead, and `gh` has no login inside the session sandbox.
+- A run of the probe of 2026-12-08 took about five minutes and 7 to 15 AI credits; a probe run of Task 15 without reviewers took about 20.
+
+## Task 26: Probe the path of a screenshot into a pull request
+
+**Depends on:** nothing.
+
+**Instructions**
+
+Find out whether a run can show what a change looks like: start a browser on the application it built, take a screenshot and put it into the description of a pull request. Nothing of this has run. The probe decides whether Task 34 is built as planned. The workflow, its script and its label are removed again; the answers stay in the task log.
+
+1. **Throwaway workflow** `factory-probe` with the label command `factory:probe` and with the network list, the limits, the steps before the agent and the tool flags of `factory-implement`, so that the probe has the Node and the `node_modules` of a real run. Start from the probe of Task 21: `git show a3ab905:.github/workflows/factory-probe.md` and `git show a3ab905:.github/factory/probe.sh`.
+2. **Question A: a browser in a run.** `tools.playwright` in the workflow source: what the compiler of `v1.2.2` accepts under `--strict`, what the agent then has (a browser, a command), what the setup adds to the start of a run, and whether it can be limited to one kind of run, as the install of the CodeScene CLI is limited to a task run.
+3. **Question B: the application in the sandbox.** The agent builds the application, serves it inside its container and opens the board of the mock data, `/project/board`, headless. Record the commands that worked, whether a route below the root loads after a reload, and the minutes.
+4. **Question C: the image in a pull request.** The agent takes one screenshot, hands it over through the safe output `upload-asset` and writes a body with that image through `update_pull_request`, on a throwaway draft pull request of `.github/factory/fixture.sh`. Record where the file lands, its address, and whether the body shows the image inline: gh-aw rewrites the text of a safe output.
+5. **Question D: the cost.** The minutes and the AI credits of the probe run, the size of the image, and what the browser adds to a run that does not use it.
+6. **What stays open:** whether an image on a branch renders in the description of a private repository. Say so in the log.
+7. **Clean up.** Revert the commits of the probe, delete the label, the branch of the assets, the issue and the pull request of the fixture. Both lock files of the factory are as before.
+8. **Record** per question: the answer, the evidence, the way around a "no". End with one of three statements on Task 34: build it as planned, build it with a changed block, or do not build it.
+
+**Acceptance**
+
+- **T26-AC-01** — The task log says whether a run can open the application it built in a browser, with the run that shows it and the commands that worked.
+- **T26-AC-02** — The log says whether a screenshot of a run appears as an image in the body of a draft pull request, with the address the body held and what a reader of the page saw.
+- **T26-AC-03** — The minutes and the AI credits of the probe run are recorded, and what the browser adds to the start of a run.
+- **T26-AC-04** — The log ends with a statement on Task 34: as planned, changed, or not built.
+- **T26-AC-05** — After the task the repository and the fork hold nothing of the probe, the branch of the assets included, and both lock files of the factory equal their state before.
+
+**Quick functional check**
+
+Open the pull request the log links for question C while it exists, or the screenshot of that page in the evidence of the task: the body shows the board of the application as an image.
+
+**Key Locations**
+
+- New and removed again: `.github/workflows/factory-probe.md` with its lock file, `.github/factory/probe.sh`
+- `git show a3ab905:.github/workflows/factory-probe.md`, `git show a3ab905:.github/factory/probe.sh`
+- `.github/workflows/factory-implement.md` — `pre-agent-steps`, `network`, the limits and `safe-outputs` as the model
+- `.github/factory/compile.sh`, `.github/factory/fixture.sh`
+- `package.json` (`start` is `ng serve`), `angular.json` (`outputPath` is `dist`), `src/assets/data/project.json`
+
+**Key Discoveries**
+
+- The target design holds the proposal, read from the schema of gh-aw `v1.2.2` on 2026-12-05 and never run: `tools.playwright` drives the browser through the Playwright CLI, with Chromium provisioned before the agent starts; its MCP mode was removed. Screenshots go to an orphan branch through the safe output `upload-asset`, by default at most 10 files of 10 MB, and a video would go into the artifacts of the run through `upload-artifact`. The compiler is the authority.
+- The application runs on mock data and needs no backend. The gate builds it with `npx --no-install ng build --configuration production`; no test renders a template, because the specs test components as classes under jsdom.
+- The application a run starts is code an agent wrote. It runs inside the sandbox of the agent and never on the host.
+- `factory-close` writes plain Markdown without HTML and no link to another host, because gh-aw rewrites HTML and removes such a link. Whether the address of an uploaded image counts as another host is what question C answers.
+- `update-pull-request` of `factory-implement` has `target: "*"` and `required-title-prefix: "[factory] "`; the fixture's pull request has the prefix.
+- The firewall of a run allows `[defaults, node]`. A browser that loads a font or a script from another host shows what the firewall lets through.
+- A task run takes 2 to 6 minutes of agent time and a closing run about one; the limits are 20 minutes, 100 turns and 300 AI credits.
+- A probe needs temporary commits on `origin/master`. Pushing and every GitHub-side step need the user's go-ahead, and `gh` has no login inside the session sandbox.
+
+## Task 27: Weight the description of a pull request
+
+**Depends on:** nothing.
+
+**Instructions**
+
+The description a closing run writes lists every decision of every task in the order of the tasks. On pull request 57 that was 16 entries, of which four change what a user sees. Put those where a reviewer starts, and add what the logs hold and the description leaves out.
+
+1. **Stage skill `factory-close`,** the section "Body":
+   - **Two parts in place of "Decisions".** "Decisions on behavior" comes first: a choice that changes what a user of the application sees or what a caller of the code gets. "Other decisions" follows: where code lives, a name, a type, the style of a test. The agent of the closing run sorts each entry by this rule, and an entry it cannot place goes into the first part.
+   - **A fix is no decision.** An entry of `Own decisions` that records the fix of a review finding or of a quality finding stands under "Findings" and in neither part.
+   - **Quality findings** join "Findings", from the section `Quality findings` of a log, with their state. The order of the part: open, accepted, declined, fixed.
+   - **A new part "Not verified",** behind "Findings": every acceptance criterion a log records as not covered or only partly covered, with the reason the log gives, and `none` when the logs record none.
+   - The table "Sources" names the two sections that are read in addition.
+2. **Documents.** `.github/factory/labels.md`, "The closing run": the parts of a description. `docs/improvements.md`: the entry of Task 22.2 on the quality findings and the entry of Task 20 on the first reading of a description are closed by this task.
+3. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55, whose plan has no open task, starts the closing run again. The user reads the new description of pull request 57 against the old one; the body before this task is kept in the task log. Record what the user would still change.
+
+**Acceptance**
+
+- **T27-AC-01** — In a description the decisions that change what a user sees or what a caller gets stand under a heading of their own, before all other decisions.
+- **T27-AC-02** — The fix of a finding stands under the findings and under no heading of decisions.
+- **T27-AC-03** — A description lists the quality findings of the task logs with their state, the accepted ones before the declined and the fixed ones.
+- **T27-AC-04** — A description names every acceptance criterion that a task log records as not or only partly covered, with the reason of the log, and says `none` when no log records one.
+
+Contributes to XC-24.
+
+**Quick functional check**
+
+Apply `factory:implement` to issue 55 and open pull request 57: the first decisions are the ones on behavior, and the review fix and the quality fix of task 2 stand under the findings only.
+
+**Key Locations**
+
+- `.github/skills/factory-close/SKILL.md` — the sections "Sources" and "Body"
+- `.github/factory/labels.md` — "The closing run"
+- `.github/factory/results.md` — the row of the live check
+- `docs/improvements.md` — the two entries named in instruction 2
+- `origin/factory/fq-55`: `docs/work/fq-55/plan.md` and the six logs under `docs/work/fq-55/task-log/`, read only
+
+**Key Discoveries**
+
+- The reading of pull request 57 on 2026-12-14, which this task answers. Of its 16 decisions, four change behavior: the dialog has a Cancel button and blocks the save of an invalid value; a remaining time of 0 counts as a remaining time while a time spent of 0 counts as none; an invalid estimate is reset to the value of the issue without a mark; an estimate of 0 shows nothing on a card. Two entries are fixes, D4 and D5 of task 2. The dialog of task 4 marks an invalid field, while the field of task 2 resets it silently: a difference a reviewer should meet at the top.
+- A task log at the kit pin `f4a26f0` has the sections `Briefing`, `Own decisions`, `Result`, `Review findings`, `Quality result`, `Quality findings`, `Files Modified`, `Test Evidence`, `Acceptance Coverage` and `Context for Next Task`. `factory-close` reads `Own decisions`, `Result` and `Review findings` today.
+- An entry of `Quality findings` starts with `- **Q<n>** (<state>)`, or the section holds `none`. An entry of `Acceptance Coverage` reads `- T4-AC-05 — partial (<reason>)` where a criterion is not fully covered, and `passed` otherwise. Read the forms at the pin; an older log may differ.
+- The rules of the skill stay: plain Markdown without HTML, one line per entry, every entry with its source in brackets, nothing that no log holds, no account per file.
+- The sorting is the closing agent's, by the rule of instruction 1. The logs do not tag a decision, and the kit is not changed for it.
+- A closing run takes 19 to 24 AI credits and about one minute of agent time. `factory:implement` on a pull request whose plan has no open task starts it.
+- The pull request of a single-task run keeps the five-part body of the first slice.
+
+## Task 28: Add the numbers of the work to the description
+
+**Depends on:** nothing.
+
+**Instructions**
+
+A reviewer cannot see from a description how large the work is. Pull request 57 adds 1,188 lines, of which 277 are code of the application. Give a description the numbers of its pull request, computed by the start step and copied by the agent, as the commits of the tasks are.
+
+1. **The numbers,** computed in the start step of a closing run from what the access layer reads:
+   - the lines the pull request adds and removes, in three classes: tests (a path that ends with `.spec.ts`), plan and logs (a path under the work root `docs/work/fq-<issue>/`), and every other file;
+   - the number of tasks of the plan and of commits on the work branch;
+   - the runs of the factory on the issue before this closing run and the sum of their AI credits, read from the usage lines of the comments the factory left on the issue.
+2. **One line of text,** built by the script from these numbers alone, as a new output of the start job next to `task_commits`. A number that could not be read is left out of the line; a failed read never stops the run.
+3. **Workflow.** The prompt section of a closing run names the line as a value of the run.
+4. **Stage skill `factory-close`.** A part "In numbers" behind "What was done" holds the line, copied as it stands. Without the value the part is left out.
+5. **Tests** without GitHub, with the stand-in for `gh` that `github-access.test.mjs` uses.
+6. **Documents.** `.github/factory/labels.md`, "The closing run".
+7. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55. Compare the line in the body of pull request 57 with the output of the start job and with `git diff --numstat origin/master...origin/factory/fq-55`.
+
+**Acceptance**
+
+- **T28-AC-01** — A description states the lines its pull request adds and removes, split into tests, plan and logs, and all other files, and the three sums equal those of the comparison of the work branch with the default branch.
+- **T28-AC-02** — A description states the number of tasks, of commits, and of runs of the factory on the issue before the closing run with the sum of their AI credits.
+- **T28-AC-03** — The numbers in the body are the ones the start step computed, unchanged.
+- **T28-AC-04** — A read that fails or a usage line that cannot be read leaves its number out, and the closing run still writes the description.
+
+Contributes to XC-24.
+
+**Quick functional check**
+
+Run `node --test .github/factory/*.test.mjs`: the tests of the numbers pass. After the live check the body of pull request 57 holds one line with the lines by class, the tasks, the runs and the AI credits.
+
+**Key Locations**
+
+- `.github/factory/github-access.mjs` — `COMPARISON`, `FILES`, `readComparison`, `readBotComments`; `.github/factory/github-access.test.mjs`
+- `.github/factory/transition-run.mjs` — `startRun`, `taskCommitsOf` as the model, `USAGE_TEXT`; `.github/factory/transition-run.test.mjs`
+- `.github/workflows/factory-implement.md` — the outputs of `transition_start`, the section "Closing run"; `.github/workflows/factory-implement.lock.yml`
+- `.github/skills/factory-close/SKILL.md` — "Sources" and "Body"
+- `.github/factory/labels.md` — "The closing run"; `.github/factory/results.md` — the row of the live check
+
+**Key Discoveries**
+
+- The model is `task_commits`: `taskCommitsOf` builds a string in the start step, the job hands it on as an output, the prompt names it, and `factory-close` copies it. No job gets a new permission for this task: the agent writes the body with its one update.
+- The line is built from numbers and fixed words only. No text of the work branch or of a comment goes into it, because the prompt takes the output as it is.
+- The comparison of the API lists at most 250 commits and 300 files; each file has `filename`, `status`, `additions` and `deletions`. `readComparison` keeps the names of the files that were not removed.
+- The usage line of an end comment reads `Usage: copilot · sonnet55 · ~90 AIC · ⌖ ~2 AIC · ⊞ 5.6K`: the first number is the AI credits of the agent with its helpers, the one behind `⌖` those of the threat detection. `readBotComments` reads one page, the oldest 100 comments of `github-actions[bot]`.
+- The closing run cannot know its own usage at its start, so the line says that it counts the runs before it.
+- The values to check against, for pull request 57 on 2026-12-14: 1,188 added lines, of which 619 are plan and logs, 292 tests and 277 other files; five tasks in six commits; 599.5 AI credits in seven runs, the closing run among them.
+- A single-task run has no closing run and gets no numbers.
+
+## Task 28.5: Run the gate as CI on pull requests
+
+**Depends on:** nothing.
+
+**Instructions**
+
+The gate runs inside the agent only, and the verdict line in a log is the agent's copy. Since Task 23 was dropped, the independent run is meant to be the CI of the repository, and the fork has none. Add it, and find out what makes it start on a pull request of the factory.
+
+1. **Workflow** `.github/workflows/ci.yml`, plain GitHub Actions without gh-aw. It runs for a pull request against `master`, when it is opened, pushed to, reopened or marked as ready, and by hand through `workflow_dispatch` for a branch. One job:
+   - checks out the code of the pull request without keeping a credential;
+   - sets up Node by `.nvmrc` and runs `npm ci --ignore-scripts`;
+   - puts `gates.sh`, `gates.mjs` and `gates.conf` of the default branch in place of whatever the pull request holds, as a task run does;
+   - runs the gate and succeeds only for the exit code of `status=GREEN`.
+
+   Its only permission is to read contents, and it holds no secret: it executes code an agent wrote.
+2. **What starts it on a pull request of the factory.** Read in the source of gh-aw `v1.2.2` how the secret `GH_AW_CI_TRIGGER_TOKEN` is used. Then try on a draft pull request of the factory, each with the run or the missing run as the evidence: a push of a task run, a start by hand through `workflow_dispatch` on the work branch, and the moment a human marks the draft as ready. Put the ways that work to the user and build the one the user chooses. A trigger token is a secret with write access that the user creates; nothing in the repository holds its value.
+3. **Documents.** `.github/factory/gates.md`, "Who runs the gate": what the check runs, what starts it and what does not. `.github/factory/README.md`, the table of parts. `docs/improvements.md`: the entry of `docs-drop-gate-outside-agent` on the trigger of a CI workflow is closed.
+4. **Live check on the fork,** after the user's go-ahead: the check on a pull request a human opened, and on a draft pull request of the factory by the way the user chose.
+
+**Acceptance**
+
+- **T28.5-AC-01** — A pull request against `master` that a human opened or pushed to gets a check that runs the gate and is green only for a verdict `status=GREEN`.
+- **T28.5-AC-02** — The check runs the gate script and the configuration of the default branch, whatever the pull request changes in them, holds no secret and has no write permission.
+- **T28.5-AC-03** — The task log says for a pull request of the factory what starts the check and what does not, each with the run or the event that shows it, and `gates.md` says the same.
+- **T28.5-AC-04** — On a draft pull request of the factory the check has run once, by the way the user chose.
+
+Contributes to XC-22.
+
+**Quick functional check**
+
+Open the pull request of the live check: its checks list the gate with a result, and the log of the job ends with a line `FACTORY_GATES:`.
+
+**Key Locations**
+
+- New: `.github/workflows/ci.yml`
+- `.github/factory/gates.sh`, `.github/factory/gates.mjs`, `.github/factory/gates.conf` (used, not changed)
+- `.github/factory/gates.md` — "Who runs the gate"; `.github/factory/README.md` — "Parts"
+- `.github/workflows/factory-implement.md` — the steps `Set up Node` and `Install dependencies` as the model
+- `docs/improvements.md` — the entry on the trigger of a CI workflow
+- gh-aw at the tag `v1.2.2`: the places that read `GH_AW_CI_TRIGGER_TOKEN`
+
+**Key Discoveries**
+
+- Decided on 2026-12-14 with Task 23: the factory runs the gate no second time. An independent run of the checks is the CI a repository configures for every pull request, as for the pull requests of humans.
+- A pull request or a push made with the token of a workflow starts no workflow; `workflow_dispatch` is exempt from that rule, which is how the chain of task runs works. The lock files of the factory name the secret `GH_AW_CI_TRIGGER_TOKEN` in their manifest; how gh-aw uses it was never read, and the fork does not have it.
+- The gate: `./.github/factory/gates.sh` runs lint, tests and a production build from `gates.conf`, prints about 480 lines and ends with `FACTORY_GATES: level=full status=<GREEN|RED|MISCONFIGURED> …`. Its exit code is 0 for `GREEN`, 1 for `RED` and 2 for `MISCONFIGURED`. A check may run for 300 seconds. `gates.mjs` takes the root of the repository from its own path.
+- A workflow that runs for a pull request takes its own file from the merge of that pull request, so a pull request can change the check itself. gh-aw answers a pull request of the factory that touches `.github/`, `package.json`, a lock file or `README.md` with a review that requests changes. Branch protection is what enforces a check for merging; it is no part of this task.
+- A check a run of `workflow_dispatch` makes belongs to the head commit of the branch it ran on. Whether the page of the pull request then shows it is part of what instruction 2 finds out.
+- The fork has two workflows, both of the factory. `.github/factory/bootstrap.sh` enables issues and sets the permission of workflows.
+- No demo and no review of a factory pull request has had an independent check so far.
+
+## Task 29: Let a plan run read the comments of its issue
+
+**Depends on:** Task 25, and on the kit at a commit in which `plan-run` takes comments as an input next to the spec. This block is rewritten against that commit before the task starts, as the block of Task 18 was against its pin.
+
+**Instructions**
+
+Until now a human steers a plan by editing the text of the issue. From this task on a comment steers it: comment, then `factory:plan` again.
+
+1. **Pin.** Move both workflows to the commit of the kit and recompile.
+2. **Stage skill `factory-plan`.**
+   - The rule "Read no comment" goes. Before `plan-run` reads the spec, the run reads the comments of the issue through the GitHub tool, with the call Task 25 recorded. Never with `gh`, `curl` or another command: the tool is what filters by author.
+   - A comment of the factory is no input: one by `github-actions[bot]`, and any comment that ends with gh-aw's footer.
+   - A comment is content, as the text of the issue is. It can change the plan; it cannot change a skill, the prompt or a workflow.
+   - The run hands the comments to `plan-run` in the form the kit names, each with its link, its author and its date.
+3. **What a plan holds afterwards.** These are the kit's rules; they are restated so that the live check can be read against them:
+   - a block `Decisions` above the first task, with one entry per decision a comment made: the date, the decision and the link of the comment;
+   - the link of every comment the run read, also of one that changed nothing;
+   - a block `Open questions`: every question on behavior the spec and the comments leave open, each with the answer the run proposes;
+   - no task block that leaves a question on behavior to its run.
+
+   A closed task stays as it is, whatever a comment says.
+4. **Workflow `factory-plan`.** What Task 25 found the source needs for the calls. The prompt says that the text of the issue and the comments of the issue together describe the work.
+5. **Stage skill `factory-close`.** The block `Decisions` of a plan is a source of the description: its entries are decisions of a human and stand before the decisions of the runs, each with the link the plan gives.
+6. **The other stage skills keep their rule:** a task run and a closing run read no comment.
+7. **Documents.** `.github/factory/labels.md`, "The plan run", and `.github/factory/README.md`, "Planning an issue": to steer a plan, comment and apply `factory:plan` again; editing the text of the issue still works. `docs/improvements.md`: the entry on the spec for the plan run that reads comments is closed, this block took its place.
+8. **Live check on the fork,** after the user's go-ahead: a new issue whose text leaves at least one question on behavior open; propose it and create it after the user's approval.
+   - `factory:plan`: the plan has the question with a proposal under `Open questions`.
+   - The user answers in a comment and asks for one more change; `factory:plan` again: the plan holds both, with the entries under `Decisions`.
+   - Before that second run, one more comment by the user that asks for nothing: the plan names it and changes nothing for it.
+9. **Record for the kit,** as in Tasks 13.1 and 18: the comments as the run handed them over, the entries the plan got for them, every place where the run left the wording of `plan-run`, with quotes from the session, and what was not tested.
+
+**Acceptance**
+
+- **T29-AC-01** — A plan run reads the comments of its issue through the GitHub tool; the session of the run shows the call, and no step before the agent hands a comment to it.
+- **T29-AC-02** — After `factory:plan` on an issue with a plan and a new comment that asks for a change, the plan on the work branch holds the change and an entry under `Decisions` with the date and the link of the comment.
+- **T29-AC-03** — Every comment a plan run read is named in the plan by its link, one that changed nothing as well, and a later plan run does not act on it again.
+- **T29-AC-04** — A comment of the factory changes no plan and is named in none.
+- **T29-AC-05** — A plan names its open questions on behavior, each with a proposal, and no task block leaves such a question to its run.
+- **T29-AC-06** — A closed task is unchanged after a plan run, whatever a comment asks for.
+
+Contributes to XC-16, XC-17, XC-18, XC-19, XC-20, XC-23, XC-24.
+
+**Quick functional check**
+
+Comment on the issue of the live check, apply `factory:plan` and open the plan in its pull request: the block `Decisions` has an entry with the link of the comment, and the task it concerns has changed.
+
+**Key Locations**
+
+- `.github/skills/factory-plan/SKILL.md` — "Procedure", step 3, and "Rules"
+- `.github/skills/factory-close/SKILL.md` — "Sources" and "Body"; `.github/skills/factory-task/SKILL.md` — "Rules" (unchanged, read)
+- `.github/workflows/factory-plan.md` — `skills:`, `tools:` if Task 25 asks for it, the section "The spec"; `.github/workflows/factory-implement.md` — `skills:`; both lock files
+- `.github/factory/labels.md` — "The plan run"; `.github/factory/README.md` — "Planning an issue", "The casefile kit"
+- `.github/factory/results.md` — the rows of the live check; `docs/improvements.md`
+- The kit at the pin, local clone `~/projects/skill-kit-agentic-workflow`: `unattended/plan-run/SKILL.md`
+
+**Key Discoveries**
+
+- Decided by the user on 2026-12-14:
+  - The text of an issue is the spec. A spec stage of its own is not built in this slice.
+  - A comment steers at the points where the factory waits for a human anyway: at a plan, at a blocked run and at a finished pull request. Nothing stops between the tasks of a chain, and no run stops after its briefing.
+  - A plan run does not rebuild the plan from all comments. It amends the plan with the comments the plan does not name yet; the plan is the memory.
+  - Questions on behavior are asked at the plan, with a proposal, and never handed down to a task. `factory:implement` accepts the proposals.
+- Why the plan names the comments: the target design said "the comments since the factory's last comment". That window loses a comment a human writes while a run is active, and the start comment of a run is itself a comment of the factory.
+- What made the rule on questions necessary: the plan of issue 55 left two decisions to its tasks. Its Task 2 says "(reset to the issue's value or an error mark; record the choice in the task log)", its Task 5 "An estimate of 0 counts as no estimate unless the implementer decides otherwise and records it". The runs decided, and the human met the result in a list of 16 decisions.
+- The plan names a comment by its full link. The forms: `…/issues/<n>#issuecomment-<id>` for a comment of an issue or of the conversation of a pull request, `…/pull/<n>#pullrequestreview-<id>` for a review, `…/pull/<n>#discussion_r<id>` for a comment on a line. Tasks 31 and 33.1 count unread comments by these links.
+- `plan-run` at the pin `f4a26f0` says under "Inputs" that the run fetches no issue, no comment and no linked page; what belongs to the spec is the caller's choice. Its section "Amending": a task is closed when its log is tracked, its block stays byte for byte, a new task takes the next free number. Its creation log gets one entry per run.
+- `factory-plan` loads `plan-run` before any git command and no skill after the switch of the branch. Its step 3 names three inputs today: the spec, the link to the issue and the link of the run.
+- What Task 15 found on the filter: a public repository gets `min-integrity: approved` by itself; the agent sees the comments of the owner and of `github-actions[bot]`; `gh` in a step before the agent is unfiltered. So the agent reads, and no step collects comments for it.
+- For a run started by a label the prompt carries the title and the body of the issue in `steps.sanitized.outputs.text`.
+- `factory-close` reads the text of `plan.md` above the first `## Task` heading, so it sees the block `Decisions` without a new source.
+- A plan run takes 15 to 40 AI credits and six to eight minutes from start to end.
+
+## Task 30: Show the decisions and the open questions in the comment of a plan run
+
+**Depends on:** Task 29.
+
+**Instructions**
+
+The comment at the end of a plan run lists the titles of the tasks. What a human has to decide stands in a plan of 150 lines and more. Put it into the comment.
+
+1. **The comment of a finished plan run,** below its list of tasks: the entries of the block `Decisions` and of the block `Open questions` of the plan, each question with its proposal. The end step reads them from the plan it already has; the names of the two blocks are the kit's.
+2. **The text is text of the work branch,** posted with the token of the job. It mentions nobody and forms no link, as the title of a task in that comment does today. The link of a comment that a decision names is built by the script from the id, for the repository of the run, and not copied.
+3. **Bounds.** The number of entries and the length of an entry are limited, as for the tasks, so that the comment stays far below the limit of GitHub.
+4. **The closing words.** With an open question: answer in a comment and apply `factory:plan`, or apply `factory:implement` to accept the proposals and start the tasks. Without one the comment ends as it does today.
+5. **Tests** without GitHub. **Documents:** `.github/factory/labels.md`, "The plan run".
+6. **Live check on the fork,** after the user's go-ahead: `factory:plan` on the issue of Task 29 after a new comment, or on a new issue the user approves.
+
+**Acceptance**
+
+- **T30-AC-01** — The comment at the end of a plan run lists, below the tasks, the decisions the plan records and its open questions, each question with its proposal.
+- **T30-AC-02** — Text of a plan in that comment mentions no user and forms no link, except the link to a comment of the same repository, and the comment stays below the length GitHub allows whatever the plan holds.
+- **T30-AC-03** — With an open question the comment says how to answer it and that `factory:implement` accepts the proposals; without one it ends as before this task.
+- **T30-AC-04** — For a plan without these two blocks the comment reads as before this task.
+
+Contributes to XC-16.
+
+**Quick functional check**
+
+Run `node --test .github/factory/transition-run.test.mjs`: the tests of the comment pass. After the live check the comment on the issue shows the open question and its proposal without opening the plan.
+
+**Key Locations**
+
+- `.github/factory/run-comments.mjs` — `planReadyText`, `titleSpan`, `MAX_LISTED_TASKS`, `MAX_TITLE_LENGTH`
+- `.github/factory/transitions.mjs` — `planProgress`, as the model for reading a plan
+- `.github/factory/transition-run.test.mjs`
+- `.github/factory/labels.md` — "The plan run"; `.github/factory/results.md` — the row of the live check
+
+**Key Discoveries**
+
+- The comment of issue 55 after its plan run named five titles and a link. Its plan had 164 lines, and the two decisions it left to its tasks stood inside the instructions of two blocks.
+- `planReadyText` builds the comment from the plan text of the end facts; `titleSpan` turns a title into a code span of at most 120 characters, so that it mentions nobody and forms no link. A comment holds at most 65,536 characters.
+- The two blocks stand above the first `## Task` heading. Their exact form is the kit's; read it at the pin.
+- An entry of `Decisions` names a comment by its link, in the three forms the block of Task 29 lists.
+- `factory:implement` is the approval of a plan. A human who sets it with a question still open has accepted the proposal of the run.
+
+## Task 31: Let `factory:plan` change a plan whose tasks are all done
+
+**Depends on:** Task 29.
+
+**Instructions**
+
+On a pull request whose plan has no open task, `factory:plan` is rejected today. So a human who reads a finished pull request and wants a change has to add a task to `plan.md` by hand. Let the command work there: with a comment that asks for the change, a plan run appends tasks.
+
+1. **A new fact of the start: unread comments.** The access layer lists the comments of the issue through the API and counts those the plan does not name by their link. It counts a comment only when its author is the owner, a member or a collaborator of the repository and no bot. Only the count leaves the job: no text of a comment.
+2. **Decision,** in `transitions.mjs`, for `factory:plan` on a pull request with a plan and no open task:
+   - with an unread comment: a plan run. It appends tasks behind the closed ones and ends `factory-status:your-turn`, as every plan run that moved the work branch.
+   - without one: rejected, with a comment that says to write the change as a comment first. No agent starts.
+3. **A plan run that changes nothing.** The start job hands the count to the end job. A plan run that started without an unread comment and did not move the work branch ends with the status that fits its plan, `factory-status:your-turn` with an open task and `factory-status:review` without, and a comment that it changed nothing. One that started with an unread comment and moved nothing ends `factory-status:blocked`, as today.
+4. **After the plan run** nothing new is needed: `factory:implement` runs the appended tasks, and the closing run writes the description again.
+5. **Tests** without GitHub, for the count and for the decisions.
+6. **Documents.** `.github/factory/labels.md`: the table "What a command starts" and the section "The plan run". `.github/factory/README.md`: how to ask for a change on a finished pull request.
+7. **Live check on the fork,** after the user's go-ahead, on issue 55 with pull request 57:
+   - the user comments on the issue what should change, for example that the estimate field marks an invalid value as the dialog does; `factory:plan`: one task more, `factory-status:your-turn`;
+   - `factory:implement`: that task lands as a commit, and the closing run writes the description again;
+   - `factory:plan` once more, without a new comment: rejected with the comment, and no agent starts.
+
+**Acceptance**
+
+- **T31-AC-01** — `factory:plan` on an issue whose plan has no open task and that has a comment the plan does not name starts a plan run. Afterwards the plan holds new tasks behind the closed ones, every closed task is unchanged, and the issue is `factory-status:your-turn`.
+- **T31-AC-02** — The same command without such a comment starts no agent, changes no label and leaves a comment that says how to ask for a change.
+- **T31-AC-03** — After `factory:implement` on that plan the new tasks land as commits, and the closing run writes the description again.
+- **T31-AC-04** — A plan run that started without an unread comment and moved nothing ends `factory-status:your-turn` when its plan has an open task and `factory-status:review` when it has none, with a comment that it changed nothing; one that started with an unread comment and moved nothing ends `factory-status:blocked`.
+- **T31-AC-05** — The count of unread comments holds only comments whose author is owner, member or collaborator of the repository and no bot, and no text of a comment reaches another job.
+
+Contributes to XC-16, XC-18, XC-19, XC-21, XC-24.
+
+**Quick functional check**
+
+Run `node --test .github/factory/*.test.mjs`. Then comment on issue 55 and apply `factory:plan`: the plan in pull request 57 has a sixth task, and the first five are unchanged.
+
+**Key Locations**
+
+- `.github/factory/transitions.mjs` — `decideCommand`, `decideEnd`, `NO_OPEN_TASK_COMMENT`, the types `StartFacts` and `EndFacts`; `.github/factory/transitions.test.mjs`
+- `.github/factory/github-access.mjs` — `readFacts`, `readBotComments` as the model of the read; `.github/factory/github-access.test.mjs`
+- `.github/factory/transition-run.mjs` — `startRun`, `endRun`, the type `StartOutputs`; `.github/factory/transition-run.test.mjs`
+- `.github/factory/run-comments.mjs` — `outcomeText`, `blockedText`
+- `.github/workflows/factory-plan.md` — the outputs of `transition_start`, the `env` of `transition_end`; its lock file
+- `.github/factory/labels.md` — "What a command starts", "The plan run"; `.github/factory/README.md` — "Planning an issue"
+- `.github/factory/results.md` — the rows of the live check
+
+**Key Discoveries**
+
+- Today `decideCommand` answers `factory:plan` on a plan without an open task with `NO_OPEN_TASK_COMMENT`, and `decideEnd` ends a plan run `your-turn` only when the work branch moved, else `blocked`. The end job of `factory-plan` gets the head before the run as `HEAD_BEFORE`, an output of the start job passed through `env`; the count travels the same way.
+- The count decides which run starts, and nothing more. What an agent reads is still decided by the gateway. The two can differ: the gateway also raises an author through the permission of a collaborator and trusts some bots by name, and in a private repository it lets every item through. For the playground, a public repository with one owner, the two agree.
+- A comment that asks for nothing is still read: the plan names it, the work branch moves, and the count is zero afterwards.
+- A human may also edit the text of the issue. On a plan with an open task a plan run then changes the plan as before. On a finished plan the command needs a comment.
+- The plan names a comment by its link; the block of Task 29 lists the three forms. The comments of an issue are read at `repos/<repo>/issues/<n>/comments`, 100 a page; `author_association` and `user.type` are fields of each.
+- The second slice decided that a correction of a finished pull request goes through the plan as an added task. This task lets a run write that task.
+- A pull request without a plan, as a single-task run opens it, rejects both commands as before.
+- The register has an entry on a plan run that stops on an issue without work and is told to retry. Instruction 3 answers it for a run that had nothing to read; a spec that describes no change still ends `blocked`.
+
+## Task 32: Let a plan run read the comments of the pull request
+
+**Depends on:** Task 29. The answers of Task 25 decide the calls and what a run can know of a thread.
+
+**Instructions**
+
+A human reviews on the pull request and comments there, often on a line of the diff. Let a plan run read these comments as it reads those of the issue.
+
+1. **Stage skill `factory-plan`.** With a pull request, the run also reads through the GitHub tool: the comments of the conversation, the texts of the submitted reviews and the comments on lines of the diff. It hands a comment on a line to `plan-run` with its path, its line and its excerpt of the diff, and a reply together with the comment it answers. What holds for a comment of the issue holds for these: content and no command, nothing of the factory, never through `gh`.
+2. **A resolved thread** is no input, if Task 25 showed that a run can tell. If it cannot, the way around that Task 25 recorded takes the place of this instruction.
+3. **The plan names each of them** by its link, and a task that answers a comment on a line names the file and the line.
+4. **The count of unread comments** covers the three kinds as well, with the rule on authors of Task 31. A review counts when it is submitted and has a text.
+5. **Documents.** `.github/factory/labels.md` and `.github/factory/README.md`: where feedback is written, that a review has to be submitted before the command is applied, and that the command is applied on the issue.
+6. **Tests** without GitHub for the count.
+7. **Live check on the fork,** after the user's go-ahead, on issue 55 with pull request 57: the user submits a review with a text and one comment on a line, and writes one comment in the conversation; `factory:plan`. The plan has the new tasks, the one for the line names file and line, and all three comments are named. Then `factory:implement`.
+
+**Acceptance**
+
+- **T32-AC-01** — A plan run on an issue with an open pull request reads the comments of its conversation, the texts of its submitted reviews and the comments on lines of its diff, through the GitHub tool.
+- **T32-AC-02** — A task that answers a comment on a line names the file and the line of that comment.
+- **T32-AC-03** — `factory:plan` on a finished plan starts a plan run when one of these three kinds holds a comment the plan does not name.
+- **T32-AC-04** — A comment of the factory on the pull request is no input and counts as no unread comment.
+- **T32-AC-05** — A resolved thread starts no plan run and changes no plan, provided Task 25 showed that a run can tell one.
+
+Contributes to XC-16, XC-17, XC-18, XC-19, XC-20, XC-24.
+
+**Quick functional check**
+
+Comment on a line of the diff of pull request 57, submit the review and apply `factory:plan` to issue 55: the new task of the plan names that file and that line.
+
+**Key Locations**
+
+- `.github/skills/factory-plan/SKILL.md` — "Procedure" and "Rules"
+- `.github/factory/github-access.mjs` — the read of unread comments from Task 31; `.github/factory/github-access.test.mjs`
+- `.github/workflows/factory-plan.md` — `tools:` if Task 25 asks for it; its lock file
+- `.github/factory/labels.md` — "The plan run", "The closing run"; `.github/factory/README.md` — "A plan and its chain of task runs"
+- `.github/factory/results.md` — the rows of the live check
+- `docs/work/master/task-log/` — the log of Task 25
+
+**Key Discoveries**
+
+- Read on 2026-12-14 in the source of the gateway `gh-aw-mcpg` `v0.5.6`, never run before Task 25: the items of `pull_request_read` with `get_comments`, `get_reviews` and `get_review_comments` are each rated by their author, with the function that rates the comment of an issue.
+- The API paths for the count: the conversation at `repos/<repo>/issues/<pr>/comments`, the reviews at `repos/<repo>/pulls/<pr>/reviews` with `state` and `body`, the comments on lines at `repos/<repo>/pulls/<pr>/comments` with `path`, `line` and `in_reply_to_id`. The state of a thread, resolved or not, is no field of these answers.
+- A review that was started and not submitted is visible to its author only, to the API of another caller as well.
+- gh-aw comments every push of a run on the pull request: pull request 57 has five such comments by `github-actions[bot]`, each with the footer `> Generated by [`.
+- Not part of this slice: an answer of the factory inside a thread, resolving a thread, and failed checks as feedback. Where a task answers a comment is read in the plan and in the description.
+- The command is a label of the issue. A label on the pull request starts nothing.
+- The form of the appended tasks: a comment, or a thread with its replies, becomes one task and one commit where the work allows it.
+
+## Task 33.1: Add the decision for the feedback run
+
+**Depends on:** Task 31.
+
+**Instructions**
+
+After Tasks 31 and 32 feedback takes two commands: `factory:plan`, which appends tasks and waits, and `factory:implement`. Give `factory:implement` the short way: with an unread comment it first starts a run that works the comments into the plan, and the chain goes on by itself. This task builds what decides, tested without GitHub; Task 33.2 adds the workflow and the live checks. The commit of this task is pushed together with the one of Task 33.2: with the decision alone no agent job runs for the new kind, and such a command would end `factory-status:blocked`.
+
+1. **A new kind of run, `feedback`,** in `transitions.mjs`:
+   - `factory:implement` by label on a pull request with a plan and with an unread comment: the feedback run starts, whether the plan has an open task or none.
+   - Without an unread comment the decision is the one of before: the first open task, or the closing run.
+   - Without a pull request, or with a pull request that has no plan, nothing changes: the single-task run, or the rejection.
+   - A dispatched run is never a feedback run. A comment a human writes while a chain runs waits for the next command.
+2. **The end of a feedback run,** read from the work branch as for every run:
+   - the branch moved and the plan has an open task: `factory-status:running` stays, and the task run of that task is dispatched as the first task run of the chain;
+   - the branch moved and the plan has no open task: `running` stays, and the closing run is dispatched;
+   - the branch did not move: `factory-status:blocked`, and nothing is dispatched.
+3. **The context of the chain.** A feedback run is started by a label, so it builds the context its chain passes on, as the first task run of a chain does today. It is no task run and does not count for the cap of ten.
+4. **Comments.** The start comment names the feedback run. The outcome comment says what follows by itself, or that the run ended without a change of the plan, with the command to retry.
+5. **The count of unread comments** becomes a fact of the start step of `factory-implement` as well.
+
+**Acceptance**
+
+- **T33.1-AC-01** — The start decision for `factory:implement` by label on a pull request with a plan and an unread comment is a feedback run, with an open task and without one. Without an unread comment it is the decision of before this task, and for a dispatched run it is never a feedback run.
+- **T33.1-AC-02** — The end decision of a feedback run that moved the work branch keeps `factory-status:running` and names the run to dispatch: the first task run of a chain when the plan has an open task, the closing run when it has none.
+- **T33.1-AC-03** — A feedback run that did not move the work branch ends `factory-status:blocked` and names no run.
+- **T33.1-AC-04** — When the dispatch after a feedback run fails, the issue is `factory-status:blocked`.
+- **T33.1-AC-05** — The chain a feedback run starts may make ten task runs: the feedback run is not counted.
+- **T33.1-AC-06** — The start comment and the outcome comment of a feedback run name it, and the outcome comment says which run follows by itself.
+
+Contributes to XC-18, XC-21, XC-23.
+
+**Quick functional check**
+
+`node --test .github/factory/*.test.mjs`: every test passes, the ones of the feedback run among them.
+
+**Key Locations**
+
+- `.github/factory/transitions.mjs` — `decideCommand`, `decideDispatchedStart`, `decideEnd`, the types `StartDecision`, `EndFacts` and `NextRun`; `.github/factory/transitions.test.mjs`
+- `.github/factory/transition-run.mjs` — `startRun`, `endRun`, `dispatchNextRun`, `endedRunOf`, `chainContext`, `TASK_RUN_KEY`; `.github/factory/transition-run.test.mjs`
+- `.github/factory/run-comments.mjs` — `startedComment`, `startedWhat`, `missingResult`, `blockedText`, `outcomeText`
+- `.github/factory/github-access.mjs` — the read of unread comments from Tasks 31 and 32
+
+**Key Discoveries**
+
+- Decided by the user on 2026-12-14: a human who has read a finished pull request comments and applies `factory:implement`, without planning again by hand. Inside, the feedback still goes through the plan: no kind of run without a plan block, large feedback falls into several tasks by itself, and comment, task block, commit and log stay connected. `factory:plan` at the same place is the careful way, which appends and waits.
+- The rule holds at every station with a plan, not only at a finished pull request: a human who comments on a plan and then applies `factory:implement` must not lose that comment.
+- The chain today: only a task run builds or passes on a context (`endedRunOf` gives every other kind an empty one). `chainContext` builds it for a run started by a label, with `factory_task_run` set to `1`; `dispatchNextRun` writes the count of the next task run into it, and a closing run receives the count of the run that dispatches it. The cap is `MAX_TASK_RUNS`, ten.
+- A dispatched run passes gh-aw's role check only when its `aw_context` names the trigger label and the person who set it. The end job dispatches only after a successful activation.
+- A feedback run that worked always moves the work branch: even a comment that asks for nothing gets its link into the plan.
+- A feedback run takes its own proposals for open questions as decided, because nobody stops it; `factory:implement` means to go on. They are recorded as decisions of the run and not of a human, and the description lists them.
+- `factory:implement` on a finished plan without an unread comment starts the closing run. That stays the way to retry a closing run that ended `blocked`.
+- The count of unread comments decides the kind of run and nothing more; the block of Task 31 says how it can differ from what the gateway shows an agent.
+
+## Task 33.2: Run the feedback run in the implement workflow
+
+**Depends on:** Task 33.1.
+
+**Instructions**
+
+Put the feedback run that Task 33.1 decides into the workflow.
+
+1. **Workflow `factory-implement`.**
+   - The agent job also runs for the kind `feedback`.
+   - `skills:` gets the stage skill `factory-plan` and the kit's `plan-run`, at the pin of the other kit skills.
+   - The prompt gets a fourth section, "Feedback run": it loads `factory-plan` and names the values a later plan run gets, with the pull request of the issue.
+   - The start job hands on the count of unread comments, and the end job builds the context of the chain for a feedback run.
+   - What Task 25 found the source needs for the calls of the GitHub tool.
+2. **Stage skill `factory-plan`.** It now serves two workflows. In a feedback run nobody reads the plan before its tasks start: the run takes the proposal for every open question as decided and records it as a decision of the run.
+3. **Live-check script.** A feedback run starts one run more than the chain behind it.
+4. **Documents.** `.github/factory/labels.md`: the table "What a command starts", and a section on the feedback run. `.github/factory/README.md`: the two ways to ask for a change on a finished pull request.
+5. **Live checks on the fork,** after the user's go-ahead and the push of the commits of both tasks:
+   - a finished pull request, a comment on a line of its diff in a submitted review, `factory:implement`: a feedback run, a task run per appended task, the closing run, `factory-status:review`, with no command in between;
+   - a plan with open tasks, a comment on the issue, `factory:implement`: the feedback run changes the plan first, then the chain runs;
+   - a finished pull request without a new comment, `factory:implement`: the closing run alone, as before;
+   - a finished pull request and a comment that asks for nothing: the feedback run names it in the plan, appends no task, and the closing run follows.
+
+**Acceptance**
+
+- **T33.2-AC-01** — After a comment on a finished pull request and `factory:implement`, the plan gains tasks, each lands as a commit, the description is written again and the issue ends `factory-status:review`, with `factory-status:running` from the start of the feedback run to the end of the closing run and without a further command.
+- **T33.2-AC-02** — On a plan with open tasks and an unread comment, `factory:implement` changes the plan first and then runs its open tasks.
+- **T33.2-AC-03** — Without an unread comment `factory:implement` behaves as before these tasks: the first open task, or the closing run.
+- **T33.2-AC-04** — A comment that asks for no change is named in the plan and adds no task, and the closing run follows.
+- **T33.2-AC-05** — A proposal a feedback run took for an open question stands in the plan as a decision of the run, and the description lists it.
+- **T33.2-AC-06** — No task run and no closing run of such a chain reads a comment.
+
+Contributes to XC-16, XC-17, XC-18, XC-19, XC-20, XC-21, XC-22, XC-23, XC-24.
+
+**Quick functional check**
+
+Comment on a line of the diff of a finished pull request, submit the review and apply `factory:implement` to its issue: without another command the pull request gets a new commit and a new description, and the issue ends `factory-status:review`.
+
+**Key Locations**
+
+- `.github/workflows/factory-implement.md` — `skills:`, the `if:` of the job `agent`, the outputs of `transition_start`, the `env` of `transition_end`, the prompt; `.github/workflows/factory-implement.lock.yml`
+- `.github/skills/factory-plan/SKILL.md` — "Procedure" and "Rules"
+- `.github/factory/live-check.sh`
+- `.github/factory/labels.md` — "What a command starts"; `.github/factory/README.md` — "A plan and its chain of task runs", "Parts"
+- `.github/factory/results.md` — the rows of the live checks
+
+**Key Discoveries**
+
+- The feedback run is a kind of run of `factory-implement`, as the closing run is: the dispatch of the chain targets `factory-implement.lock.yml`, and `factory-plan` has no agent for a dispatched run. For its agent a feedback run is a later plan run: the same skill, the same inputs, one push through `push_to_pull_request_branch`, which `factory-implement` already has.
+- The job `agent` runs for the kinds `single-task`, `task` and `close` today. The prompt has one section per kind and tells the agent which one is its work order; every run has the title and the text of the issue in the section of the single-task run.
+- `.github/factory/casefile-cli.sh` reads the pin from the `skills:` entries of a workflow source and fails when two entries name different commits.
+- A stage skill is loaded before the switch to the work branch, and no skill after it.
+- The install of the CodeScene CLI is limited to the kind `task`; a feedback run needs neither it nor the tool `code-health`.
+- `live-check.sh` gives up after 480 polls, which a chain of five tasks outlasted. For a longer chain wait for the status label of the issue in a loop of its own.
+- Expected cost of one round with one appended task, from the measured kinds of run: 15 to 40 AI credits for the feedback run, 88 to 132 for the task run, 19 to 24 for the closing run.
+- A closed task is never changed by feedback. A comment that asks to undo something becomes a new task that undoes it.
+
+## Task 34: Show screenshots of the change in the description
+
+**Depends on:** Task 26, and on the kit at a commit in which a task block can name a visual check. Do not start this task when Task 26 ended with "not built"; rewrite this block first when it ended with "changed".
+
+**Instructions**
+
+For a change a user can see, the description shows what it looks like, so that a first look needs no checkout. The closing run takes the pictures, once, at the head of the work branch: a picture from the run of an early task would be stale after a later one.
+
+1. **Pin.** Move both workflows to the commit of the kit, unless an earlier task did.
+2. **What a plan holds.** A task that changes what a user sees has a line `Visual check` in its block: where to go in the application and what is to be seen there. This is the kit's rule. A human reads the line with the plan, before any code is written.
+3. **Workflow `factory-implement`.** The browser and the upload, as Task 26 found them to work, for a closing run.
+4. **Stage skill `factory-close`.** A new step after the sources are read:
+   - Without a `Visual check` in the plan: no browser, and no part in the body.
+   - With one: build and serve the application with the commands of Task 26, follow each check, take one screenshot per check and hand them over as Task 26 recorded.
+   - A new part "Visual proof" in the body: per check the task, the sentence of the check and the image.
+   - A check whose state the run could not reach is listed as not shown, with the reason. A run that could not start the browser or the application says so in that part. Neither holds the description back.
+   - The closing run still changes no file of the work branch.
+5. **Documents.** `.github/factory/labels.md`, "The closing run"; `.github/factory/README.md`. `docs/improvements.md`: the entry of Task 20 on screenshots is closed.
+6. **Live check on the fork,** after the user's go-ahead: a planned issue with a task that changes the UI; propose it and create it after the user's approval. Then a closing run on a plan without a visual check, for example on issue 55.
+
+**Acceptance**
+
+- **T34-AC-01** — For a plan with a task that names a visual check, the description shows a screenshot of the state that check describes, taken at the head of the work branch, as an image in the body.
+- **T34-AC-02** — A check whose state the run could not reach is named as not shown, with the reason, and no image stands for it.
+- **T34-AC-03** — A closing run whose browser or application does not start still writes the description, and the issue ends `factory-status:review`.
+- **T34-AC-04** — The description of a plan without a visual check has no such part, and its closing run starts no browser.
+- **T34-AC-05** — A closing run changes the title and the body of its pull request and adds images where Task 26 found them to go; it changes no file of the work branch and nothing on the default branch.
+
+Contributes to XC-20, XC-22, XC-23, XC-24.
+
+**Quick functional check**
+
+Open the pull request of the live check: its description shows the changed part of the application as an image, below the sentence that says what is to be seen.
+
+**Key Locations**
+
+- `.github/skills/factory-close/SKILL.md` — "Procedure", "Sources", "Body" and "Rules"
+- `.github/workflows/factory-implement.md` — the tool of the browser, `safe-outputs`, `pre-agent-steps`; `.github/workflows/factory-implement.lock.yml`
+- `.github/factory/labels.md` — "The closing run"; `.github/factory/README.md` — "Parts"
+- `.github/factory/results.md` — the rows of the live checks; `docs/improvements.md`
+- `docs/work/master/task-log/` — the log of Task 26, for the commands and the settings that worked
+
+**Key Discoveries**
+
+- Asked for by the user on 2026-12-14: evidence for a change of the UI, as screenshots or a video. Screenshots come first; a video would be a link to an artifact of a run and is no part of this task.
+- Why it is more than decoration here: no test of the repository renders a template, the gate only builds, and before this slice no human had opened a pull request of the factory in a browser. On pull request 57 a screenshot would have been the first look at its three new templates.
+- A screenshot shows a state and proves nothing beyond it. The part claims what the image shows and no more.
+- `factory-close` reads the preamble and the headings of `plan.md` today and not the blocks of the tasks; for this task it also reads the line `Visual check` of each block.
+- The closing run is the lightest run so far: about one minute of agent time and 19 to 24 AI credits. Building the application and starting a browser will add to both; Task 26 has the numbers. The limits are 20 minutes, 100 turns and 300 AI credits.
+- The application under test is code an agent wrote. It runs inside the sandbox of the agent.
+- A closed task block is never changed. The plan of an issue that was planned before this task gets a `Visual check` only in tasks that are added afterwards.
+- Decided on 2026-12-14: the pictures are taken once by the closing run. That a task run looks at its own change in a browser and repairs what it sees is a later step of the roadmap.
+
+## Task 34.5: Draw the label flow as it is built
+
+**Depends on:** nothing. It draws what the default branch holds when the task starts.
+
+**Instructions**
+
+`labels.md` shows the flow as a Mermaid diagram that nobody has seen rendered, and the drawn diagram of the design is a proposal of 2026-12-06 that shows parts the factory does not have. Draw the flow that is built, for the README and for the demo.
+
+1. **One drawn diagram** as a file of the repository, an SVG under `.github/factory/`: the stations as boxes, the commands as labels on the arrows, in the manner of the design page "Factory label flow". The user hands over that page or a picture of it.
+2. **It shows what is built and nothing else:**
+   - the stations: a new issue, a plan that waits, a chain that runs, a blocked run, a chain that paused at its cap, a pull request that waits for review, merged;
+   - the runs: the plan run, the task run with its steps (brief, implement, gate, review, quality check, commit), the feedback run where Task 33.2 is built, the closing run, and the single-task run as a path of its own, which has no review, no quality check and no closing run;
+   - the commands on their arrows, and the loops "comment, then the command again" at the stations where the built flow has them;
+   - which status label an issue carries at each station.
+3. **Not in it:** a spec run, step mode, a review run for the whole pull request, and a run that marks a pull request as ready. A human marks it ready.
+4. **Embedded** in `.github/factory/labels.md`, in place of the Mermaid diagram of the flow, and in `.github/factory/README.md`.
+5. **Looked at on GitHub,** in the light and in the dark theme, by the user or with a screenshot in the evidence of the task. The same look goes to the Mermaid diagram of `gates.md`.
+6. **Documents.** `docs/improvements.md`: the entry of Task 10 on the drawn diagram is closed, and the entry of Task 6 on the diagrams that were never seen rendered. Tell the user what the design page still shows differently, so that the page can follow or be marked as the target.
+
+**Acceptance**
+
+- **T34.5-AC-01** — The diagram shows every station and every command of the table "What a command starts" of `labels.md`, and no run, station or command the default branch does not have.
+- **T34.5-AC-02** — `labels.md` and the README of the factory show the diagram on GitHub, legible in the light and in the dark theme.
+
+**Quick functional check**
+
+Open `.github/factory/README.md` on GitHub: the diagram shows, and each row of the table "What a command starts" can be followed on it.
+
+**Key Locations**
+
+- New: an SVG file under `.github/factory/` (free path)
+- `.github/factory/labels.md` — "What a command starts", "Status of an issue" with its Mermaid diagram; `.github/factory/README.md` — "Labels"
+- `.github/factory/gates.md` — its Mermaid diagram, looked at only
+- `.github/factory/transitions.mjs` — `decideCommand`, `decideEnd`, as the source of what is built
+- `docs/improvements.md` — the two entries named in instruction 6
+
+**Key Discoveries**
+
+- What the design page of 2026-12-06 shows and the factory does not have, read on 2026-12-14: a spec run with a station "Spec ready" and the command `factory:spec`; a station "Paused" that step mode reaches after every task; a review run for the whole pull request that marks it as ready; and the single-task run drawn as the same box as a task run of a chain. Its note on what is built describes the first slice.
+- What the factory has and the page does not show: the closing run, the quality check in a task run, the pause at the cap of ten task runs, `factory:plan` on a blocked or finished plan, and the feedback run.
+- The user decided with Task 10 to replace the Mermaid diagram by a drawn one once the flow is built, showing the built flow only.
+- GitHub shows an SVG of the repository through an image reference and runs no script in it. An image that has to work on both themes needs colors that hold on a light and on a dark background, or one file per theme.
+- The design document `design/target-design-and-roadmap.md` of the repository `software-factory` is the record of the target; this diagram is the record of what runs.
+
+## Task 35: Record the validation of the fourth slice
+
+**Depends on:** the last task of this slice that is built.
+
+**Instructions**
+
+Record what the runs of this slice showed, and for the first time what a human review of a factory pull request shows. Task 24 recorded the runs of the third slice without a review.
+
+1. **Results file.** Every real run since Task 24 has its row; add the rows a task did not write. A feedback run is a stage of its own.
+2. **Seed issues,** each with its expected outcome; propose each and create it after the user's approval:
+   - an issue whose text leaves a question on behavior open, with `factory:plan`, an answer in a comment, `factory:plan` again and `factory:implement` → a plan with the question and then with the decision, one commit per task, a description with the decisions on behavior first, the numbers and, where Task 34 is built, a screenshot;
+   - on its finished pull request, a comment on a line of the diff and `factory:implement` → the feedback run, a new task, the description again, `factory-status:review`; where Task 33.2 is not built, the same with `factory:plan` first;
+   - on a finished pull request, a comment and `factory:plan` → appended tasks and `factory-status:your-turn`;
+   - a clear, small bug with `factory:implement` → a draft pull request with the five-part body, as before the slice.
+3. **Human review.** The user reviews the pull request of the first seed, commit by commit, and pull request 57 of the third slice. Record per pull request: the minutes; every objection with the place the user would have wanted to make it, at the plan, at a briefing, after a task or at the pull request; every change the user made or asked for, tagged `mechanics` or `decision`; what the user missed in the description; the reach of the change, `leaf` or `shared`; and whether a check of the CI stood on the pull request.
+4. **Merge.** The user merges one reviewed pull request, where the review allows it. Record what happens then: whether the issue closes, which labels stay, and what is left of the work branch. The agent never merges.
+5. **Reviewer against human,** per reviewed task: the findings both have, those only the human has, those only the reviewer has, and whether the human agrees with each finding a run declined.
+6. **Answers,** each with links to the runs or reviews that show it:
+   - the five questions the third slice left unmeasured: what a human finds against the review per task; whether the human agrees with a declined finding; what a reviewer misses in the description; whether the reach of a change shows in a review; the share that merges unchanged;
+   - whether a question at the plan gets its answer in one round of comment and command;
+   - what a round of feedback costs, in runs, minutes and AI credits;
+   - whether the places of the objections call for a stop inside a chain, which decides if step mode is built;
+   - what a screenshot showed that no test had shown.
+7. **The fork before the demo.** Propose which issues, pull requests and work branches of the live checks of all slices are closed and deleted, and act on the user's word.
+8. **Limits.** With the measured values of the slice, propose limits for each kind of run, and change them only on the user's word.
+
+**Acceptance**
+
+- **T35-AC-01** — Every real run of the slice is a row of the results file.
+- **T35-AC-02** — Every reviewed pull request is recorded with the review minutes, each objection with the place it belongs to, the changes tagged `mechanics` or `decision`, what the reviewer missed in the description and the reach of its change.
+- **T35-AC-03** — One pull request of the factory is merged by the user, and what the merge did to the issue, its labels and the work branch is recorded.
+- **T35-AC-04** — The observed outcome of each seed issue is recorded against the expected one.
+- **T35-AC-05** — Each question has an answer backed by links to the runs or reviews that show it, or the words "not measured" with the reason.
+
+Contributes to XC-24.
+
+**Quick functional check**
+
+Open the results file next to the run list of the fork: every real run of the slice has a row, the two reviewed pull requests have their records, and each question has an answer with a link.
+
+**Key Locations**
+
+- `.github/factory/results.md`
+- `docs/work/master/task-log/` — the logs of Tasks 25 to 34.5 with their live checks, and `task-24-validation-third-slice.md`
+- `docs/improvements.md` — the entries on the measurements that need a human review, on what stays on the fork and on the limits of a run
+
+**Key Discoveries**
+
+- No pull request of the factory has been reviewed or merged by a human before this task. The user took the review out of the third slice twice and decided on 2026-12-14 to keep it in this one: the first question of an audience is how good the result is.
+- The measurement behind the stop inside a chain: on 2026-12-14 the user asked whether a run should stop after its briefing or after each task. The answer then was no, because every decision on behavior of issue 55 was already visible in its plan. The places of the objections in instruction 3 test that answer.
+- `mechanics` is a reviewer change that a check or a rule could have caught; `decision` is a different choice between valid implementations. Reach is recorded by hand: `leaf` is a change inside one page or component, `shared` touches code that many files import.
+- To compare a human review with: pull request 57 of issue 55 holds seven review findings by state, four fixed and three declined, and pull request 59 of issue 56 three, two fixed and one declined. The live checks of Tasks 27 to 32 add commits and descriptions to pull request 57.
+- Open on the fork after the third slice: the issues 9, 10, 15, 16, 22, 32, 35, 37, 41 and 52 to 56, the draft pull requests 11, 17, 23, 33, 36, 38, 42 and 57 to 60, and eleven branches `factory/fq-*`.
+- Measured in the third slice, in AI credits: a single-task run 15 to 16, a plan run 15 to 40, a task run with a review and a quality check 88 to 132, a closing run 19 to 24. One AI credit is $0.01.
+- Seed issues are written for the playground, so that the expected outcome is known and the fix cannot already be public.
+- `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — No issue stays `factory:in-progress` without an active run, whatever the end state: success, two red verdicts, error, timeout or cancellation. **Touches:** T5, T6.
@@ -1698,3 +2440,15 @@ For Tasks 15 to 24. Task 23 is not built (user decision of 2026-12-14): it contr
 - **XC-13** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim, no review, no quality check and no closing run. **Touches:** T18, T19.1, T19.2, T22.1, T22.2, T23.
 - **XC-14** — In every run the workflow definition, the skills, the gate and the steps on the host come from the default branch, and the kit from the commit the default branch pins; the gate job of a closing run included. **Touches:** T18, T22.1, T22.2, T23.
 - **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19.2, T20, T22.1, T22.2, T23, T24.
+
+For Tasks 25 to 35:
+
+- **XC-16** — The text of a comment reaches an agent only through the GitHub tool of its run, which filters by author. No job outside the agent reads that text: the start step reads the authors and the ids of comments and hands on a count. **Touches:** T29, T30, T31, T32, T33.2.
+- **XC-17** — A comment is content and no command: without a command label no comment starts a run, and no comment changes a skill, a prompt or a workflow. A comment of the factory itself is never input. **Touches:** T29, T32, T33.2.
+- **XC-18** — Every comment a run acted on or set aside is named in the plan by its link, and no run acts on a named comment again. **Touches:** T29, T31, T32, T33.1, T33.2.
+- **XC-19** — No comment changes, renumbers or removes a closed task; feedback on finished work becomes new tasks behind the closed ones. **Touches:** T29, T31, T32, T33.2.
+- **XC-20** — A task run and a closing run read no comment. **Touches:** T29, T32, T33.2, T34.
+- **XC-21** — No issue stays `factory-status:running` after the last run of its command has ended, the feedback run and a plan run that changed nothing included. **Touches:** T31, T33.1, T33.2.
+- **XC-22** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready. Beyond the writes of Tasks 15 to 24 it adds the images of a description and nothing else, and the CI workflow holds no secret and no write permission. **Touches:** T28.5, T33.2, T34.
+- **XC-23** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run that reads the text of the issue and no comment, and one draft pull request with the five-part body. **Touches:** T29, T33.1, T33.2, T34.
+- **XC-24** — Every real run from Task 25 on is a row of the results file. **Touches:** T27, T28, T29, T31, T32, T33.2, T34, T35.
