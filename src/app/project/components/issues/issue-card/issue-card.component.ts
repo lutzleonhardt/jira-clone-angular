@@ -27,6 +27,10 @@ export class IssueCardComponent implements OnChanges, OnInit {
 
   constructor(private _projectQuery: ProjectQuery, private _modalService: NzModalService) {}
 
+  get estimateText(): string {
+    return this.issue.estimate ? `${this.issue.estimate}h` : '';
+  }
+
   ngOnInit(): void {
     this._projectQuery.users$.pipe(untilDestroyed(this)).subscribe((users) => {
       this.assignees = this.issue.userIds.map((userId) => users.find((x) => x.id === userId));

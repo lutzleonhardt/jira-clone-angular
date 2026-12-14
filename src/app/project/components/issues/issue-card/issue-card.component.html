@@ -20,6 +20,9 @@
         <span [class.ml-3]="assignees?.length" class="uppercase">
           {{issue.type}}-{{issue.id}}
         </span>
+        @if (estimateText) {
+          <span class="ml-2 text-textMedium">{{ estimateText }}</span>
+        }
       </div>
       <div class="flex items-center">
         <svg-icon class="mr-1 text-textMedium"
