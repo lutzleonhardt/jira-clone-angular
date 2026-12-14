@@ -108,6 +108,18 @@ The first runs on the workflow that holds the tool `code-health` of the quality 
 | 48 | task 1 | — | [49243145781](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49243145781) | 8.5 min | 63.8 (28.7) | commit `6044898`, the last task of pull request 49; two calls of `code-health`, each answered with the score 10.0; the run left out a third call that its block asked for, and declared that; review: no findings; the closing run started by itself | 2,321 bytes |
 | 48 | closing | — | [49244377866](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49244377866) | 7.3 min | 17.2 | title and description of pull request 49 from its one task log, 2 decisions; `factory-status:review` | — |
 
+## Third slice, the chain on the fixture issue 50, 2026-12-14
+
+Duration: from the creation of the run to its last update. Source: [`task-22.2-quality-check-in-task-run.md`](../../docs/work/master/task-log/task-22.2-quality-check-in-task-run.md). The reviewer of a task run is a subagent on `claude-opus-5.5`. The quality helper is a subagent without a named model; it ran on `claude-sonnet-5.5`, the model of the agent, and its share is part of the credits outside the brackets.
+
+The first task runs with a quality check. Three things of this chain were arranged for the live check of Task 22.2. Issue 50 was a fixture of `fixture.sh` whose plan was replaced. The commit `2e9e313` put a helper with two functions on the work branch, each nested five conditions deep, with its tests; no file of the application imports it, and the task adds one rule to one of the functions. And the first task run ran on a temporary commit of `master`, `ef0ec07`, that skips the install of the CodeScene CLI, so the tool of the quality check could not be called; `146c167` reverts it. The issue, its pull request and its branch were removed after the check.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 50 | task 1 | — | [49270241081](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49270241081) | 7.3 min | 91.0 (34.1) | stopped in the quality check: three calls of `code-health` failed with "the CodeScene CLI is not installed in this run", as the temporary commit intends, and the quality file ended with `tool: failed`; review: no findings; no commit, `factory-status:blocked`; the quality helper took 15.7 credits | — |
+| 50 | task 1 | leaf | [49271760045](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49271760045) | 9.4 min | 100.8 (31.8) | commit `b063fe4`, the last task of pull request 51; review: no findings; quality check: 2 findings, one `worsened` from a nesting depth of 5 to 6 and fixed by a new function, one `existed` and registered; the gate ran again after the fix, and the second measurement classed both as `existed`; 2 lines of `docs/improvements.md` in the commit; the two quality helpers took 23.7 credits; the closing run started by itself | 2,992 bytes |
+| 50 | closing | — | [49273359984](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49273359984) | 6.8 min | 17.2 | title and description of pull request 51 from its one task log, 1 decision, no quality finding in the description; `factory-status:review` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
