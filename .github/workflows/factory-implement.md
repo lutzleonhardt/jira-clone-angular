@@ -81,6 +81,66 @@ pre-agent-steps:
       bin="$RUNNER_TOOL_CACHE/casefile/bin"
       .github/factory/casefile-cli.sh "$bin" .github/workflows/factory-implement.md
       echo "$bin" >> "$GITHUB_PATH"
+  # The CodeScene CLI for the tool code-health below. Its directory is under /opt, which the
+  # sandbox mounts read-only: the agent can replace neither the binary nor what the tool keeps
+  # there. Only a task run has a quality check, and an outage of the download must not end a
+  # run of another kind.
+  - name: Install the CodeScene CLI
+    if: needs.transition_start.outputs.kind == 'task'
+    run: |
+      dir=/opt/factory/codescene
+      sudo install -d -o "$(id -un)" "$dir"
+      .github/factory/codescene-cli.sh "$dir"
+
+# The quality tool of the repository: CodeScene scores one file. A handler runs on the host, in
+# the workspace, with the token in its environment. So its body stands here and calls no file
+# of the workspace, and nothing it executes or reads as configuration is writable by the agent.
+mcp-scripts:
+  code-health:
+    description: "Scores one file with CodeScene and returns the result as JSON: the score and the findings with their functions and lines. The file is one of the working tree, or one under /tmp/gh-aw/agent/, such as an earlier version of a changed file under its own name."
+    inputs:
+      path:
+        type: string
+        required: true
+        description: "Path of the file: relative to the root of the repository, or absolute under /tmp/gh-aw/agent/"
+    timeout: 120
+    run: |
+      # The PATH of the job starts with a directory under the home of the runner.
+      PATH=/usr/bin:/bin
+      tool=/opt/factory/codescene
+      if [[ ! -x $tool/cs ]]; then
+        echo "the CodeScene CLI is not installed in this run" >&2
+        exit 3
+      fi
+      case ${INPUT_PATH-} in
+        /*) file=$INPUT_PATH ;;
+        *) file=$GITHUB_WORKSPACE/${INPUT_PATH-} ;;
+      esac
+      # Links are resolved before the check, so a link cannot lead out of the two places.
+      file=$(realpath -e -- "$file" 2> /dev/null) || file=
+      if [[ ! -f $file || ($file != "$GITHUB_WORKSPACE"/* && $file != /tmp/gh-aw/agent/*) ]]; then
+        echo "not a file of the working tree or under /tmp/gh-aw/agent/: ${INPUT_PATH-}" >&2
+        exit 2
+      fi
+      # cs stores a license with the numbers of the account in its home, so each call gets a
+      # home of its own that does not outlive it. cs takes its home from the account and not
+      # from HOME: the Java property moves it, and HOME is for the git that cs starts.
+      home=$(mktemp -d "$tool/home.XXXXXX")
+      trap 'rm -rf "$home"' EXIT
+      export HOME=$home CS_DISABLE_VERSION_CHECK=1
+      # The file reaches cs on stdin, from a directory outside the working tree: there git
+      # would read a configuration the agent can write.
+      cd "$home"
+      status=0
+      "$tool/cs" "-Duser.home=$home" review --file-name "${file##*/}" --output-format json \
+        < "$file" 2> "$home/stderr" || status=$?
+      # Outside a repository cs reports a failed git on stderr with every result.
+      if ((status != 0)); then
+        cat "$home/stderr" >&2
+        exit "$status"
+      fi
+    env:
+      CS_ACCESS_TOKEN: "${{ secrets.CS_ACCESS_TOKEN }}"
 
 # Starting values; tune them from measured runs.
 timeout-minutes: 20

@@ -2,7 +2,8 @@
 # Brings the GitHub configuration of a repository to the state the factory needs, then prints it.
 # Usage: bootstrap.sh <owner/repo>
 # The repository has no default: in the clone of a fork, gh may resolve to the upstream.
-# Safe to run again. The value of COPILOT_GITHUB_TOKEN is never handled here; its owner sets it.
+# Safe to run again. The value of a secret is never handled here; its owner sets it. The secrets
+# are COPILOT_GITHUB_TOKEN, for every run, and CS_ACCESS_TOKEN, for the quality tool of a task run.
 
 set -euo pipefail
 
@@ -46,10 +47,12 @@ gh api "repos/$repo/actions/permissions"
 printf '\n== workflow permissions ==\n'
 gh api "repos/$repo/actions/permissions/workflow"
 
-printf '\n== secret ==\n'
+printf '\n== secrets ==\n'
 secret_names=$(gh secret list --repo "$repo" --json name --jq '.[].name')
-if grep -qx 'COPILOT_GITHUB_TOKEN' <<< "$secret_names"; then
-  printf 'COPILOT_GITHUB_TOKEN: present\n'
-else
-  printf 'COPILOT_GITHUB_TOKEN: missing; set it with: gh secret set COPILOT_GITHUB_TOKEN --repo %s\n' "$repo"
-fi
+for secret in COPILOT_GITHUB_TOKEN CS_ACCESS_TOKEN; do
+  if grep -qx "$secret" <<< "$secret_names"; then
+    printf '%s: present\n' "$secret"
+  else
+    printf '%s: missing; set it with: gh secret set %s --repo %s\n' "$secret" "$secret" "$repo"
+  fi
+done

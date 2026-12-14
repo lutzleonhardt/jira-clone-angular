@@ -87,6 +87,8 @@ The scripts in this directory take the repository as an argument for the same re
 | [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log, start the reviewer and run the gate again after the fixes of the review, have `task-run` commit, hand over. |
 | [`../skills/factory-close/SKILL.md`](../skills/factory-close/SKILL.md) | The procedure the agent of a closing run follows: reach the work branch, read the plan and the task logs, write the title and the description of the pull request from them, hand over with one update. |
 | [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |
+| [`codescene-cli.sh`](codescene-cli.sh) | Installs the CodeScene CLI `cs` in a task run, one build by its URL and the checksum of its archive. The tool `code-health` of `factory-implement` calls it on the host, with the token of the secret `CS_ACCESS_TOKEN`. |
+| [`token-search.sh`](token-search.sh) | Fetches the job logs and the artifacts of a run and searches them for the token of the quality tool. Whoever holds the token runs it. |
 | [`gates.sh`](gates.sh), [`gates.md`](gates.md) | The gate: lint, tests and a production build behind one verdict line. |
 | [`models.md`](models.md) | Which models work as the agent of a run and as its reviewer, in which mode of the engine and on which Copilot plan, as measured. |
 | [`results.md`](results.md) | The real runs of the factory, one row per run: stage, reach, duration, cost in AI credits and outcome. |

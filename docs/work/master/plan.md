@@ -1414,16 +1414,78 @@ Read the five answers in the task log and open the run linked for question B: th
 - The value of a secret is never handled by a script or a session of this repository; its owner sets it.
 - A probe needs temporary commits on `origin/master`, the user's go-ahead for every GitHub-side step, and a `gh` login outside the session sandbox.
 
-## Task 22: Add the quality check to the task run
+## Task 22.1: Give the implement workflow the tool of the quality check
 
-**Depends on:** Task 21, and on the kit: `task-run` with a phase Quality and the kit's unattended variant of `/cs`, at a commit the kit's session names. The stage skill is the one Task 18 left. Check this block against the kit commit before the task starts and rewrite it where the kit differs.
+**Depends on:** Task 21. It needs no commit of the kit.
+
+**Instructions**
+
+Define the quality tool of the repository as a tool of every run of `factory-implement`, with the token of CodeScene on the host only, and show in one task run that it can be called. No skill calls the tool yet: Task 22.2 adds the check that uses it. The kit builds its quality skill on the contract of the tool below.
+
+1. **Install.** A new script `.github/factory/codescene-cli.sh <directory>` installs `cs` into a directory: one build by its URL, checked against the checksum of its archive, as the probe of Task 21 did. A step under `pre-agent-steps` of `factory-implement` creates the directory under `/opt`, which the sandbox mounts read-only, and calls the script. The step runs in a task run only: no other kind of run has a quality check, and an outage of the download must not end a run that needs no `cs`.
+2. **The tool.** `factory-implement` defines one tool under `mcp-scripts`, `code-health`, with `secrets.CS_ACCESS_TOKEN` in the `env:` of the tool. Its input is `path`; its result is the JSON of `cs review` for that file. The body of the tool stands in the workflow source and calls no file of the workspace: after the switch to the work branch a run can write there, and the handler runs on the host with the token.
+   - It sets its own `PATH` and calls `cs` by its full path.
+   - It takes a file of the working tree or a file under `/tmp/gh-aw/agent/`, and refuses every other path, after links are resolved.
+   - It passes the file to `cs` on stdin, with its name, from a directory outside the working tree.
+   - `cs` gets a home of its own for each call, through `-Duser.home` and `HOME`, and the tool removes it when the call ends.
+   - A call that succeeds returns the output of `cs` without its stderr. A call that fails returns both, with an exit code other than 0.
+3. **Bootstrap.** `.github/factory/bootstrap.sh` reports the secret `CS_ACCESS_TOKEN` as present or missing, as it does for `COPILOT_GITHUB_TOKEN`, and never handles its value.
+4. **The search for the token.** A new script `.github/factory/token-search.sh` fetches the job logs and the artifacts of a run and searches every file for the token: as it is, in base64 and as a SHA-256. It takes the token from the environment of its caller, so the user runs it. Its source is the mode `search` of the probe script of Task 21.
+5. **Compile.** Recompile. The first compile with the new secret prints a request for a security review; record it in the task log. `compile.sh` gets no `--approve`.
+6. **Documents.** `.github/factory/README.md`: the two scripts in "Parts". What the quality check does, and what a repository with another tool changes, comes with Task 22.2.
+7. **Live check on the fork,** after the user's go-ahead: one chain on a throwaway issue whose task block also asks for three calls of `code-health`: with a file of the working tree, with a copy of that file under `/tmp/gh-aw/agent/`, and with a path outside both. Record for the task run and for the closing run that follows it: the name the agent called the tool by, the three answers, the step that installs `cs`, the minutes and the AI credits. Have the user search the logs and the artifacts of the task run for the token.
+8. **Handoff for the kit.** Write for the kit's session what its quality stage needs from this repository: the contract of the tool as it ran, how a helper tells a finding the change introduced from one that existed before without `cs delta`, what a helper gets from a call that fails, and the open points of the log of Task 21 that are the kit's.
+
+**Acceptance**
+
+- **T22.1-AC-01** — `factory-implement` compiles under `--strict` with the tool `code-health`. In the lock file the secret `CS_ACCESS_TOKEN` is bound to the start step of the tool server and to the step that redacts the logs, and to no other; the command that starts the sandbox keeps it out of the environment of the agent.
+- **T22.1-AC-02** — In a task run, after the switch to the work branch, `code-health` returns the result of CodeScene for a file of the working tree and for a file under `/tmp/gh-aw/agent/`, and refuses a path outside both.
+- **T22.1-AC-03** — The token of the quality tool appears in no environment of the agent, in no log and in no artifact of that run.
+- **T22.1-AC-04** — `cs` is installed from one build that is named by its URL and checked against the checksum of its archive, and in a task run only: the closing run of the live check installs no `cs` and ends as before.
+- **T22.1-AC-05** — `bootstrap.sh` reports `CS_ACCESS_TOKEN` as present or missing and neither reads nor sets its value.
+
+Contributes to XC-13, XC-14, XC-15.
+
+**Quick functional check**
+
+Apply `factory:implement` to the throwaway issue of the live check: the log of its task commit holds the three answers of `code-health`, two with a score and one refusal.
+
+**Key Locations**
+
+- `.github/workflows/factory-implement.md` — `pre-agent-steps`, the new `mcp-scripts`; `.github/workflows/factory-implement.lock.yml`
+- `.github/factory/codescene-cli.sh` and `.github/factory/token-search.sh` — new
+- `.github/factory/bootstrap.sh` — the report under `== secret ==`
+- `.github/factory/README.md` — "Parts"
+- `.github/factory/results.md` — the rows of the live check
+- `.github/factory/fixture.sh` and `.github/factory/live-check.sh` — the throwaway issue and the watch of the live check
+- `git show a3ab905:.github/workflows/factory-probe.md` — the tool and the install step as they ran in Task 21; `git show 2ad0f28:.github/factory/probe.sh` — the mode `search`
+
+**Key Discoveries**
+
+All from the log of Task 21 and its run 49177273279.
+
+- A tool handler runs on the host as the user of the runner, in the workspace, with the `PATH` of the job, whose first entry is a directory the agent can write. The sandbox mounts `/opt` read-only.
+- `cs` starts `git` for every command, and in the working tree `git` reads `.git/config`, which the agent can write. With the file on stdin and outside a repository, `cs review` returns the same result.
+- `cs` takes its home from the account and not from `HOME`; only `-Duser.home=<directory>` as its first argument moves it. In its home it stores a license file with the numbers of the account and of the user, valid for 21 days, which an agent can read when the home is a fixed directory.
+- The pin of the probe: `cs` 1.0.39, the archive `cs-linux-amd64-cfde0186a84e0588ea0a0e4cc9b9cde8389bbe80.zip` with the sha256 `7a0d25049e8ba67fbd334af645308251219621afc7c37bd1ac1eb77d15fec2df`. The install took 4 seconds, a call 1.1 to 1.7 seconds.
+- An agent sees the tool `code-health` as `mcpscripts-code_health`; a subagent finds it through its tool search. The result of a call is `{"stdout":"<the JSON of cs>","stderr":"…","outputs":{}}`, inline up to 524,288 bytes.
+- Outside a repository `cs` writes "git execution failed" to stderr on every call, also on one that succeeds.
+- A handler that exits with another code than 0 is answered with "Command failed: <script> (exit code: N)", followed by its stderr and stdout. This was read in the source of gh-aw and not run.
+- `cs delta` cannot run on the host: it calls `git status`, `git diff --staged` and `git show` in the working tree. Two reviews tell the same: the file as the change left it, and its version at the base, which the caller of the tool writes with `git show` in its sandbox. A finding that only the first review holds, or holds with a worse value, is one the change introduced. This way was not run.
+- The first compile with a new secret prints "SECURITY REVIEW REQUIRED" and writes the lock file all the same; the next compile does not repeat it.
+- The tool server and the binding of its secret are part of every run of the workflow, whatever its kind: the kind is known only when a run starts.
+- The secret `CS_ACCESS_TOKEN` exists on the fork since 2026-12-13. Its value is with the user.
+
+## Task 22.2: Add the quality check to the task run
+
+**Depends on:** Task 22.1, and on the kit: `task-run` with a phase Quality and the kit's unattended variant of `/cs`, at a commit the kit's session names. The kit plans that stage from the handoff of Task 22.1. The stage skill is the one Task 18 left. Check this block against the kit commit before the task starts and rewrite it where the kit differs.
 
 **Instructions**
 
 Have every task run measure its change with the quality tool of the repository after the review has settled, and fix or justify what the change introduced.
 
 1. **Pin.** Move both workflows to the kit commit with the quality phase. `skills:` of `factory-implement` also lists the kit's quality skill. Recompile.
-2. **The tool.** `factory-implement` defines the quality tool under `mcp-scripts`, with the token of CodeScene in the `env:` of the tool, as Task 21 found it to work. The names of the tools are the ones the quality skill calls. A step before the agent installs `cs` on the host. `.github/factory/bootstrap.sh` reports the secret `CS_ACCESS_TOKEN` as present or missing, as it does for `COPILOT_GITHUB_TOKEN`, and never handles its value.
+2. **The tool.** It is `code-health` of Task 22.1. Where the quality skill at the pin calls a tool by another name or with other inputs, change the definition of the tool, not the skill.
 3. **Workflow.** The prompt section of a task run names the quality skill as a value of the run.
 4. **Stage skill `factory-task`.** It names no tool and no vendor.
    - The quality check has the place `task-run` gives it: after the corrections of the review, before the phase Commit.
@@ -1432,17 +1494,17 @@ Have every task run measure its change with the quality tool of the repository a
    - A quality tool that cannot be called is a stop, by the section "After a stop".
    - The improvements register `docs/improvements.md` is a file of the task when the check adds an entry to it.
 5. **Documents.** `.github/factory/README.md`: the quality check, the secret it needs, and how a repository with another tool changes the skill and the tool definition. `.github/factory/labels.md`: one sentence in the section on the chain.
-6. **Live check on the fork,** after the user's go-ahead: a planned issue with a task whose plain implementation grows a method that is already long; propose it and create it after the user's approval. Record per task run: what the tool reported, what the run fixed, accepted and sent to the register, the gate runs, the minutes and the AI credits. Search the logs and the artifacts of one run for the token.
+6. **Live check on the fork,** after the user's go-ahead: a planned issue with a task whose plain implementation grows a method that is already long; propose it and create it after the user's approval. Record per task run: what the tool reported, what the run fixed, accepted and sent to the register, the gate runs, the minutes and the AI credits. Have the user search the logs and the artifacts of one run for the token, with `token-search.sh`.
 7. **Record for the kit,** as in Task 18.
 
 **Acceptance**
 
-- **T22-AC-01** — In a task run the quality check runs after the corrections of the review and before the commit, and the task log holds the last result of the tool verbatim.
-- **T22-AC-02** — A finding the change introduced is fixed, or accepted with a concrete reason in the task log; after a fix the gate ran again before the commit.
-- **T22-AC-03** — A finding that existed before the change is an entry of the improvements register in the commit of the task, and the code it names is unchanged.
-- **T22-AC-04** — The token of the quality tool appears in no environment of the agent, in no log and in no artifact of a run.
-- **T22-AC-05** — A run whose quality tool cannot be called ends without a commit, and the issue is `factory-status:blocked`.
-- **T22-AC-06** — Changing the quality tool of the repository needs a change of the quality skill and of the tool definition, and none of the stage skill or of `task-run`.
+- **T22.2-AC-01** — In a task run the quality check runs after the corrections of the review and before the commit, and the task log holds the last result of the tool verbatim.
+- **T22.2-AC-02** — A finding the change introduced is fixed, or accepted with a concrete reason in the task log; after a fix the gate ran again before the commit.
+- **T22.2-AC-03** — A finding that existed before the change is an entry of the improvements register in the commit of the task, and the code it names is unchanged.
+- **T22.2-AC-04** — The token of the quality tool appears in no environment of the agent, in no log and in no artifact of a run whose helper called the tool.
+- **T22.2-AC-05** — A run whose quality tool cannot be called ends without a commit, and the issue is `factory-status:blocked`.
+- **T22.2-AC-06** — Changing the quality tool of the repository needs a change of the quality skill and of the tool definition, and none of the stage skill or of `task-run`.
 
 Contributes to XC-12, XC-13, XC-14, XC-15.
 
@@ -1452,12 +1514,11 @@ Apply `factory:implement` to the planned issue of the live check: the log of eac
 
 **Key Locations**
 
-- `.github/workflows/factory-implement.md` — `skills:`, `pre-agent-steps`, the new `mcp-scripts`, the section "The values of this run"; `.github/workflows/factory-implement.lock.yml`
+- `.github/workflows/factory-implement.md` — `skills:`, the section "The values of this run", and `mcp-scripts` where the quality skill differs from the tool of Task 22.1; `.github/workflows/factory-implement.lock.yml`
 - `.github/workflows/factory-plan.md` with its lock file — the pin
 - `.github/skills/factory-task/SKILL.md` — "Procedure", "After a stop", "Rules"
 - `.github/factory/README.md` — "A plan and its chain of task runs", "The casefile kit", "Parts"; `.github/factory/labels.md`
-- `.github/factory/bootstrap.sh` — the report under `== secret ==`
-- `.github/factory/results.md` — the rows of the live check, if Task 16 created the file
+- `.github/factory/results.md` — the rows of the live check
 - `docs/improvements.md` — the register a run adds to, on the work branch
 - The kit at the pin: `unattended/task-run/SKILL.md` and the quality skill; `skills/cs/SKILL.md` is the interactive skill it derives from
 
@@ -1466,13 +1527,14 @@ Apply `factory:implement` to the planned issue of the live check: the log of eac
 - The rule for quality findings: a finding the change introduced (method size, complexity, nesting) is fixed, or accepted with a concrete reason in the log. A finding that existed before goes to the improvements register and is not touched in the task.
 - The tool measures. The helper calls it and sorts what it reports; it does not judge pass or fail. The last result of the tool goes into the log verbatim, like the verdict line of the gate.
 - The quality check runs per task and not once per pull request: its fix is a refactoring that needs the gate and belongs to the commit of the task that caused it, and a human who reads a pull request task by task finds every commit clean.
-- The interactive `/cs` sorts findings into two buckets by the lines a change touched, and uses `cs delta` as the tiebreaker between "introduced" and "already there where the change edited".
+- The interactive `/cs` sorts findings into two buckets by the lines a change touched, and uses `cs delta` as the tiebreaker between "introduced" and "already there where the change edited". `cs delta` cannot run on the host (Task 21); Task 22.1 has the way with two reviews that the tool is built for.
 - The register is `docs/improvements.md` in the doc root; on a work branch it is that branch's copy, and its entry lands on `master` with the pull request. Its entries have the form `- [ ] <what> — from task <N>, scope <scope> · source: <skill>`.
 - `factory-task` forbids staging a file under `.github/`; `docs/improvements.md` is outside it. The push handler of gh-aw protects top-level dot folders and files such as `package.json` and `README.md`.
 - The dependencies of a run are those of `master`: `npm ci --ignore-scripts` runs on the host before the agent. A fix of the quality check that needs a new dependency cannot pass the gate.
 - A quality check that a repository already runs on its pull requests keeps running there; the factory adds no measurement of its own outside the agent for such a tool. The playground has no such check.
-- The limits of a task run are 20 minutes and 300 AI credits. With the review of Task 18 and this check a run may reach the gate four times; the live check of Task 18 holds the measured values.
-- The secret `CS_ACCESS_TOKEN` is set by the user. `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
+- The limits of a task run are 20 minutes, 100 turns and 300 AI credits. With the review of Task 18 and this check a run may reach the gate four times. Measured in Task 18: a task run with a review took 8.2 and 12.0 minutes and 65.5 and 112.3 AI credits, and one of them 49 turns.
+- The helper of the probe of Task 21 ran on `claude-opus-5.5` and cost 23.5 AI credits for one call of the tool and a note. A helper without a `model` argument was not run.
+- `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
 
 ## Task 23: Run the gate on the head of the pull request outside the agent
 
@@ -1608,7 +1670,7 @@ For Tasks 15 to 24:
 
 - **XC-10** — No issue stays `factory-status:running` after the last run of its command has ended, the closing run included, and after an end step that failed while the API still answers. **Touches:** T17, T19.1, T19.2, T23.
 - **XC-11** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; it changes the title and the body only of pull requests it opened, and such a pull request stays an open draft whose title starts with `[factory] `. **Touches:** T19.1, T19.2, T20, T23.
-- **XC-12** — A task lands as one commit with its code and its final log, and only after a verdict `status=GREEN` that is later than the last change of its run. **Touches:** T18, T22.
-- **XC-13** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim, no review, no quality check and no closing run. **Touches:** T18, T19.1, T19.2, T22, T23.
-- **XC-14** — In every run the workflow definition, the skills, the gate and the steps on the host come from the default branch, and the kit from the commit the default branch pins; the gate job of a closing run included. **Touches:** T18, T22, T23.
-- **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19.2, T20, T22, T23, T24.
+- **XC-12** — A task lands as one commit with its code and its final log, and only after a verdict `status=GREEN` that is later than the last change of its run. **Touches:** T18, T22.2.
+- **XC-13** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim, no review, no quality check and no closing run. **Touches:** T18, T19.1, T19.2, T22.1, T22.2, T23.
+- **XC-14** — In every run the workflow definition, the skills, the gate and the steps on the host come from the default branch, and the kit from the commit the default branch pins; the gate job of a closing run included. **Touches:** T18, T22.1, T22.2, T23.
+- **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19.2, T20, T22.1, T22.2, T23, T24.
