@@ -4,11 +4,15 @@
 # its evidence.
 # Usage: probe.sh <owner/repo> new
 #        probe.sh <owner/repo> list <issue>
+#        probe.sh <owner/repo> comment <issue>
 #        probe.sh <owner/repo> outdate <issue>
 #        probe.sh <owner/repo> run <issue> <out-dir>
 #        probe.sh <owner/repo> clean <issue>
 #   new      create the label factory:probe and the fixture: issue, work branch, draft pull request
 #   list     print the comments of the issue and of its pull request as the API has them
+#   comment  write what a human writes on the fixture, under the login of the caller: a comment
+#            on the issue, one in the conversation of the pull request, a review with a text
+#            and two comments on lines, a reply in the first thread, and the second resolved
 #   outdate  change the line of the plan that the first review thread comments, by a commit on
 #            the work branch
 #   run      apply factory:probe, wait for the run and collect its job logs and the artifacts of
@@ -22,9 +26,11 @@ workflow='factory-probe.lock.yml'
 # A pull request of the fork that holds the comments gh-aw wrote after five pushes; the prompt
 # of factory-probe.md names the same number.
 pushed_pr=57
-# The start of the plan line that the first review thread comments, and what outdate makes of it.
+# The start of the plan line that the first review thread comments, and what outdate makes of
+# it; then the start of the line of the second thread.
 commented_line='Append the line'
 changed_line='Add the line'
+resolved_line='- T1-AC-01'
 poll_seconds=10
 max_polls=300
 factory_dir=$(dirname "$0")
@@ -32,7 +38,7 @@ factory_dir=$(dirname "$0")
 usage() {
   local name=${0##*/}
   printf 'usage: %s <owner/repo> new\n' "$name" >&2
-  printf '       %s <owner/repo> list|outdate|clean <issue>\n' "$name" >&2
+  printf '       %s <owner/repo> list|comment|outdate|clean <issue>\n' "$name" >&2
   printf '       %s <owner/repo> run <issue> <out-dir>\n' "$name" >&2
   exit 2
 }
@@ -113,9 +119,67 @@ create_fixture() {
   "$factory_dir/fixture.sh" "$repo" new
 }
 
+# The plan of the fixture on its work branch, as the contents API returns it.
+plan_file() {
+  gh api "repos/$repo/contents/docs/work/fq-$issue/plan.md?ref=factory/fq-$issue"
+}
+
+# The number of the first line of a text that holds a string, or nothing.
+line_of() {
+  grep -n -m 1 -F -- "$2" <<< "$1" | cut -d : -f 1 || true
+}
+
+write_comments() {
+  local path="docs/work/fq-$issue/plan.md" text first second head root thread
+  find_pr
+  if conversation "$issue" | grep -q 'item I1'; then
+    printf 'issue %s has the comments of the fixture already\n' "$issue" >&2
+    exit 1
+  fi
+  text=$(plan_file | jq -r '.content' | base64 -d)
+  first=$(line_of "$text" "$commented_line")
+  second=$(line_of "$text" "$resolved_line")
+  if [[ -z $first || -z $second ]]; then
+    printf 'the plan of issue %s lacks a line to comment\n' "$issue" >&2
+    exit 1
+  fi
+
+  gh issue comment "$issue" --repo "$repo" --body 'Fixture 25, item I1: a comment on the issue.'
+  gh pr comment "$pr" --repo "$repo" --body 'Fixture 25, item P1: a comment in the conversation.'
+
+  head=$(gh api "repos/$repo/pulls/$pr" --jq '.head.sha')
+  jq -n --arg commit "$head" --arg path "$path" --argjson first "$first" --argjson second "$second" '{
+    commit_id: $commit, event: "COMMENT", body: "Fixture 25, item R1: the text of the review.",
+    comments: [
+      {path: $path, line: $first, side: "RIGHT",
+        body: "Fixture 25, item L1: a comment on a line. It gets a reply, and its line changes later."},
+      {path: $path, line: $second, side: "RIGHT",
+        body: "Fixture 25, item L2: a comment on a line. Its thread gets resolved."}]}' |
+    gh api -X POST "repos/$repo/pulls/$pr/reviews" --input - --jq '"review \(.id) \(.state)"'
+
+  root=$(gh api "repos/$repo/pulls/$pr/comments" \
+    --jq '.[] | select(.body | startswith("Fixture 25, item L1:")) | .id')
+  gh api -X POST "repos/$repo/pulls/$pr/comments/$root/replies" \
+    -f body='Fixture 25, item L1a: a reply.' --jq '"reply \(.id) to \(.in_reply_to_id)"'
+
+  thread=$(gh api graphql -F owner="${repo%%/*}" -F name="${repo##*/}" -F number="$pr" -f query='
+    query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        pullRequest(number: $number) {
+          reviewThreads(first: 50) { nodes { id comments(first: 1) { nodes { body } } } }
+        }
+      }
+    }' --jq '.data.repository.pullRequest.reviewThreads.nodes[] |
+      select(.comments.nodes[0].body | startswith("Fixture 25, item L2:")) | .id')
+  gh api graphql -F thread="$thread" -f query='
+    mutation($thread: ID!) {
+      resolveReviewThread(input: {threadId: $thread}) { thread { id isResolved } }
+    }' --jq '.data.resolveReviewThread.thread | "thread \(.id) resolved=\(.isResolved)"'
+}
+
 outdate() {
   local path="docs/work/fq-$issue/plan.md" branch="factory/fq-$issue" file text changed
-  file=$(gh api "repos/$repo/contents/$path?ref=$branch")
+  file=$(plan_file)
   text=$(jq -r '.content' <<< "$file" | base64 -d)
   changed=${text/$commented_line/$changed_line}
   if [[ $changed == "$text" ]]; then
@@ -240,7 +304,7 @@ case $2 in
     [[ $# -eq 2 ]] || usage
     create_fixture
     ;;
-  list | outdate | clean)
+  list | comment | outdate | clean)
     [[ $# -eq 3 && $3 =~ ^[0-9]+$ ]] || usage
     issue=$3
     case $2 in
@@ -248,6 +312,7 @@ case $2 in
         find_pr
         list_all
         ;;
+      comment) write_comments ;;
       outdate) outdate ;;
       clean) clean ;;
     esac
