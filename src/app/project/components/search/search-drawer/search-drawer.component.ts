@@ -3,7 +3,7 @@ import { UntypedFormControl } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { JIssue } from '@trungk18/interface/issue';
 import { ProjectQuery } from '@trungk18/project/state/project/project.query';
-import { IssueUtil } from '@trungk18/project/utils/issue';
+import { issueMatchesTerm } from './issue-search';
 import { NzDrawerRef } from 'ng-zorro-antd/drawer';
 import { combineLatest, Observable, of } from 'rxjs';
 import { map, switchMap, debounceTime, startWith } from 'rxjs/operators';
@@ -42,11 +42,7 @@ export class SearchDrawerComponent implements OnInit {
     this.results$ = combineLatest([search$, this._projectQuery.issues$]).pipe(
       untilDestroyed(this),
       switchMap(([term, issues]) => {
-        const matchIssues = issues.filter((issue) => {
-          const foundInTitle = IssueUtil.searchString(issue.title, term);
-          const foundInDescription = IssueUtil.searchString(issue.description, term);
-          return foundInTitle || foundInDescription;
-        });
+        const matchIssues = issues.filter((issue) => issueMatchesTerm(issue, term));
         return of(matchIssues);
       })
     );
