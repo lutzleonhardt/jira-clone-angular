@@ -159,6 +159,8 @@ Also not part of this slice: tasks that change dependencies, casefile's fix lane
 
 ## Validation
 
+Added on 2026-12-14: the measurements of this section were not taken in this slice; Task 14 of the plan, which was to record them, was closed without a run. They were taken at the end of the third slice, on the workflow as that slice leaves it, and stand in [`.github/factory/results.md`](../../.github/factory/results.md): one row per real run, the seed issues with their expected and their observed outcome, and the answers to the nine questions below. The first four seed issues of the table ran there as seeds of the third slice, the fourth with five tasks; the fifth, a chain that stops and continues, is the chain on issue 35. Not taken: the measurements per pull request and per planned issue that need a human review, which no pull request of the factory has had. The text below is kept as written.
+
 Seed issues, written for the playground. The first three are those of the first slice, filed anew:
 
 | Issue | Commands | Expected outcome |
