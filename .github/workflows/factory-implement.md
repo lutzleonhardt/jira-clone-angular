@@ -87,8 +87,10 @@ pre-agent-steps:
   # sandbox mounts read-only: the agent can replace neither the binary nor what the tool keeps
   # there. Only a task run has a quality check, and an outage of the download must not end a
   # run of another kind.
+  # Temporary, for the live check of Task 22.2: no run has this kind, so none installs the CLI
+  # and the tool of the quality check cannot be called. The compiler drops a plain `if: false`.
   - name: Install the CodeScene CLI
-    if: needs.transition_start.outputs.kind == 'task'
+    if: needs.transition_start.outputs.kind == 'no-run-of-the-live-check'
     run: |
       dir=/opt/factory/codescene
       sudo install -d -o "$(id -un)" "$dir"
