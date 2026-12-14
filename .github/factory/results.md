@@ -97,6 +97,17 @@ The first closing runs that follow the skill `factory-close`, each started by `f
 | 32 | closing | — | [49160070029](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49160070029) | 7.4 min | 21.0 | title and description of pull request 33 from its five task logs, 13 decisions; `factory-status:review` | — |
 | 45 | closing | — | [49167015231](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49167015231) | 6.6 min | 15.9 | stopped without a description: the work branch holds no task log, as the fixture intends; pull request 46 unchanged; `factory-status:blocked` | — |
 
+## Third slice, the chain on the fixture issue 48, 2026-12-14
+
+Duration: from the creation of the run to its last update. Source: [`task-22.1-quality-tool-in-workflow.md`](../../docs/work/master/task-log/task-22.1-quality-tool-in-workflow.md). The reviewer of the task run is a subagent on `claude-opus-5.5`.
+
+The first runs on the workflow that holds the tool `code-health` of the quality check. Issue 48 was a fixture of `fixture.sh` whose plan was replaced for the check: its task adds a line to a notes file next to the plan and calls the tool on a file of the working tree and on a copy of it. No skill calls the tool yet, and no run changed code. The task run installs the CodeScene CLI before its agent starts; the closing run does not. The issue, its pull request and its branch were removed after the check.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 48 | task 1 | — | [49243145781](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49243145781) | 8.5 min | 63.8 (28.7) | commit `6044898`, the last task of pull request 49; two calls of `code-health`, each answered with the score 10.0; the run left out a third call that its block asked for, and declared that; review: no findings; the closing run started by itself | 2,321 bytes |
+| 48 | closing | — | [49244377866](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49244377866) | 7.3 min | 17.2 | title and description of pull request 49 from its one task log, 2 decisions; `factory-status:review` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.

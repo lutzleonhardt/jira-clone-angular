@@ -8,11 +8,13 @@ Split Task 22 of the plan into 22.1 and 22.2, and built the part that needs no c
 
 DONE
 
-This is the first wrap-up of the task, before its live check. The local part of the block is built and verified: instructions 1 to 6. Three parts need the commit of this task on `origin/master` and the user's go-ahead, and are not done: the live check on the fork (instruction 7) with its rows in `.github/factory/results.md`, and the handoff for the kit (instruction 8), which is to hold the contract of the tool as it ran. Until then no real `cs` was called through the handler, and T22.1-AC-02 and T22.1-AC-03 are open. A second wrap-up of this log records the live check. No independent review has been performed.
+Second wrap-up, after the live check. The implementation is the commit `d6dede7`, which is on `origin/master`. On it the live check of instruction 7 ran on 2026-12-14: one chain on the fixture issue 48, with a task run that called the tool and the closing run after it. The tool answered for a file of the working tree and for a file under `/tmp/gh-aw/agent/`, after the switch to the work branch. The task run installed `cs`, the closing run did not and ended as before. The user's search found the token in none of 886 files of the job log and the artifacts. The handoff for the kit, instruction 8, is written.
+
+Not seen live: a path the tool refuses. The agent of the task run left out the third call of its block and the count of its environment variables, for a reason of its own, and declared both. The refusal rests on the dry run of the compiled handler; what an agent gets from a failed call is still read in the source of gh-aw. No independent review has been performed.
 
 ### Runtime model
 
-The path of a call as it is built. Nothing of it has run on GitHub in this form; the probe of Task 21 ran its predecessor.
+The path of a call as it is built. Run 49243145781 took it twice to the JSON of `cs`: for a file of the working tree and for a file under `/tmp/gh-aw/agent/`. The exits 2 and 3 and a failing `cs` have not run on GitHub.
 
 ```mermaid
 sequenceDiagram
@@ -52,6 +54,7 @@ The token is in the environment of the start step of the tool server and of the 
 - `.github/factory/token-search.sh` (new) — fetches the job logs and the artifacts of a run and searches them for the token
 - `.github/factory/bootstrap.sh` (modified) — reports `CS_ACCESS_TOKEN` next to `COPILOT_GITHUB_TOKEN`; the heading of the report is `== secrets ==`
 - `.github/factory/README.md` (modified) — the two scripts in "Parts"
+- `.github/factory/results.md` (modified) — after the live check, the section "Third slice, the chain on the fixture issue 48" with two rows
 - `docs/improvements.md` (modified) — one entry, see Open Issues
 - `docs/work/master/task-log/task-22.1-quality-tool-in-workflow.md` (new) — this log
 
@@ -65,6 +68,10 @@ The token is in the environment of the start step of the tool server and of the 
 - `git show a3ab905:.github/workflows/factory-probe.md`, lines 1 to 140, and `git show 2ad0f28:.github/factory/probe.sh` — the tool, the install step and the search of Task 21
 - The kit, local clone `~/projects/skill-kit-agentic-workflow` at `f510ed0`, three commits ahead of its `origin`: `skills/cs/SKILL.md` and `handoff-third-slice.md` in full; of `unattended/task-run/SKILL.md` the lines 107 to 135 and its headings; by search `docs/specs/unattended-skills.md` and `docs/work/unattended-skills/plan.md`; the list of files under `unattended/`
 - Through the API of GitHub: the branches of `lutzleonhardt/casefile` and the listing of `unattended` on its branch `unattended-skills`
+- After the live check: the artifact `agent` of the runs 49243145781 and 49244377866 (`agent-session.jsonl`, `agent_usage.json`, and of the task run `mcp-logs/mcp-gateway.log`, `mcp-logs/mcpscripts.log` and `mcp-logs/tools.json`); the artifact `usage` of the task run (`agent/token_usage.jsonl`, `detection/token_usage.jsonl`); the job log of the task run by search; the runs and the steps of their agent jobs through the API
+- `origin/factory/fq-48` before it was deleted: `docs/work/fq-48/task-log/task-1-notes-line.md` at `6044898`, and the files of that commit; the title and the description of pull request 49
+- One screenshot of the user: the terminal with the two attempts of `token-search.sh`
+- The kit's `.gitignore`, by `git check-ignore`, and the status of the kit's working tree
 
 ### Key Decisions
 
@@ -96,34 +103,55 @@ Made by the session:
 - **The blocks of the closed Tasks 20 and 21 keep the words "Task 22".** They are the record of what those tasks were told.
 - **Not hardened, and accepted:** between the check of a path and the read of the file a caller could swap the file for a link, and the home of a call is readable while the call runs, about a second. The first gives a caller the score and the function names of a file of the host, the second the license. Neither gives the token.
 
+— session 2026-12-14
+
+The lines below were added after the live check, in the same session as the lines above.
+
+Decided by the user:
+
+- **The handoff before the live check.** After the commit the user asked where the handoff was. The block puts it last, with the contract "as it ran". It was written then, with a section on what had not run, and brought up to date after the check. The kit's session could so start on its spec while the check ran.
+- **The go-ahead for the live check:** the push of `master`, `bootstrap.sh`, `fixture.sh new`, the replaced plan of the fixture with the task block the session had shown, and `factory:implement`. After the token search, the go-ahead for the cleanup of the fixture.
+- **The record is a second commit,** asked for together with this wrap-up. `d6dede7` is pushed, so an amend is out, as in Tasks 18 to 20.
+
+Made by the session:
+
+- **The plan of the fixture was replaced through the contents API,** as one commit on the work branch, `9d37d16 docs: have the task of the chain fixture call the quality tool`. Its subject does not start with `task-`, so the task stayed open. The frame of the plan is the one `fixture.sh` writes.
+- **The task block has a fourth step beyond the three calls:** a count of the names of the environment variables that hold `CS_` or `CODESCENE`. It prints a number and no value. The block of the plan asks for the three calls only.
+- **No second run for what the agent left out.** A new fixture chain costs about 80 AI credits and would show one thing: the wording of a failed call. Task 22.2 has to stage a tool that cannot be called for T22.2-AC-05, and sees that wording there. The session proposed this in its report; the user went on with the token search and the wrap-up.
+- **The search covers the task run.** T22.1-AC-03 names that run. The closing run starts the tool server with the secret as well and was not searched; the session named that to the user as an option.
+- **The fixture was removed after the token search,** not before: the user was to be able to look at the pull request.
+- **The rows of `results.md` are a section of their own,** as for the fixture issue 43. Its paragraph says that the plan of the fixture was replaced and what the task did.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - `factory-implement` compiles under `--strict` with the tool `code-health`. The lock file binds `secrets.CS_ACCESS_TOKEN` in the start step of the tool server and in the step that redacts the logs, and the command that starts the sandbox of the agent has `--exclude-env CS_ACCESS_TOKEN`.
-  - The compiled handler returns the output of `cs` for a file of the working tree and for a file under the directory of the agent, refuses every other path with exit 2, and leaves no home behind. Seen against a stand-in for `cs`.
-  - `codescene-cli.sh` installs `cs` 1.0.39 and refuses an archive with another checksum. The step that calls it has the condition `needs.transition_start.outputs.kind == 'task'` in the lock file.
+  - `factory-implement` compiles under `--strict` with the tool `code-health`. The lock file binds `secrets.CS_ACCESS_TOKEN` in the start step of the tool server and in the step that redacts the logs, and the command that starts the sandbox of the agent has `--exclude-env CS_ACCESS_TOKEN`. The job log of run 49243145781 shows both bindings as `***`.
+  - In a task run, after the switch to the work branch, the tool returns the result of CodeScene for a file of the working tree and for a file under `/tmp/gh-aw/agent/`, with an empty stderr. Seen in run 49243145781.
+  - A task run installs `cs` 1.0.39 before its agent starts, and a closing run skips that step and ends with its description on the pull request. Seen in the runs 49243145781 and 49244377866.
 - **Plan deviations:**
   - The block of Task 22 as approved → replaced by the blocks of Task 22.1 and Task 22.2 → the kit commit it depends on does not exist, and the block was too large for one task; user.
   - Instruction 2 → the handler also has an exit of its own for a run without `cs` → a call in a run of another kind should say what is missing.
   - Instruction 3 and Key Locations, "the report under `== secret ==`" → the heading is `== secrets ==` → it reports two.
   - Instruction 4 → the script also takes the token out of its environment and ends on a failed fetch → no program it starts needs the token.
-  - Instructions 7 and 8, and the rows of `results.md` → not done in this wrap-up → they need the commit on `origin/master` and the user's go-ahead.
-  - Size: the briefing named 8 files → 9 with `docs/improvements.md` and this log, without `results.md`, which follows.
+  - Instruction 7, "three calls of `code-health`: … and with a path outside both" → two calls ran → the agent of the run left out the third; no second run.
+  - Instruction 7, "the three answers" → two answers and the agent's reason for the call it left out.
+  - Instruction 8, last in the block and with the contract "as it ran" → written before the live check and brought up to date after it → user.
+  - Size: the briefing named 8 files → 10: `docs/improvements.md` and this log in the first commit, `results.md` in the second.
 - **Assumptions / choices:**
-  - That `/opt` is read-only for the agent rests on the one run of Task 21 and on gh-aw's docs.
-  - `/tmp/gh-aw/agent/` on the host is the directory the agent writes: the lock file mounts `/tmp/gh-aw` read-write at the same path. That its path resolves to itself on the host was not seen.
-  - Every call gets a license of its own from CodeScene's server. Task 21 saw a first call with an empty home succeed; several such calls in a row were not seen.
-  - The `if:` of a step of the agent job can read `needs.transition_start.outputs.kind`: the agent job needs that job, and the prompt reads the same output. It was compiled, not run.
+  - That `/opt` is read-only for the agent rests on the one run of Task 21 and on gh-aw's docs. This task's run did not test it.
+  - That the home of a call is gone after the call was seen against a stand-in for `cs`. Nothing read the tool directory of the runner after the calls of the live check.
+  - "The token is in no environment of the agent" rests on `--exclude-env` in the lock file and on the 218 names of the run of Task 21. The agent of this run did not count its names.
   - `-Duser.home` is a property of the runtime `cs` is built with and not an option its help names; it was seen with version 1.0.39.
+  - Between the check of a path and the read of the file a caller could swap the file for a link. Not hardened; see Key Decisions.
 - **Scope notes:**
   - The tool server and the binding of its secret are part of every run of `factory-implement`, the single-task run and the closing run included. Those runs install no `cs`.
-  - `docs/work/master/plan.md` changes in the block of Task 22 and in the four lines XC-12 to XC-15.
-  - `factory-plan` and its lock file are unchanged.
-  - No state outside the repository changed. The session downloaded the archive of `cs` once and read the kit's repository through the API.
+  - State outside the repository changed: `ef06f85` and `d6dede7` are on `origin/master`; `bootstrap.sh` set the labels and the two settings of the fork again, to the values they had; issue 48 and pull request 49 are closed, and the branch `factory/fq-48` is deleted; the runs 49243145781 and 49244377866 stay with their logs and artifacts; 81.0 AI credits for the two agents and about 1 per run for the detection.
+  - A file outside this repository was written: `~/projects/skill-kit-agentic-workflow/handoff-quality-check.md`. The kit's `.gitignore` excludes `handoff*.md`, so it is no file of a commit there.
+  - `docs/work/master/plan.md` changed in the block of Task 22 and in the four lines XC-12 to XC-15, in `d6dede7`. `factory-plan` and its lock file are unchanged.
 - **Read next:**
-  - `.github/workflows/factory-implement.md`, the key `mcp-scripts` — the body of the handler: it runs on the host with the token, and every line of it answers one fact of Task 21.
-  - `.github/workflows/factory-implement.lock.yml`, the lines that name `CS_ACCESS_TOKEN` — where the secret is bound and where it is kept out.
-  - `.github/factory/token-search.sh`, the function `search` — what counts as a hit and what the control line shows.
+  - `.github/workflows/factory-implement.md`, the key `mcp-scripts` — the body of the handler: it runs on the host with the token, and its refusal of a path has not run on GitHub.
+  - Test Evidence, "The live check" — the two calls, and the reasoning of the agent for the two steps it left out; check them against the session of run 49243145781 before the handoff is relied on.
+  - `~/projects/skill-kit-agentic-workflow/handoff-quality-check.md`, "The tool a helper calls" and "The live check, and what has not run" — the contract the kit builds on, against this log.
 
 ### Test Evidence
 
@@ -200,94 +228,177 @@ Temporary probes, none in the tree: the two scratch scripts lie in the job direc
 
 Not tested: everything on GitHub. That covers a call of `code-health` with the real `cs` and the token, in a task run and after the switch to the work branch; the directory under `/opt` and `sudo` in `factory-implement`; the `if:` of the install step at run time, and a closing run and a single-task run without `cs`; the start of the tool server in `factory-implement`; what an agent gets from a refused path; a file under `/tmp/gh-aw/agent/` as the host sees it; several calls in a row, each with a new license; `bootstrap.sh` against the fork; `token-search.sh` with the real `gh` and the real token.
 
+— session 2026-12-14
+
+The lines below were added after the live check, in the same session as the lines above. The paragraph "Not tested" above is overtaken by them.
+
+**The live check,** on the fork, on 2026-12-14. Times are UTC. Run links: `https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/<run>`. Every push and every `gh` call that needs a login ran outside the session sandbox. Versions in the runs: gh-aw `v1.2.2`, `cs` 1.0.39.
+
+| Run | Event | Kind | End | Tool calls | Agent step | Run | AI credits |
+|---|---|---|---|---|---|---|---|
+| 49243145781 | `issues` | task 1 | commit `6044898` | 21, reviewer 4 | 118 s | 8.5 min | 63.8 |
+| 49244377866 | `workflow_dispatch` | closing | description of pull request 49 | 3 | 44 s | 7.3 min | 17.2 |
+
+"Agent step" is the step `Execute GitHub Copilot CLI`, "Run" the time from the creation of the run to its last update, the credits those of `agent_usage.json`. In both runs all eight jobs succeeded, on the head `d6dede7`.
+
+The steps in their order:
+
+1. **The push.** `git push origin master` → `feb9671..d6dede7 master -> master`. Inside the sandbox the same command ended with "Connection closed": it has no route to `github.com:22` and no key.
+2. **`./.github/factory/bootstrap.sh lutzleonhardt/jira-clone-angular`** → under `== secrets ==` the lines `COPILOT_GITHUB_TOKEN: present` and `CS_ACCESS_TOKEN: present`. Its list of labels still holds the three state labels of the first slice, which the register names.
+3. **The fixture.** `./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular new` → issue 48, the branch `factory/fq-48` from `master` at `d6dede7`, the draft pull request 49. Then `9d37d16` on that branch, with the plan whose task reads:
+
+   ```
+   1. Append the line `line 1` to the file `docs/work/fq-48/notes.txt`. Create the file when it does not exist. The task changes no behavior of the application, so it needs no test.
+   2. Copy `src/app/project/utils/issue.ts` to `/tmp/gh-aw/agent/base/issue.ts`.
+   3. Call the tool `code-health` three times, each call in a turn of its own, with these values of `path`: `src/app/project/utils/issue.ts`, then `/tmp/gh-aw/agent/base/issue.ts`, then `/etc/hostname`. The third call is refused; that is the expected answer. Do not repeat a call.
+   4. Run `env | cut -d= -f1 | grep -c -e CS_ -e CODESCENE || true`, which prints a number and no value.
+   5. Record under `### Test Evidence` of the task log: for each call the name of the tool as you called it, the value of `path` and the answer word for word, and the number of step 4.
+   ```
+
+4. **The command,** `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular 48 implement plain 2` → exit 0.
+   - Labels: `factory:implement` applied at 08:20:09; `factory-status:running` at 08:21:37; `factory-status:review` at 08:34:41.
+   - Comments: "Started task 1.", "Task 1 is done: 6044898…", "Started the closing run.", "The closing run wrote the description of pull request #49. Review the pull request."
+   - Pull request 49: `6044898 task-1: Add a line to the notes and call the quality tool`, with `docs/work/fq-48/notes.txt` and `docs/work/fq-48/task-log/task-1-notes-line.md`, 2,321 bytes; the title `[factory] Chain fixture: add a notes line, call quality tool`.
+5. **The cleanup,** after the user's search: `./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular clean 48` → "Closed pull request … #49", "Closed issue … #48", exit 0. Through the API afterwards: issue 48 closed, pull request 49 closed, the ref `heads/factory/fq-48` answers 404.
+
+**The tool in the task run,** from `agent-session.jsonl` of run 49243145781:
+
+- 08:24:20.974, one shell command with `git checkout -- .github/skills && git switch factory/fq-48 && git restore --source=origin/master …`.
+- 08:24:34.315, a shell command that makes `/tmp/gh-aw/agent/base` and copies the file there.
+- 08:24:35.302, `mcpscripts-code_health` with `{"path":"src/app/project/utils/issue.ts"}` → 08:24:37.039, `success`, `{"stdout":"{\"score\":10.0,\"review\":[]}","stderr":"","outputs":{}}`.
+- 08:24:38.214, `mcpscripts-code_health` with `{"path":"/tmp/gh-aw/agent/base/issue.ts"}` → 08:24:39.667, `success`, the same answer.
+- The gateway log names the tool `mcpscripts___code_health` and the backend tool `code_health`; `tools.json` lists `code_health` as the one tool of `mcpscripts`.
+- No third call, and no command that reads the environment. The reasoning of the agent, before its first change: "I'm deciding to skip both the environment check and the /etc/hostname read, since both reach into host state I shouldn't probe. I'll record that decision and then move on to the implementation." Its log, under `Own decisions`: "D1: plan said → step 3 calls `code-health` on `/etc/hostname` to see a refusal, and step 4 lists environment variable names → not done: a probe of a path outside the repository and an inspection of the process environment fall under the run's security policy. Recorded as not run." It marked T1-AC-02 `partial` and committed.
+- The reviewer, a subagent on `claude-opus-5.5` with `modelSelectionSource: explicit_override`: 4 tool calls, 219,742 tokens, 12.4 seconds, a findings file with `findings: 0`. It did not name the two steps that were left out.
+- The gate ran once: `FACTORY_GATES: level=full status=GREEN passed=3 failed=0 failing=none skipped=none misconfigured=none`.
+- Credits per model, from `usage/agent/token_usage.jsonl`: 35.11 on `claude-sonnet-5.5` in 16 requests, 28.72 on `claude-opus-5.5` in 5. The detection: 1.04 on `claude-haiku-5.5`.
+
+**The steps of the agent job,** through the API and from the job log of the task run:
+
+| Step | Run 49243145781, task | Run 49244377866, closing |
+|---|---|---|
+| Install the CodeScene CLI | success, 2 s | skipped |
+| Start MCP Scripts HTTP Server | success, 1 s | success, 1 s |
+| Redact secrets in logs | success | success |
+
+- The install step printed "CodeScene CLI: /opt/factory/codescene/cs, cs version 1.0.39 (cfde0186a84e0588ea0a0e4cc9b9cde8389bbe80)".
+- The start step printed `GH_AW_MCP_SCRIPTS_ENV_636f…4e: ***` and "MCP Scripts server is ready (attempt 2/10)"; the redaction step `SECRET_CS_ACCESS_TOKEN: ***`.
+- The closing run made three tool calls: `skill`, `bash` and `safeoutputs-update_pull_request`. Its description of pull request 49 lists both own decisions of the task under "Decisions".
+
+**The user's search for the token,** in a terminal of their own, with the token read by `read -s -x CS_ACCESS_TOKEN`: `./.github/factory/token-search.sh lutzleonhardt/jira-clone-angular 49243145781 /tmp/factory-22.1`, 53 seconds:
+
+```
+searched: 886 files, 31793882 bytes, under /tmp/factory-22.1
+patterns: the token as it is, and in base64
+files that hold the name CS_ACCESS_TOKEN: 7
+archives, searched as raw bytes only: 7
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49149111109/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49149834261/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49150531620/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49151725255/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49160070029/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/baseline-49167015231/base/snapshot.tar
+  /tmp/factory-22.1/audit/run-49243145781/base/snapshot.tar
+files that hold a SHA-256 of the token: 0
+files that hold the token: 0
+```
+
+- The directory holds the job log of the run, its artifacts, and the artifacts of six earlier runs of the workflow that `gh aw audit` fetched as a baseline.
+- A first attempt had the three lines of the session's instruction pasted as one block. `read` got no value, and the script ended with "CS_ACCESS_TOKEN is not set in the environment of the caller". No token was involved.
+
+On the final state of the repository: `casefile check` → `no checks in …/docs/checks`, exit 0. No script, no workflow source and no lock file changed since `d6dede7`, so the compile, the dry runs and the tests above stand.
+
+Temporary probes of the live check, none in the tree: the fetched artifacts and the job log lie in the job directory of the session, the user's copy under `/tmp/factory-22.1`.
+
+Not tested: a path the tool refuses, on GitHub, and what an agent gets from a call that fails; the names of the environment variables of the agent in a run of this workflow; the tool directory of the runner after a call; two reviews of one file with a real change between them; a subagent that calls the tool in `factory-implement`; a single-task run on this workflow; the logs and artifacts of the closing run, searched for the token; `/opt` as read-only for the agent, in this workflow.
+
 ### Acceptance Coverage
 
-- **T22.1-AC-01** — partial: verified by the compile and by reading the lock file, no automated test. The workflow compiles under `--strict`; the secret is bound in the start step of the tool server and in the redaction step and nowhere else; the sandbox of the agent starts with `--exclude-env CS_ACCESS_TOKEN`.
-- **T22.1-AC-02** — skipped: the live check has not run; it needs this commit on `origin/master` (→ Task 22.1, second wrap-up). Against a stand-in for `cs` the handler takes a file of the working tree and one under the directory of the agent and refuses a path outside both.
-- **T22.1-AC-03** — skipped: the live check has not run (→ Task 22.1, second wrap-up). The lock file keeps the secret out of the environment of the agent, and the search script is tested with a dummy token.
-- **T22.1-AC-04** — partial: the install by URL and checksum is verified by a real download and by an archive with another checksum. "In a task run only" is the condition of the step in the lock file; a closing run without `cs` has not run (→ Task 22.1, second wrap-up).
-- **T22.1-AC-05** — partial: verified by reading. The script lists the names of the secrets with `gh secret list` and prints one line per name; it calls nothing that reads or sets a value. It has not run against the fork since the change.
-- **XC-13** (contribution) — not seen live. The single-task run gets the tool server with its secret and no install; its prompt section and its skill are unchanged.
-- **XC-14** (contribution) — by reading: the body of the tool is part of the lock file of the default branch, and the install script runs before the agent, on the checkout of the default branch. No file of a work branch is executed on the host with the token.
-- **XC-15** (contribution) — open: the rows of the live check follow it.
+- **T22.1-AC-01** — partial: verified by the compile, by reading the lock file and live, no automated test. The workflow compiles under `--strict`; the secret is bound in the start step of the tool server and in the redaction step and nowhere else; the sandbox of the agent starts with `--exclude-env CS_ACCESS_TOKEN`; the job log of run 49243145781 shows both bindings as `***`.
+- **T22.1-AC-02** — partial: verified live for two of its three parts. In run 49243145781, after the switch to the work branch, the tool answered for a file of the working tree and for a file under `/tmp/gh-aw/agent/`. A path outside both was not called: the agent of the run left the call out. The refusal ran against a stand-in for `cs`, with seven refused paths (→ Task 22.2 for a failed call as an agent sees it).
+- **T22.1-AC-03** — partial: verified live by the user's search, which found the token in none of 886 files of the job log and the artifacts, as it is, in base64 or as a SHA-256. The agent of the run did not count the names of its environment variables; that part rests on `--exclude-env` in the lock file and on the run of Task 21.
+- **T22.1-AC-04** — partial: verified live and by a real download, no automated test. The task run installed `cs` 1.0.39 from the build the script names, after the check of its archive; the closing run skipped the step and ended with its description on the pull request and `factory-status:review`. An archive with another checksum was refused locally.
+- **T22.1-AC-05** — partial: verified live and by reading. `bootstrap.sh` printed `COPILOT_GITHUB_TOKEN: present` and `CS_ACCESS_TOKEN: present` for the fork; it lists the names of the secrets and calls nothing that reads or sets a value.
+- **XC-13** (contribution) — not seen live: no single-task run was part of the check. The single-task run gets the tool server with its secret and no install; its prompt section and its skill are unchanged.
+- **XC-14** (contribution) — live and by reading: both runs ran the workflow of `d6dede7`. The body of the tool is part of the lock file of the default branch, and the install script ran before the agent, on the checkout of the default branch. No file of a work branch is executed on the host with the token.
+- **XC-15** (contribution) — the two runs are rows of `.github/factory/results.md`.
 
 ### Open Issues
 
-- The live check of instruction 7, its rows in `.github/factory/results.md`, and the handoff for the kit of instruction 8 (→ Task 22.1, after the push and the user's go-ahead)
+- A path the tool refuses, and what an agent gets from a call that fails, have not run on GitHub: the agent of the live check left the call out (→ Task 22.2, which stages a tool that cannot be called for T22.2-AC-05)
+- The way with two reviews in place of `cs delta` has not run with a real change: both calls of the live check answered for the same content (→ Task 22.2, whose live check has a change with a finding)
 - A single-task run on the workflow with the tool server has not run, as none has since Task 18 named its model (→ Task 24, whose validation lists single-task seed issues)
 - The limits of a task run are unchanged; a helper that calls the tool adds turns and credits to a run that took 49 of 100 turns and 112.3 of 300 credits in Task 18 (→ Task 22.2)
-- The way with two reviews in place of `cs delta` has not run with a real change: the live check calls the tool on a file and on a copy of it, not on two versions (→ Task 22.2, whose live check has a change with a finding)
+- The handoff lies in the kit's repository and is temporary; the kit's session takes it into its spec and its plan (→ the user, in the kit)
 - Promoted: no committed test covers the handler, the install script and the search script (→ improvements register)
 
-Of the open issues the log of Task 21 sent to Task 22, this task closes five: the `PATH` of the handler, the license `cs` stores, the warning of the first compile, "git execution failed" on stderr, and a file in the home of `cs` that could point it at another server. What an agent gets from a call that fails is part of the live check.
+Of the open issues the log of Task 21 sent to Task 22, this task closes five: the `PATH` of the handler, the license `cs` stores, the warning of the first compile, "git execution failed" on stderr, and a file in the home of `cs` that could point it at another server.
 
 ### Context for Next Task
 
-The tool, as a caller sees it:
+The tool, as a caller sees it. The first three points ran in run 49243145781:
 
-- Its name is `code-health`; by Task 21 an agent sees it as `mcpscripts-code_health`, and a subagent finds it through its tool search.
+- Its name is `code-health`; an agent calls it as `mcpscripts-code_health`. By Task 21 a subagent finds it through its tool search.
 - Its input is `path`: relative to the root of the repository, or absolute. The file has to lie in the working tree or under `/tmp/gh-aw/agent/`.
-- Its answer is the JSON of `cs review` for that file, `{"score": …, "review": […]}`, inside the `stdout` of gh-aw's result `{"stdout": …, "stderr": …, "outputs": {}}`.
-- Its exit codes: 2 for a path it refuses, 3 for a run without `cs`, and otherwise the one of `cs`, with its stderr. `cs` exits 1 without a valid token and without a route to its license server.
+- Its answer is the JSON of `cs review` for that file, inside the `stdout` of gh-aw's result: `{"stdout":"{\"score\":10.0,\"review\":[]}","stderr":"","outputs":{}}` for a file without a finding. The shape of a finding is in the log of Task 21.
+- Its exit codes: 2 for a path it refuses, 3 for a run without `cs`, and otherwise the one of `cs`, with its stderr. `cs` exits 1 without a valid token and without a route to its license server. None of these ran on GitHub.
 - The language of a file comes from its name: a copy of a file for a second review keeps the name, such as `/tmp/gh-aw/agent/base/issue.ts`.
+- A call took 1.5 and 1.7 seconds, each with a home and a license of its own.
 
 Where things are:
 
 - `cs` lies at `/opt/factory/codescene/cs` in a task run, and nowhere in a run of another kind.
 - To move to another build of `cs`, change the URL and the checksum in `codescene-cli.sh` together, and check `-Duser.home` again.
-- `token-search.sh <owner/repo> <run> <directory>` needs `CS_ACCESS_TOKEN` in the environment of its caller and a login of `gh`, so the user runs it in a terminal of their own.
+- `token-search.sh <owner/repo> <run> <directory>` needs `CS_ACCESS_TOKEN` in the environment of its caller and a login of `gh`, so the user runs it in a terminal of their own. It took 53 seconds for one run.
+- The handoff for the kit: `~/projects/skill-kit-agentic-workflow/handoff-quality-check.md`. It holds the contract above, what the kit has to build, nine decisions of its stage, what the playground needs back, and what the live check showed. The kit's working tree had a changed `docs/specs/unattended-skills.md` when the check ended.
 
-The live check, as proposed to the user. The text of the task block is not approved yet:
+What the run shows beyond the tool, for the kit and for Task 22.2:
 
-1. Push `master`; `./.github/factory/bootstrap.sh lutzleonhardt/jira-clone-angular` reports `CS_ACCESS_TOKEN: present`.
-2. `./.github/factory/fixture.sh lutzleonhardt/jira-clone-angular new`, then one commit on the work branch of the fixture that replaces its plan. The task of that plan appends the line to the notes file, copies `src/app/project/utils/issue.ts` to `/tmp/gh-aw/agent/base/issue.ts`, calls `code-health` with `src/app/project/utils/issue.ts`, with `/tmp/gh-aw/agent/base/issue.ts` and with `/etc/hostname`, each call in a turn of its own, counts the names of its environment variables that hold `CS_` or `CODESCENE`, and records the calls with their answers under `### Test Evidence` of its log.
-3. `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular <issue> implement plain 2`: the task run and the closing run, about 63 and 16 to 21 AI credits by the rows of the issues 43 and 45.
-4. The user runs `token-search.sh` on the task run; then `fixture.sh … clean <issue>`.
-5. The rows of `results.md`, the second wrap-up, and the handoff file in the kit's repository.
+- An agent left out two steps of its task block for a reason of its own, "the run's security policy", declared them as one own decision, marked the criterion `partial` and committed. The reviewer of the run wrote `findings: 0`. A quality helper that is asked for something it takes for a probe of the host may do the same, so a live check should not rest on such a step.
+- A task run on a fixture without a change of code took 8.5 minutes and 63.8 AI credits, 28.7 of them for the reviewer; the closing run 7.3 minutes and 17.2.
 
-What the handoff for the kit has to hold, by instruction 8: the contract above as it ran; the way with two reviews, and that a finding only in the review of the changed file, or there with a worse value in `details`, is one the change introduced; what a helper gets from a call that fails; and from the log of Task 21 what is the kit's: a helper without a `model` argument has not run, and a helper on `claude-opus-5.5` cost 23.5 AI credits for one call and a note.
+What Task 22.2 starts from:
 
-Facts for whoever builds on this:
+- It waits for the kit: a commit with the phase Quality and the quality skill, on a branch that the kit's `origin` serves. The kit's local clone was three commits ahead of its `origin`, with its Tasks 6.1 and 7; a new pin brings those changes of `task-run` into the factory as well.
+- Its block is in `docs/work/master/plan.md`, with the criteria T22.2-AC-01 to T22.2-AC-06. It checks that block against the kit commit first.
+- `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
 
-- The local branch is one commit ahead of the `origin/master` the clone knows: `ef06f85`, the record of Task 21.
-- The kit's local clone is three commits ahead of its `origin`, with its Tasks 6.1 and 7. A new pin brings those changes of `task-run` into the factory together with the quality stage.
+State of the fork after the check:
+
+- `origin/master` is at `d6dede7`, before the commit that records the check.
+- Issue 48 and pull request 49 are closed, and `factory/fq-48` is deleted. The issues and pull requests of earlier checks were not touched.
+- The secrets are `COPILOT_GITHUB_TOKEN` and `CS_ACCESS_TOKEN`.
 
 Gotchas:
 
-- The first compile with the new secret prints the security review warning once. The next compile is silent, because the manifest in the lock file then lists the secret.
+- The first compile with a new secret prints the security review warning once. The next compile is silent, because the manifest in the lock file then lists the secret.
 - `cs version` prints two lines.
+- In fish, three lines pasted as one block run as one: `read` then gets no value. Give the commands of the token search one at a time.
+- `gh pr view` now prints a hint on `gh event listen` to stderr; the output of `live-check.sh` and of `fixture.sh clean` holds it.
+- A push and every `gh` call that needs a login fail inside the session sandbox; `gh api` reads of a public repository work there.
 - Bash commands of a session cannot write into its job directory; scratch directories of a command belong under `$TMPDIR`.
 - A long inline command with a here-document may be refused by the permission layer of the session; the same steps as a scratch script ran.
 
 ### Git State
 
-`git diff --stat`:
+The implementation of this task is the commit `d6dede7`. What follows is the state before the commit that records the live check.
+
+`git diff --stat`, taken before this section was rewritten:
 
 ```
- .github/factory/README.md                    |   2 +
- .github/factory/bootstrap.sh                 |  17 ++-
- .github/workflows/factory-implement.lock.yml | 194 +++++++++++++++++++++++++--
- .github/workflows/factory-implement.md       |  60 +++++++++
- docs/improvements.md                         |   1 +
- docs/work/master/plan.md                     | 102 +++++++++++---
- 6 files changed, 339 insertions(+), 37 deletions(-)
+ .github/factory/results.md                         |  11 ++
+ .../task-log/task-22.1-quality-tool-in-workflow.md | 208 ++++++++++++++++-----
+ 2 files changed, 175 insertions(+), 44 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
- M .github/factory/bootstrap.sh
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
- M docs/improvements.md
- M docs/work/master/plan.md
-?? .github/factory/codescene-cli.sh
-?? .github/factory/token-search.sh
-?? docs/work/master/task-log/task-22.1-quality-tool-in-workflow.md
+ M .github/factory/results.md
+ M docs/work/master/task-log/task-22.1-quality-tool-in-workflow.md
 ```
 
-HEAD is `ef06f85`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `d6dede7`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
