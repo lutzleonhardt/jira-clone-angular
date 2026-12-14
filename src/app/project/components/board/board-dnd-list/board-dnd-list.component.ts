@@ -63,7 +63,7 @@ export class BoardDndListComponent implements OnInit {
   }
 
   filterIssues(issues: JIssue[], filter: FilterState): JIssue[] {
-    const { onlyMyIssue, ignoreResolved, searchTerm, userIds } = filter;
+    const { onlyMyIssue, ignoreResolved, recentlyUpdated, searchTerm, userIds } = filter;
     return issues.filter((issue) => {
       const isMatchTerm = searchTerm ? IssueUtil.searchString(issue.title, searchTerm) : true;
 
@@ -77,7 +77,11 @@ export class BoardDndListComponent implements OnInit {
 
       const isIgnoreResolved = ignoreResolved ? issue.status !== IssueStatus.DONE : true;
 
-      return isMatchTerm && isIncludeUsers && isMyIssue && isIgnoreResolved;
+      const isRecentlyUpdated = recentlyUpdated
+        ? this.isDateWithinThreeDaysFromNow(issue.updatedAt)
+        : true;
+
+      return isMatchTerm && isIncludeUsers && isMyIssue && isIgnoreResolved && isRecentlyUpdated;
     });
   }
 

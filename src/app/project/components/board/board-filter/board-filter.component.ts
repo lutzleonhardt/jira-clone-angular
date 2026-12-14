@@ -51,6 +51,10 @@ export class BoardFilterComponent implements OnInit {
     this.filterService.toggleIgnoreResolve();
   }
 
+  recentlyUpdatedChanged() {
+    this.filterService.toggleRecentlyUpdated();
+  }
+
   onlyMyIssueChanged() {
     this.filterService.toggleOnlyMyIssue();
   }

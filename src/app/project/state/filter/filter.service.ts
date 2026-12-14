@@ -46,6 +46,13 @@ export class FilterService {
     });
   }
 
+  toggleRecentlyUpdated() {
+    this.store.update((state) => ({
+      ...state,
+      recentlyUpdated: !state.recentlyUpdated
+    }));
+  }
+
   resetAll() {
     this.store.update((state) => ({
       ...state,
