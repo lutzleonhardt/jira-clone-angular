@@ -44,7 +44,6 @@ export class BoardDndListComponent implements OnInit {
   }
 
   drop(event: CdkDragDrop<JIssue[]>) {
-    const newIssue: JIssue = { ...event.item.data };
     const newIssues = [...event.container.data];
     if (event.previousContainer === event.container) {
       moveItemInArray(newIssues, event.previousIndex, event.currentIndex);
@@ -56,9 +55,11 @@ export class BoardDndListComponent implements OnInit {
         event.previousIndex,
         event.currentIndex
       );
+      newIssues[event.currentIndex] = {
+        ...newIssues[event.currentIndex],
+        status: event.container.id as IssueStatus
+      };
       this.updateListPosition(newIssues);
-      newIssue.status = event.container.id as IssueStatus;
-      this._projectService.updateIssue(newIssue);
     }
   }
 
