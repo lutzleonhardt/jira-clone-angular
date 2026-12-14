@@ -20,14 +20,16 @@ engine:
 # The stage skills of this repository, factory-implement for a single-task run, factory-task
 # for a task run and factory-close for a closing run, and the casefile skills of a task run,
 # which gh-aw installs from the kit's repository: the agent follows task-run, the reviewer it
-# starts follows task-review. Their commit is the pin of the kit: a step under pre-agent-steps
-# installs the CLI of the same commit. The prompt below adds only what belongs to this platform.
+# starts follows task-review, and the helper of its quality check follows task-quality. Their
+# commit is the pin of the kit: a step under pre-agent-steps installs the CLI of the same
+# commit. The prompt below adds only what belongs to this platform.
 skills:
   - .github/skills/factory-implement
   - .github/skills/factory-task
   - .github/skills/factory-close
-  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
-  - lutzleonhardt/casefile/unattended/task-review/SKILL.md@c8522929037859ad8fa0eaf0743b3a78eb5e6172
+  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
+  - lutzleonhardt/casefile/unattended/task-review/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
+  - lutzleonhardt/casefile/unattended/task-quality/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
 
 # A command applied while a run is active starts no job. This reads the labels of the event
 # payload, a snapshot from the moment the label was applied; transition_start reads them
@@ -92,9 +94,10 @@ pre-agent-steps:
       sudo install -d -o "$(id -un)" "$dir"
       .github/factory/codescene-cli.sh "$dir"
 
-# The quality tool of the repository: CodeScene scores one file. A handler runs on the host, in
-# the workspace, with the token in its environment. So its body stands here and calls no file
-# of the workspace, and nothing it executes or reads as configuration is writable by the agent.
+# The quality tool of the repository: CodeScene scores one file. The quality skill that the
+# prompt of a task run names calls it by this name. A handler runs on the host, in the
+# workspace, with the token in its environment. So its body stands here and calls no file of
+# the workspace, and nothing it executes or reads as configuration is writable by the agent.
 mcp-scripts:
   code-health:
     description: "Scores one file with CodeScene and returns the result as JSON: the score and the findings with their functions and lines. The file is one of the working tree, or one under /tmp/gh-aw/agent/, such as an earlier version of a changed file under its own name."
@@ -335,7 +338,7 @@ Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of 
 
 ### Procedure
 
-Load the skill `factory-task` before anything else and follow it. It is the procedure of this run: how to reach the work branch, how the task is briefed, implemented, logged, reviewed and committed, how the gate proves the change, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
+Load the skill `factory-task` before anything else and follow it. It is the procedure of this run: how to reach the work branch, how the task is briefed, implemented, logged, reviewed, measured and committed, how the gate proves the change, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
 
 ### The values of this run
 
@@ -346,6 +349,7 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 - Task: ${{ needs.transition_start.outputs.task }}
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
 - Review model: `claude-opus-5.5`
+- Quality skill: `task-quality`
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 ## Closing run

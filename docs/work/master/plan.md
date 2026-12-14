@@ -1478,62 +1478,82 @@ All from the log of Task 21 and its run 49177273279.
 
 ## Task 22.2: Add the quality check to the task run
 
-**Depends on:** Task 22.1, and on the kit: `task-run` with a phase Quality and the kit's unattended variant of `/cs`, at a commit the kit's session names. The kit plans that stage from the handoff of Task 22.1. The stage skill is the one Task 18 left. Check this block against the kit commit before the task starts and rewrite it where the kit differs.
+**Depends on:** Task 22.1, and on the kit at the commit `f4a26f0726b83afed8a07bee2a33064e68b2aea6`: `task-run` with the phase Quality, and the quality skill `task-quality`, the kit's unattended variant of `/cs`. The stage skill is the one Task 18 left. This block was checked against that commit on 2026-12-14 and rewritten where the kit differs.
 
 **Instructions**
 
 Have every task run measure its change with the quality tool of the repository after the review has settled, and fix or justify what the change introduced.
 
-1. **Pin.** Move both workflows to the kit commit with the quality phase. `skills:` of `factory-implement` also lists the kit's quality skill. Recompile.
-2. **The tool.** It is `code-health` of Task 22.1. Where the quality skill at the pin calls a tool by another name or with other inputs, change the definition of the tool, not the skill.
-3. **Workflow.** The prompt section of a task run names the quality skill as a value of the run.
-4. **Stage skill `factory-task`.** It names no tool and no vendor.
-   - The quality check has the place `task-run` gives it: after the corrections of the review, before the phase Commit.
-   - How the helper is started here: the tool `task` with a prompt that names the quality skill of the run and the changed files. It gets no `model` argument.
-   - After a fix the gate runs again, by the section "Gate", with the same count of verdicts.
-   - A quality tool that cannot be called is a stop, by the section "After a stop".
-   - The improvements register `docs/improvements.md` is a file of the task when the check adds an entry to it.
-5. **Documents.** `.github/factory/README.md`: the quality check, the secret it needs, and how a repository with another tool changes the skill and the tool definition. `.github/factory/labels.md`: one sentence in the section on the chain.
-6. **Live check on the fork,** after the user's go-ahead: a planned issue with a task whose plain implementation grows a method that is already long; propose it and create it after the user's approval. Record per task run: what the tool reported, what the run fixed, accepted and sent to the register, the gate runs, the minutes and the AI credits. Have the user search the logs and the artifacts of one run for the token, with `token-search.sh`.
-7. **Record for the kit,** as in Task 18.
+1. **Pin.** Move both workflows to the kit commit above. `skills:` of `factory-implement` also lists `unattended/task-quality/SKILL.md` at that commit. Recompile.
+2. **The tool.** It is `code-health` of Task 22.1, unchanged: `task-quality` at the pin calls a tool of that name with the input `path` and reads the JSON of `cs review`.
+3. **Workflow.** The prompt section of a task run names the quality skill as a value of the run. A run takes the name from there alone: no skill of this repository names it.
+4. **Stage skill `factory-task`.** It names no tool, no vendor and no quality skill.
+   - `task-run` has six phases. The quality check is its phase Quality: after the corrections of the review, before the phase Commit.
+   - Three more inputs of `task-run`: the quality skill, which is the one the prompt names, with the path of its file under `.github/skills/`; the path of the quality file; and a scratch directory for the helper. Both paths are fixed in the stage skill and lie under `/tmp/gh-aw/agent/`, where the tool reads.
+   - The two steps of the caller inside the phase: the start of the quality helper, and the gate after the fixes.
+   - How the helper is started here: the tool `task`, with the agent type `general-purpose`, the mode `sync` and no `model` argument. The phase Quality of `task-run` says what its prompt holds; the stage skill adds nothing to it. One start per measurement, at most two per run.
+   - After the fixes the gate runs again, by the section "Gate", with the same count of verdicts.
+   - A quality helper that cannot be started is a stop of the caller, by the section "After a stop". A quality tool that cannot be called and a measurement without a quality file are stops of `task-run`.
+   - The improvements register is `task-run`'s: with a new line it is a file of the task. The stage skill has no rule on it; its rule on staging forbids files under `.github/` only.
+5. **Documents.** `.github/factory/README.md`: the quality check, the secret it needs, and how a repository with another tool changes the quality skill and the tool definition. `.github/factory/labels.md`: the section on the chain. `docs/improvements.md`: the entry of Task 13.1 on a pin outside the kit's default branch is closed, since `main` of the kit is at the pin.
+6. **Live check on the fork,** after the user's go-ahead:
+   - A planned issue with a task whose plain implementation grows a method that is already long, in a file that holds a further finding the task leaves alone; propose it and create it after the user's approval.
+   - One run is staged whose quality tool cannot be called, for a cause outside the task.
+   - Record per task run: what the tool reported, what the run fixed, accepted and sent to the register, the gate runs, the minutes, the turns and the AI credits.
+   - Have the user search the logs and the artifacts of one run for the token, with `token-search.sh`.
+7. **Record for the kit,** as in Task 18, under "What the runs show, for the kit" of the task log. What the kit reads in it:
+   - the prompt to a quality helper as each run sent it, the model and the cost of the helper, and how it found the tool;
+   - each quality file as written: whether the lines of `## Results` are the answers of the tool, and for a file with a finding both measurements and the class;
+   - what a run did with each finding: the fix and the gate after it, whether a second measurement followed and stands in the log, the reason of an accepted finding, the register entry in the commit;
+   - whether a log held `### Quality result` or `### Quality findings` before the phase Quality;
+   - a call of the tool that fails, word for word, and how a run with a tool that cannot be called ended;
+   - minutes, AI credits and turns of a task run with a review and a quality check, next to the limits of a run;
+   - four things the kit's trial runs did not hold by the text: that the helper started after the last change to the log of the phase Review, that the quality file was read after the helper had answered, that the last green verdict is later than the last change to a file other than the log and the register, and that the scratch directory holds what the helper wrote and nothing else.
 
 **Acceptance**
 
-- **T22.2-AC-01** — In a task run the quality check runs after the corrections of the review and before the commit, and the task log holds the last result of the tool verbatim.
-- **T22.2-AC-02** — A finding the change introduced is fixed, or accepted with a concrete reason in the task log; after a fix the gate ran again before the commit.
-- **T22.2-AC-03** — A finding that existed before the change is an entry of the improvements register in the commit of the task, and the code it names is unchanged.
+- **T22.2-AC-01** — In a task run the quality check runs after the corrections of the review and before the commit, and the section `### Quality result` of the task log holds the lines of the last measurement verbatim: per file its path and the answer of the tool.
+- **T22.2-AC-02** — A finding of the class `introduced` or `worsened` is an entry of `### Quality findings` that is `fixed`, or `accepted` with a concrete reason; after a fix the gate ran again before the commit.
+- **T22.2-AC-03** — A finding of the class `existed` is an entry marked `registered` and a line of the improvements register in the commit of the task, and the code it names is unchanged.
 - **T22.2-AC-04** — The token of the quality tool appears in no environment of the agent, in no log and in no artifact of a run whose helper called the tool.
-- **T22.2-AC-05** — A run whose quality tool cannot be called ends without a commit, and the issue is `factory-status:blocked`.
-- **T22.2-AC-06** — Changing the quality tool of the repository needs a change of the quality skill and of the tool definition, and none of the stage skill or of `task-run`.
+- **T22.2-AC-05** — A run whose quality tool cannot be called, whose measurement leaves no quality file, or whose quality helper cannot be started ends without a commit, and the issue is `factory-status:blocked`.
+- **T22.2-AC-06** — Changing the quality tool of the repository needs a change of the workflow source alone: another quality skill under `skills:`, its name as the value of the run, and the tool definition with the step that installs what it runs. It needs none of the stage skill or of `task-run`.
 
 Contributes to XC-12, XC-13, XC-14, XC-15.
 
 **Quick functional check**
 
-Apply `factory:implement` to the planned issue of the live check: the log of each task commit holds the result of the quality tool, and a finding of the changed method is fixed or accepted with its reason.
+Apply `factory:implement` to the planned issue of the live check: the log of each task commit holds `### Quality result` with the answers of the quality tool, and a finding of the changed method is `fixed` or `accepted` with its reason.
 
 **Key Locations**
 
-- `.github/workflows/factory-implement.md` — `skills:`, the section "The values of this run", and `mcp-scripts` where the quality skill differs from the tool of Task 22.1; `.github/workflows/factory-implement.lock.yml`
+- `.github/workflows/factory-implement.md` — `skills:` and the section "The values of this run"; `.github/workflows/factory-implement.lock.yml`. The tool under `mcp-scripts` is unchanged.
 - `.github/workflows/factory-plan.md` with its lock file — the pin
-- `.github/skills/factory-task/SKILL.md` — "Procedure", "After a stop", "Rules"
-- `.github/factory/README.md` — "A plan and its chain of task runs", "The casefile kit", "Parts"; `.github/factory/labels.md`
+- `.github/skills/factory-task/SKILL.md` — "Procedure", "Gate", a new section on the quality helper, "After a stop", "Rules"
+- `.github/factory/README.md` — "A plan and its chain of task runs", "After a blocked task run", "The casefile kit", a new section on the quality check, "Parts"; `.github/factory/labels.md`
 - `.github/factory/results.md` — the rows of the live check
-- `docs/improvements.md` — the register a run adds to, on the work branch
-- The kit at the pin: `unattended/task-run/SKILL.md` and the quality skill; `skills/cs/SKILL.md` is the interactive skill it derives from
+- `docs/improvements.md` — the entry on the pin, on `master`; and the register a run adds to, on the work branch
+- The kit at the pin: `unattended/task-run/SKILL.md` with "Phases", "The quality findings", "What stops a run" and "Task log", and `unattended/task-quality/SKILL.md`; `skills/cs/SKILL.md` is the interactive skill it derives from
 
 **Key Discoveries**
 
-- The rule for quality findings: a finding the change introduced (method size, complexity, nesting) is fixed, or accepted with a concrete reason in the log. A finding that existed before goes to the improvements register and is not touched in the task.
-- The tool measures. The helper calls it and sorts what it reports; it does not judge pass or fail. The last result of the tool goes into the log verbatim, like the verdict line of the gate.
+- The rule for quality findings is the table `## The quality findings` of `task-run`: a finding of the class `introduced` or `worsened` is fixed, or accepted with a concrete reason. One of the class `existed` goes to the improvements register, and its code is not touched.
+- A fix is the default, also for a function the task did not set out to change. It changes structure and no behavior: it moves or splits code inside the files of the change, the tests stay, and no interface that other files use changes. A run accepts a finding where the smallest fix would need more than that, or would go against the plan block.
+- A run makes one round of fixes and at most two measurements. A finding the second measurement still classes as `introduced` or `worsened` is accepted, with a reason that names the fix.
+- The tool measures. The helper calls it and classes what it reports; it does not judge pass or fail and changes nothing in the repository. Its result is the quality file: the run takes nothing from the answer of the helper.
+- The class comes from two measurements of a file, as the change left it and at its base: the helper writes the base with `git show HEAD:<path>` to `<scratch directory>/base/<path>`. `cs delta` cannot run on the host (Task 21).
+- The log of a run with a quality check has `### Quality result` and `### Quality findings` between `### Review findings` and `### Files Modified`. `### Quality result` holds the lines of `## Results` of the last quality file in one fenced block. An entry of `### Quality findings` starts with `- **Q<n>** (<state>)`, with the state `fixed`, `accepted` or `registered`.
 - The quality check runs per task and not once per pull request: its fix is a refactoring that needs the gate and belongs to the commit of the task that caused it, and a human who reads a pull request task by task finds every commit clean.
-- The interactive `/cs` sorts findings into two buckets by the lines a change touched, and uses `cs delta` as the tiebreaker between "introduced" and "already there where the change edited". `cs delta` cannot run on the host (Task 21); Task 22.1 has the way with two reviews that the tool is built for.
-- The register is `docs/improvements.md` in the doc root; on a work branch it is that branch's copy, and its entry lands on `master` with the pull request. Its entries have the form `- [ ] <what> — from task <N>, scope <scope> · source: <skill>`.
+- The register is `improvements.md` in the doc root that `casefile root -v` reports; on a work branch it is that branch's copy, and its entry lands on `master` with the pull request. `task-run` gives the form of an entry: ``- [ ] `<path>`, `<function>`: <category>, <what the tool reported>; measured before the change of the task — from task <N>, scope <scope> · source: <name of the quality skill>``.
 - `factory-task` forbids staging a file under `.github/`; `docs/improvements.md` is outside it. The push handler of gh-aw protects top-level dot folders and files such as `package.json` and `README.md`.
+- For a file type it does not measure, `cs` exits 1 with `Unsupported file-type ".md"! Supported file-types are …` on stderr, which the tool returns; seen in the kit's trial. `task-quality` lists such a file as `not measured`. Any other call that fails is repeated once, and then the quality file ends with `tool: failed`.
+- In a run without `cs` the tool exits 3 with "the CodeScene CLI is not installed in this run" (Task 22.1). No agent has seen a failed call of the tool on GitHub.
+- At the pin `plan-run`, `task-review` and the CLI are the blobs of the pin before. `task-run` also holds the kit's Tasks 6.1 and 7: the rules for the runtime model of a briefing, and that the log of the phase Log holds no heading of a later phase. It has 49.9 KB, and every task run reads it whole.
+- `factory-close` reads `Own decisions`, `Result` and `Review findings` of a log. The description of a pull request lists no quality finding, and this task does not change that.
 - The dependencies of a run are those of `master`: `npm ci --ignore-scripts` runs on the host before the agent. A fix of the quality check that needs a new dependency cannot pass the gate.
 - A quality check that a repository already runs on its pull requests keeps running there; the factory adds no measurement of its own outside the agent for such a tool. The playground has no such check.
 - The limits of a task run are 20 minutes, 100 turns and 300 AI credits. With the review of Task 18 and this check a run may reach the gate four times. Measured in Task 18: a task run with a review took 8.2 and 12.0 minutes and 65.5 and 112.3 AI credits, and one of them 49 turns.
-- The helper of the probe of Task 21 ran on `claude-opus-5.5` and cost 23.5 AI credits for one call of the tool and a note. A helper without a `model` argument was not run.
+- The helper of the probe of Task 21 ran on `claude-opus-5.5` and cost 23.5 AI credits for one call of the tool and a note. A helper without a `model` argument was not run. In the kit's trial a real quality helper took 18 seconds.
 - `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
 
 ## Task 23: Run the gate on the head of the pull request outside the agent

@@ -27,7 +27,7 @@ Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the 
 
 ## A plan and its chain of task runs
 
-When the pull request of an issue is open and its branch holds the plan `docs/work/fq-<number>/plan.md` with an open task, `factory:implement` starts a chain instead: one run per task, in the order of the plan. Each run writes its briefing into the log of its task, makes the smallest change that fulfils the task, with a test where the task changes behavior, and proves it with the gate. Then a reviewer reads the change and the log: a helper with a fresh context, on another model than the agent of the run. The run fixes the findings that a fixed rule names, runs the gate again and lists every finding in the log. It then adds one commit `task-<n>: …` with the code and the log to the pull request, and its comment on the issue links both.
+When the pull request of an issue is open and its branch holds the plan `docs/work/fq-<number>/plan.md` with an open task, `factory:implement` starts a chain instead: one run per task, in the order of the plan. Each run writes its briefing into the log of its task, makes the smallest change that fulfils the task, with a test where the task changes behavior, and proves it with the gate. Then a reviewer reads the change and the log: a helper with a fresh context, on another model than the agent of the run. The run fixes the findings that a fixed rule names, runs the gate again and lists every finding in the log. After the review a second helper has the quality tool of the repository measure the changed files. The run fixes what its change introduced or made worse, or accepts it with a reason in the log, and runs the gate again after a fix; a finding that was there before becomes a line of the improvements register `docs/improvements.md` in the commit of the task, and its code stays as it is. The run then adds one commit `task-<n>: …` with the code and the log to the pull request, and its comment on the issue links both.
 
 - **It continues by itself** while a run ends with the commit of its task and the plan has another open task.
 - **It ends** with the closing run: after the last task one more run starts by itself and writes the title and the description of the pull request from the plan and the task logs. The issue keeps `factory-status:running` until that run has ended and then gets `factory-status:review`.
@@ -36,13 +36,13 @@ When the pull request of an issue is open and its branch holds the plan `docs/wo
 
 Start the review at the description of the pull request. It says what was done, lists the decisions of the runs with their reasons and the findings of their reviews, open ones first, and links per task the commit and the log. Every entry names the task whose log holds it: the description is written from the logs and not from the diff, so it states nothing a log does not.
 
-Then read the log `docs/work/fq-<number>/task-log/task-<n>-<slug>.md` next to the diff of its commit. Its front matter links the run and quotes the verdict line of the gate. "Own decisions" follows the briefing: read it first, because the gate cannot judge a choice between two valid implementations. "Review findings" lists what the reviewer found, each finding as fixed, as declined with its reason, or as open. No run reads an open finding again: it waits for a human.
+Then read the log `docs/work/fq-<number>/task-log/task-<n>-<slug>.md` next to the diff of its commit. Its front matter links the run and quotes the verdict line of the gate. "Own decisions" follows the briefing: read it first, because the gate cannot judge a choice between two valid implementations. "Review findings" lists what the reviewer found, each finding as fixed, as declined with its reason, or as open. No run reads an open finding again: it waits for a human. "Quality result" holds the last answers of the quality tool word for word, one line per file, and "Quality findings" lists each finding as fixed, as accepted with its reason, or as registered. The description of the pull request lists no quality finding: they are read in the log.
 
 [`labels.md`](labels.md) has the details.
 
 ## After a blocked task run
 
-A task run that stops by itself leaves a comment in three parts: the reason in one sentence, the evidence and a proposal. The evidence is "plan block says → code shows" when the block of the task contradicts the code, the verdict lines of the gate when the gate was not green twice, and the path of the findings file with the answer of the reviewer when the review left no findings file. The proposal says which way out applies:
+A task run that stops by itself leaves a comment in three parts: the reason in one sentence, the evidence and a proposal. The evidence is "plan block says → code shows" when the block of the task contradicts the code, the verdict lines of the gate when the gate was not green twice, the path of the findings file with the answer of the reviewer when the review left no findings file, and the failed call with the answer of the quality tool when that tool could not be called. The proposal says which way out applies:
 
 - **One sentence on what stands in the way.** The plan is not the cause. Take the cause away and apply `factory:implement`: the same task runs again.
 - **Task blocks.** The plan has to change first. The blocks are complete and stand inside one code block. Put them into `plan.md` on the work branch, or edit the text of the issue and apply `factory:plan`. Then apply `factory:implement`: the chain goes on with the first open task.
@@ -57,14 +57,28 @@ To retry a blocked issue, apply the command of the blocked run again: `factory:p
 
 ## The casefile kit
 
-A plan run plans with the skill `plan-run` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile), a task run does its task with the skill `task-run`, the reviewer of a task run follows the skill `task-review`, and both runs use the CLI `casefile`. None of them is a file of this repository; every run takes its skills and the CLI from one pinned commit of the kit:
+A plan run plans with the skill `plan-run` of the [casefile skill kit](https://github.com/lutzleonhardt/casefile), a task run does its task with the skill `task-run`, the reviewer of a task run follows the skill `task-review`, the helper of its quality check follows the skill `task-quality`, and both runs use the CLI `casefile`. None of them is a file of this repository; every run takes its skills and the CLI from one pinned commit of the kit:
 
-- **A skill** is listed under `skills:` of the workflow source: `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>` in [`factory-plan.md`](../workflows/factory-plan.md), and the same with `task-run` and with `task-review` in [`factory-implement.md`](../workflows/factory-implement.md). gh-aw installs it into `.github/skills/<name>/` of the run's workspace, untracked.
+- **A skill** is listed under `skills:` of the workflow source: `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>` in [`factory-plan.md`](../workflows/factory-plan.md), and the same with `task-run`, with `task-review` and with `task-quality` in [`factory-implement.md`](../workflows/factory-implement.md). gh-aw installs it into `.github/skills/<name>/` of the run's workspace, untracked.
 - **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the `skills:` entries of the workflow source of the run, so skills and CLI cannot differ.
 
-The skills that belong to this repository are committed under `.github/skills/`. `factory-plan` and `factory-task` are the stage skills: each adds to the kit's skill what belongs to this platform, which is the work branch, the gate, the start of the reviewer and the hand-over. `factory-close` is the stage skill of a closing run and has no skill of the kit behind it: it reads the plan and the logs that the kit's skills wrote.
+The skills that belong to this repository are committed under `.github/skills/`. `factory-plan` and `factory-task` are the stage skills: each adds to the kit's skill what belongs to this platform, which is the work branch, the gate, the start of the reviewer and of the quality helper, and the hand-over. `factory-close` is the stage skill of a closing run and has no skill of the kit behind it: it reads the plan and the logs that the kit's skills wrote.
 
 To move the pin, change the commit in every `skills:` entry of the kit in both workflow sources to one that the kit's repository serves, recompile, and commit the sources with their lock files. A skill of the kit is never changed here: a change goes through the kit and a new pin.
+
+## The quality check
+
+A task run has CodeScene measure its change. Three parts of [`factory-implement.md`](../workflows/factory-implement.md) make up the check, and nothing else names the tool:
+
+- **The tool `code-health`,** under `mcp-scripts`. It scores one file with the CodeScene CLI `cs` and returns the result as JSON. It runs on the host, outside the sandbox of the agent, and it alone holds the token. A step under `pre-agent-steps` installs `cs` with [`codescene-cli.sh`](codescene-cli.sh) before the agent of a task run starts.
+- **The quality skill `task-quality`** of the kit, under `skills:`. The helper of the check follows it: it calls the tool for every changed file of source code, and for a file with a finding once more with the version of the last commit. From the two answers it classes a finding as introduced, as worsened or as one that existed, and writes the quality file.
+- **The value `Quality skill`** in the prompt of a task run. It tells the run which skill its helper follows.
+
+What a run does with a finding of each class is the table `## The quality findings` of `task-run`.
+
+The check needs the secret `CS_ACCESS_TOKEN` of the repository, a personal access token of CodeScene; [`bootstrap.sh`](bootstrap.sh) reports whether it is set. A task run whose tool cannot be called makes no commit and ends as blocked. [`token-search.sh`](token-search.sh) searches the logs and the artifacts of a run for the token.
+
+A repository with another quality tool changes these three parts and no other: the tool with its secret and the step that installs what it runs, a quality skill that calls that tool and writes the quality file in the format `task-run` reads, and the name of that skill as the value of the prompt. The stage skill `factory-task` and `task-run` name no tool and stay as they are.
 
 ## Every clone: point `gh` at the fork
 
@@ -80,11 +94,11 @@ The scripts in this directory take the repository as an argument for the same re
 
 | Part | Purpose |
 |---|---|
-| [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
+| [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs, the tool of the quality check and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
 | [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. |
 | [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent of a single-task run follows: smallest change, a test, the gate, the format of the result. |
 | [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run follows: reach the work branch, plan with `plan-run`, commit the plan with its creation log, hand over. |
-| [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log, start the reviewer and run the gate again after the fixes of the review, have `task-run` commit, hand over. |
+| [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log, start the reviewer and run the gate again after the fixes of the review, start the helper of the quality check and run the gate again after its fixes, have `task-run` commit, hand over. |
 | [`../skills/factory-close/SKILL.md`](../skills/factory-close/SKILL.md) | The procedure the agent of a closing run follows: reach the work branch, read the plan and the task logs, write the title and the description of the pull request from them, hand over with one update. |
 | [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |
 | [`codescene-cli.sh`](codescene-cli.sh) | Installs the CodeScene CLI `cs` in a task run, one build by its URL and the checksum of its archive. The tool `code-health` of `factory-implement` calls it on the host, with the token of the secret `CS_ACCESS_TOKEN`. |
