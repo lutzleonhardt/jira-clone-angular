@@ -14,6 +14,7 @@ import { IssueCommentComponent } from './issue-comment/issue-comment.component';
 import { IssueDeleteModalComponent } from './issue-delete-modal/issue-delete-modal.component';
 
 import { IssueEstimateComponent } from './issue-estimate/issue-estimate.component';
+import { IssueTimeTrackingComponent } from './issue-time-tracking/issue-time-tracking.component';
 
 export const IssueUtilComponents = [
   IssueCardComponent,
@@ -25,6 +26,7 @@ export const IssueUtilComponents = [
   IssueTypeComponent,
   IssuePriorityComponent,
   IssueEstimateComponent,
+  IssueTimeTrackingComponent,
   IssueAssigneesComponent,
   IssueReporterComponent,
   IssueStatusComponent,
