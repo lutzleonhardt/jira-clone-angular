@@ -1,0 +1,11 @@
+<div class="mt-3">
+  <label class="text-13 font-medium uppercase text-textMedium block mb-1"
+         for="issue-estimate">Original estimate (hours)</label>
+  <input id="issue-estimate"
+         class="form-input w-full"
+         type="number"
+         min="0"
+         step="1"
+         [formControl]="estimateControl"
+         (blur)="onBlur(estimateInput)" #estimateInput />
+</div>

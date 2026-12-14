@@ -13,6 +13,8 @@ import { IssueReporterComponent } from './issue-reporter/issue-reporter.componen
 import { IssueCommentComponent } from './issue-comment/issue-comment.component';
 import { IssueDeleteModalComponent } from './issue-delete-modal/issue-delete-modal.component';
 
+import { IssueEstimateComponent } from './issue-estimate/issue-estimate.component';
+
 export const IssueUtilComponents = [
   IssueCardComponent,
   IssueLoaderComponent,
@@ -22,6 +24,7 @@ export const IssueUtilComponents = [
   IssueDescriptionComponent,
   IssueTypeComponent,
   IssuePriorityComponent,
+  IssueEstimateComponent,
   IssueAssigneesComponent,
   IssueReporterComponent,
   IssueStatusComponent,
