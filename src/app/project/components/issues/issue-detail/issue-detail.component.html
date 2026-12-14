@@ -50,7 +50,8 @@
         </issue-assignees>
         <issue-priority [issue]="issue"></issue-priority>
         <issue-estimate [issue]="issue"></issue-estimate>
-        <issue-time-tracking [issue]="issue"></issue-time-tracking>
+        <issue-time-tracking [issue]="issue"
+                             (clicked)="openTimeTrackingModal()"></issue-time-tracking>
         <div class="mt-3 pt-3 leading-loose border-t border-borderLightest text-textMedium text-13">
           <div>
             Created - {{ issue.createdAt | date:"medium" }}

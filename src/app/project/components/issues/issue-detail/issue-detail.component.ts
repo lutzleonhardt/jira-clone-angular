@@ -8,6 +8,7 @@ import { IssueLoaderComponent } from '../issue-loader/issue-loader.component';
 import { IssuePriorityComponent } from '../issue-priority/issue-priority.component';
 import { IssueEstimateComponent } from '../issue-estimate/issue-estimate.component';
 import { IssueTimeTrackingComponent } from '../issue-time-tracking/issue-time-tracking.component';
+import { IssueTimeTrackingModalComponent } from '../issue-time-tracking-modal/issue-time-tracking-modal.component';
 import { IssueAssigneesComponent } from '../issue-assignees/issue-assignees.component';
 import { IssueReporterComponent } from '../issue-reporter/issue-reporter.component';
 import { IssueStatusComponent } from '../issue-status/issue-status.component';
@@ -45,6 +46,20 @@ export class IssueDetailComponent{
       nzData: {
         issueId: this.issue.id,
         onDelete: this.onDelete
+      }
+    });
+  }
+
+  openTimeTrackingModal() {
+    this._modalService.create({
+      nzContent: IssueTimeTrackingModalComponent,
+      nzClosable: false,
+      nzFooter: null,
+      nzStyle: {
+        top: '140px'
+      },
+      nzData: {
+        issue: this.issue
       }
     });
   }

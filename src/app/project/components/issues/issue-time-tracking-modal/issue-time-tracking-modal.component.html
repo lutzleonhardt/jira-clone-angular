@@ -1,0 +1,39 @@
+<div class="px-10 py-8">
+  <div class="pb-4 text-2xl font-medium leading-normal text-textDarkest">Time tracking</div>
+  <div class="mb-3">
+    <label class="text-13 font-medium uppercase text-textMedium block mb-1"
+           for="time-spent">Time spent (hours)</label>
+    <input id="time-spent"
+           class="form-input w-full"
+           [class.invalid]="spentInvalid"
+           type="number"
+           min="0"
+           step="1"
+           [formControl]="spentControl"
+           #spentInput />
+    @if (spentInvalid) {
+      <div class="text-13 text-red-600">Enter a whole number that is not negative, or nothing.</div>
+    }
+  </div>
+  <div class="mb-3">
+    <label class="text-13 font-medium uppercase text-textMedium block mb-1"
+           for="time-remaining">Time remaining (hours)</label>
+    <input id="time-remaining"
+           class="form-input w-full"
+           [class.invalid]="remainingInvalid"
+           type="number"
+           min="0"
+           step="1"
+           [formControl]="remainingControl"
+           #remainingInput />
+    @if (remainingInvalid) {
+      <div class="text-13 text-red-600">Enter a whole number that is not negative, or nothing.</div>
+    }
+  </div>
+  <div class="flex pt-3">
+    <j-button className="btn-primary mr-2"
+              (click)="done(spentInput, remainingInput)">Done</j-button>
+    <j-button className="'btn-empty'"
+              (click)="closeModal()">Cancel</j-button>
+  </div>
+</div>
