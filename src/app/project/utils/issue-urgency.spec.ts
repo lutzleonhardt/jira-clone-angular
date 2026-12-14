@@ -50,6 +50,10 @@ describe('IssueUrgencyUtil', () => {
     it('is 13 for an unassigned bug of high priority that nobody updated for more than a week', () => {
       expect(IssueUrgencyUtil.score(issueWith({}), now)).toEqual(13);
     });
+
+    it('is 17 for such a bug that has no estimate', () => {
+      expect(IssueUrgencyUtil.score(issueWith({ estimate: 0 }), now)).toEqual(17);
+    });
   });
 
   describe('progress', () => {

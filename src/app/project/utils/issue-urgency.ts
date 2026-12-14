@@ -16,12 +16,17 @@ export class IssueUrgencyUtil {
             score += 3;
             if (IssueUrgencyUtil.daysSince(issue.updatedAt, now) > 7) {
               score += 5;
+              score += IssueUrgencyUtil.missingEstimateScore(issue);
             }
           }
         }
       }
     }
     return score;
+  }
+
+  private static missingEstimateScore(issue: JIssue): number {
+    return issue.estimate === 0 ? 4 : 0;
   }
 
   // Where the work on an issue stands, as one word for a badge.
