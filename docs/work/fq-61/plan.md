@@ -6,7 +6,7 @@ Throwaway plan for a live check of the task chain. Not for merging.
 
 **Instructions**
 
-Append the line `line 1` to the file `docs/work/fq-61/notes.txt`. Create the file when it does not exist. The task changes no behavior of the application, so it needs no test.
+Add the line `line 1` to the file `docs/work/fq-61/notes.txt`. Create the file when it does not exist. The task changes no behavior of the application, so it needs no test.
 
 **Acceptance**
 - T1-AC-01: The last line of `docs/work/fq-61/notes.txt` is `line 1`.
