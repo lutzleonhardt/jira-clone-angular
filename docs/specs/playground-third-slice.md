@@ -2,6 +2,8 @@
 
 Written on 2026-12-11 from the cut of the target design and the decisions the user approved in the planning session. The text itself has not been reviewed.
 
+Amended on 2026-12-14 (user decision): the closing run runs no gate. Not built are behavior 12, behavior 14, the condition on the verdict in behavior 15, the result of the gate as a source in behavior 13, and in the technical design the entry on the gate job and the first line the end step was to write. An independent run of the checks is the CI a repository configures for its pull requests. The text below is kept as written.
+
 ## Summary
 
 A task run of the second slice implements, runs the gate and commits. Nobody looks at the change before a human opens the pull request, and that pull request still says "Holds the plan of issue #n" after its last task.

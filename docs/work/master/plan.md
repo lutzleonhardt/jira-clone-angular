@@ -3,7 +3,7 @@
 Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24)
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
-Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run runs the gate on the head of the pull request outside any agent and writes its description from the task logs. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
+Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run writes the title and the description of the pull request from the task logs. A gate outside the agent, which Task 23 planned for that run, is not built: a repository runs its checks as CI on its pull requests. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
 
 Second slice: the label `factory:plan` starts a run that cuts an issue into tasks with casefile and opens a draft pull request holding the plan. `factory:implement` then starts one fresh run per task; each adds one commit to that pull request and starts the next run, until the plan has no open task. On an issue without a plan, `factory:implement` stays the single run of the first slice.
 
@@ -1558,6 +1558,8 @@ Apply `factory:implement` to the planned issue of the live check: the log of eac
 
 ## Task 23: Run the gate on the head of the pull request outside the agent
 
+**Not built** (user decision of 2026-12-14): a gate job in the closing run repeats what CI on a pull request does, and its cost is out of proportion to that. The agent of a run keeps starting the gate, because it needs the verdict to fix its change; an independent run of the checks is the CI a repository configures for every pull request, as for the pull requests of humans. A pull request the factory opened with the workflow token starts no workflow, so such a check needs a trigger token there. The block is kept for the record; do not start it.
+
 **Depends on:** Task 20.
 
 **Instructions**
@@ -1613,6 +1615,8 @@ Apply `factory:implement` to issue 32 and open pull request 33: the first line o
 ## Task 24: Record the validation of the third slice
 
 **Without the human review** (user decision of 2026-12-12): the user reviews no pull request of the factory in this slice. Instructions 3 and 4 and the criterion T24-AC-02 are not carried out. The questions of instruction 6 that need a human review are recorded as not measured: what a human finds against the review per task, whether the human agrees with a declined finding, what a reviewer missed in the description, whether the reach shows in a review, and the share merged unchanged. The decision on the reach report in T24-AC-04 then has no measurement behind it. The text below is kept as written.
+
+**Without Task 23** (user decision of 2026-12-14): Task 23 is not built, so this task follows Task 22.2. The fourth seed of instruction 2 expects a description without a verdict line of the system at its head, and the logs of the Key Locations are those of Tasks 15 to 22.2.
 
 **Depends on:** Task 23.
 
@@ -1686,7 +1690,7 @@ For Tasks 8 to 14:
 - **XC-08** — In every run the workflow definition, the skills and the steps on the host come from the default branch, and the kit from the commit the default branch pins; nothing from a work branch is executed as configuration. **Touches:** T11, T12.1, T12.2, T13.1, T13.2.
 - **XC-09** — `factory:implement` on an issue without a pull request behaves as in the first slice after each of these tasks: one run, one draft pull request with the five-part body and the verdict line verbatim. **Touches:** T10, T11, T13.1, T13.2.
 
-For Tasks 15 to 24:
+For Tasks 15 to 24. Task 23 is not built (user decision of 2026-12-14): it contributes to none of these, and XC-14 holds without its clause on the gate job.
 
 - **XC-10** — No issue stays `factory-status:running` after the last run of its command has ended, the closing run included, and after an end step that failed while the API still answers. **Touches:** T17, T19.1, T19.2, T23.
 - **XC-11** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready; it changes the title and the body only of pull requests it opened, and such a pull request stays an open draft whose title starts with `[factory] `. **Touches:** T19.1, T19.2, T20, T23.

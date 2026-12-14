@@ -76,3 +76,9 @@ Every check starts as `not-run` and leaves that state only by running.
 - **Time limit.** A check that exceeds `timeout-seconds` is stopped in the same way and counts as failed; its section ends with `=== <name>: failed (timeout after <n> s) ===`. The following checks still run.
 - **Missing Node.** Without `node` on the path no check runs and the starter reports `misconfigured=node`.
 - **Configuration problems.** A missing, empty or invalid configuration runs no check and reports `misconfigured=config`.
+
+## Who runs the gate
+
+In a run of the factory the agent starts the gate, because it needs the verdict to fix its change, and it copies the verdict line into the task log or the body of the pull request. The factory runs the gate no second time, so that line is the agent's word.
+
+The independent run is the CI of the repository: a workflow that runs `gates.sh` for every pull request, as for the pull requests of humans. A pull request the factory opened with the workflow token starts no workflow, so on such a pull request the check needs a trigger token; gh-aw reads the secret `GH_AW_CI_TRIGGER_TOKEN` for it.
