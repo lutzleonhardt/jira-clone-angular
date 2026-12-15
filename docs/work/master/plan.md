@@ -1,9 +1,9 @@
 # Plan: Playground, first, second, third and fourth slice
 
-Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
-Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request puts the decisions on behavior first and gets the numbers of the work and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
+Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the numbers of the work and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
 
 Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run writes the title and the description of the pull request from the task logs. A gate outside the agent, which Task 23 planned for that run, is not built: a repository runs its checks as CI on its pull requests. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
 
@@ -1831,6 +1831,112 @@ Apply `factory:implement` to issue 55 and open pull request 57: the first decisi
 - A closing run takes 19 to 24 AI credits and about one minute of agent time. `factory:implement` on a pull request whose plan has no open task starts it.
 - The pull request of a single-task run keeps the five-part body of the first slice.
 
+## Task 27.5: Rebuild the description around what a reviewer has to judge
+
+**Depends on:** nothing.
+
+**Instructions**
+
+The user read the description of pull request 57 on 2026-12-15, as Task 27 built it: 35 entries in six parts. The findings looked unsorted, because a line starts with its task while the list is sorted by state. The difference between "Decisions on behavior" and "Other decisions" did not show. Nothing told a reader where the plan, the acceptance criteria and the rest are. Rebuild the description by one rule: it holds what a human has to judge or to check; what is done, green or as expected becomes a number, and only an exception gets a line. Its first reader is a colleague who does not know the factory.
+
+1. **Stage skill `factory-close`,** the sections "Sources" and "Body". The parts of a body, in this order:
+   - **A first paragraph of fixed words,** which the skill gives and the agent copies: the factory built this pull request from a plan, with one run and one commit per task; every run left a log; the table at the end links the plan, the commits and the logs.
+   - **"What was done",** as it is.
+   - **"Decisions to confirm"** in place of "Decisions on behavior" and "Other decisions": a choice of a run whose result a user of the application would notice. The half "what a caller of the code gets" of the rule goes. An entry the agent cannot place is listed. As today, the fix of a finding, an entry without a choice and an entry of the creation log that leaves a choice to a task run are no entries. Every other decision stays in its log and is counted in the table. `none` when no choice is listed.
+   - **"Not verified".** Its first line says how many acceptance criteria the logs record as `passed`, of how many. Below it stands one line per criterion with another status, with its text from the plan and the reason of the log, as today.
+   - **"Findings not fixed"** in place of "Findings": the open, the accepted, the declined and the registered findings of the reviews and of the quality checks, in this order. One last line counts the fixed findings, those of the reviews and those of the quality checks; they are not listed. `none` in front of that line when no finding is left.
+   - **"Where to find the rest"** in place of "Evidence": a table with one row per task of the plan, in the order of the plan. A row holds the number and the title of the task as the link to its log, its commit, the number of entries of `Own decisions`, the findings of its review by state, the findings of its quality check by state, how many of its criteria passed of how many, and the status of its gate. A number links to the section of the log it counts. A log without one of the two sections of findings says so in that cell, and a task without a log has its commit and `no log`. Below the table stand the link to the plan, as the place of every task with its acceptance criteria, and the link to the creation log, as the place of the choices of the plan runs.
+   - **The last line,** `Fixes #<issue>`.
+
+   **The order shows.** In "Decisions to confirm" and in "Not verified" a line starts with its task, and the lines stand in the order of the tasks, the choices of the plan runs first. In "Findings not fixed" a line starts with its state, and the lines of a state stand in the order of the tasks. No part has a heading per task.
+
+   The lines `no findings`, `no review recorded` and `no quality check recorded` go: the table says it per task.
+2. **Documents.** `.github/factory/labels.md`, "The closing run": the parts of a description. `.github/factory/README.md`, "A plan and its chain of task runs": how a review starts at the description and goes on through the table.
+3. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55. The user reads the new description of pull request 57 against the two bodies the log of Task 27 holds and follows one link of every column of the table. Record what the user would still change, and what gh-aw changed in the table or in a link.
+
+**Acceptance**
+
+- **T27.5-AC-01** — A description lists a decision of a run only when a user of the application would notice its result; a decision on where code lives, on a name, on a type or on the style of a test is not listed.
+- **T27.5-AC-02** — A description states how many acceptance criteria of its tasks passed, of how many, and names each criterion that did not pass with its text and the reason of its log.
+- **T27.5-AC-03** — A description lists every finding of a review or of a quality check that was not fixed, and states the number of the fixed ones without listing them.
+- **T27.5-AC-04** — A reader sees at the start of a line what its part is sorted by: the decisions and the criteria stand by task, the findings by state and within a state by task.
+- **T27.5-AC-05** — From a description a reader reaches with one link each: per task its commit, its log and the parts of that log on its decisions, its findings and its acceptance criteria, and the plan. Each number of the table equals what its log holds.
+- **T27.5-AC-06** — A description says in its first lines, in words the skill gives, how the pull request was built and where its sources are linked.
+- **T27.5-AC-07** — A merge of the pull request still closes the issue, and a closing run that wrote the description ends `factory-status:review`.
+
+Contributes to XC-24.
+
+**Quick functional check**
+
+Apply `factory:implement` to issue 55 and open pull request 57: "Decisions to confirm" holds no entry on a name or a file, the first line under "Not verified" reads 19 of 20, and a click on the number of passed criteria in the row of task 4 opens `Acceptance Coverage` of its log.
+
+**Key Locations**
+
+- `.github/skills/factory-close/SKILL.md` — the sections "Sources" and "Body"
+- `.github/factory/labels.md` — "The closing run"
+- `.github/factory/README.md` — "A plan and its chain of task runs", the paragraph that starts the review at the description
+- `.github/factory/results.md` — the row of the live check
+- `docs/work/master/task-log/task-27-weight-pr-description.md` — the two bodies of pull request 57, the user's reading and what its discussion settled
+- `origin/factory/fq-55`: `docs/work/fq-55/plan.md` and the six logs under `docs/work/fq-55/task-log/`, read only
+
+**Key Discoveries**
+
+- The body that run 49506601275 wrote on pull request 57 has 5 entries under "What was done", 8 under "Decisions on behavior", 6 under "Other decisions", 10 under "Findings", 1 under "Not verified" and 5 under "Evidence". Of its 14 decisions, a user notices four: the dialog has a Cancel button and blocks the save of an invalid value; a remaining time of 0 counts as a remaining time while a time spent of 0 counts as none; an invalid estimate is reset to the value of the issue without a mark; an estimate of 0 shows nothing on a card. The empty estimate saved as `null`, the unrounded fill and the unrounded width of the bar stood in the first part as well; "what a caller of the code gets" and the rule for an entry that cannot be placed put them there.
+- The numbers of issue 55 to check a description against. 20 acceptance criteria, 19 `passed`, and T4-AC-05 `partial`: 5 of 5, 4 of 4, 4 of 4, 4 of 5 and 2 of 2 for the tasks 1 to 5. Nine findings: three declined, F2 of task 1 and F1 and F2 of task 3; six fixed, four of the reviews and two of the quality checks. Entries of `Own decisions`: 3, 5, 3, 2 and 3; the creation log has four. Every gate is `GREEN`.
+- The forms of a task log at the kit pin `f4a26f0`. An entry of `Review findings` starts with `- **F<n>** (<state>)`, with `fixed`, `declined` or `open`; one of `Quality findings` with `- **Q<n>** (<state>)`, with `fixed`, `accepted` or `registered`; a section without a finding holds `none`. An entry of `Acceptance Coverage` reads `- T4-AC-05 — partial (<reason>)`, or `passed`. An older log has no `Quality findings`, a still older one no `Review findings`. `gate` in the front matter holds the verdict line, whose `status=` value is the status of the gate.
+- The headings of a task log are the same in every log, so a rendered log has the anchors `#own-decisions`, `#review-findings`, `#quality-findings` and `#acceptance-coverage`. A link to a file goes through the hash of the head of the work branch, as today.
+- Not known: whether gh-aw passes a Markdown table and a link with an anchor unchanged. It keeps a Markdown image and `<img>` in a body (Task 26), rewrites other HTML and removes a link to another host. Where the table does not pass, put the choice to the user; the rows as lines of a list are the way back.
+- The agent of run 49506601275 broke three finer rules of the skill that five dry runs had kept: it listed the entry that leaves a choice to a task run, wrote `Tasks 1, 5: no findings` although task 1 has two findings, and did not keep the order of the tasks within a state. A dry run with a subagent shows whether a text can be followed, not whether a run follows it. The log of Task 27 says how such a dry run is built.
+- The rules of the skill that stay: plain Markdown without HTML, one line per entry, nothing that no log holds, no account per file, the title, the stop without a task log, and one call of `update_pull_request`.
+- The sorting of the decisions stays the closing agent's. The logs do not tag a decision; the improvements register holds that as an entry of Task 27.
+- Asked by the user on 2026-12-15 and answered in the planning: a description does not follow the tasks as its top structure. What a human has to judge is short and partly spans tasks, such as the field of task 2 that resets an invalid value silently next to the dialog of task 4 that blocks the save. The table is the path of a review commit by commit.
+- Later tasks add to this body: Task 27.6 the diagrams of the logs and Task 28 a part "In numbers", both behind "What was done"; Task 29 the decisions of a human from the plan; Task 34 a part "Visual proof".
+- A closing run on issue 55 took 7.4 minutes and 25.7 AI credits on 2026-12-15. It replaces the body of pull request 57. The pull request of a single-task run keeps the five-part body of the first slice.
+
+## Task 27.6: Show the diagram of a task log in the description
+
+**Depends on:** Task 27.5.
+
+**Instructions**
+
+A task log holds a Mermaid diagram where its task has a flow between parts or a state that outlives a call. A description shows none, so a first look at how the parts work together needs a log. On issue 55 the logs of the tasks 2 and 4 hold one each. Show the diagrams the logs hold. A closing run reads no code, so it never draws one itself.
+
+1. **What gh-aw does to a fenced block.** Read in the source of gh-aw `v1.2.2` what the sanitizer of a safe output changes inside a fenced code block: an arrow such as `->>` or `-->>`, the word `participant`, a `<br/>` in a label. Record it in the task log.
+2. **Stage skill `factory-close`.** A new source: of each task log the Mermaid block of its `Result` or, where `Result` holds none, of its `Briefing`, and nothing else of those two sections beyond what the skill reads today. A new part "How the parts work together" behind "What was done": per task with a diagram one line that names the task, and the diagram, copied as it stands. Without a diagram in any log the part is left out.
+3. **Documents.** `.github/factory/labels.md`, "The closing run".
+4. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55. The user looks at the two diagrams on the page of pull request 57 and says whether they help a first look. Record that, and what gh-aw changed in a diagram.
+
+**Acceptance**
+
+- **T27.6-AC-01** — The description of a pull request whose task logs hold a diagram shows each such diagram rendered, with its task named, and it equals the one of the log.
+- **T27.6-AC-02** — Where a log holds a diagram of the flow as built next to the one of its briefing, the description shows the built one.
+- **T27.6-AC-03** — The description of a plan whose logs hold no diagram has no such part, and a closing run draws no diagram of its own.
+
+Contributes to XC-24.
+
+**Quick functional check**
+
+Apply `factory:implement` to issue 55 and open pull request 57: below "What was done" two sequence diagrams show, the one of the estimate field and the one of the dialog.
+
+**Key Locations**
+
+- `.github/skills/factory-close/SKILL.md` — the sections "Sources" and "Body"
+- `.github/factory/labels.md` — "The closing run"
+- `.github/factory/results.md` — the row of the live check
+- gh-aw at the tag `v1.2.2`: `actions/setup/js/sanitize_content_core.cjs`
+- `origin/factory/fq-55`: the logs of the tasks 2 and 4 under `docs/work/fq-55/task-log/`, their sections `Briefing`, read only
+
+**Key Discoveries**
+
+- The kit's rule at the pin `f4a26f0`: the runtime model of a briefing is one Mermaid diagram, before the code excerpts; a briefing without one holds a sentence in its place. `Briefing` is never rewritten. When the built runtime model differs from the diagram of the briefing, `Result` shows it as built.
+- Read on 2026-12-15: the logs of the tasks 2 and 4 of issue 55 each hold one `sequenceDiagram` in `Briefing` and none in `Result`. No log of the issues 32, 35, 41 and 56 holds a diagram. T27.6-AC-02 cannot be seen on issue 55; a dry run on a copy of its logs with a diagram in a `Result` shows it, as Task 27 did for the states its logs do not hold.
+- The diagram of task 4 has the lines `participant S as IssueTimeTrackingComponent` and `P-->>S: store updates the issue input`.
+- GitHub renders a fenced block with the language `mermaid` in the body of a pull request. Whether gh-aw passes such a block unchanged was never seen: every body of the factory so far is prose and lists.
+- `factory-close` reads the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage` of a log today, and of `Briefing` nothing.
+- Decided on 2026-12-15: a diagram is taken over, never drawn by the closing run, and it stands with the screenshots of Task 34 near the top of a description, because both say what happened before a reader judges anything.
+- A long plan may hold many diagrams. Whether the part then helps or is noise is what the user's look in the live check is for; no cap is built before that.
+- A closing run on issue 55 took 7.4 minutes and 25.7 AI credits on 2026-12-15, and it replaces the body of pull request 57.
+
 ## Task 28: Add the numbers of the work to the description
 
 **Depends on:** nothing.
@@ -1954,7 +2060,7 @@ Until now a human steers a plan by editing the text of the issue. From this task
 
    A closed task stays as it is, whatever a comment says.
 4. **Workflow `factory-plan`.** What Task 25 found the source needs for the calls. The prompt says that the text of the issue and the comments of the issue together describe the work.
-5. **Stage skill `factory-close`.** The block `Decisions` of a plan is a source of the description: its entries are decisions of a human and stand before the decisions of the runs, each with the link the plan gives.
+5. **Stage skill `factory-close`.** The block `Decisions` of a plan is a source of the description: its entries are decisions of a human and stand in a part of their own in front of "Decisions to confirm", each with the link the plan gives.
 6. **The other stage skills keep their rule:** a task run and a closing run read no comment.
 7. **Documents.** `.github/factory/labels.md`, "The plan run", and `.github/factory/README.md`, "Planning an issue": to steer a plan, comment and apply `factory:plan` again; editing the text of the issue still works. `docs/improvements.md`: the entry on the spec for the plan run that reads comments is closed, this block took its place.
 8. **Live check on the fork,** after the user's go-ahead: a new issue whose text leaves at least one question on behavior open; propose it and create it after the user's approval.
@@ -2451,4 +2557,4 @@ For Tasks 25 to 35:
 - **XC-21** — No issue stays `factory-status:running` after the last run of its command has ended, the feedback run and a plan run that changed nothing included. **Touches:** T31, T33.1, T33.2.
 - **XC-22** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready. Beyond the writes of Tasks 15 to 24 it adds the images of a description and nothing else, and the CI workflow holds no secret and no write permission. **Touches:** T28.5, T33.2, T34.
 - **XC-23** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run that reads the text of the issue and no comment, and one draft pull request with the five-part body. **Touches:** T29, T33.1, T33.2, T34.
-- **XC-24** — Every real run from Task 25 on is a row of the results file. **Touches:** T27, T28, T29, T31, T32, T33.2, T34, T35.
+- **XC-24** — Every real run from Task 25 on is a row of the results file. **Touches:** T27, T27.5, T27.6, T28, T29, T31, T32, T33.2, T34, T35.
