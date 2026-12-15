@@ -81,11 +81,15 @@ A closing run replaces the title and the description of the pull request of its 
 | Part of the description | What it holds | Where it comes from |
 |---|---|---|
 | What was done | What the application does now, by behavior and not by file | `Result` of the task logs |
-| Decisions | The choices of the runs, each with its reason | `Own decisions` of the task logs; `docs-plan-creation.md` for the choices of a plan run |
-| Findings | Every finding of a review as open, declined or fixed, with its reason, open ones first; `no review recorded` for a task whose log has no review | `Review findings` of the task logs |
+| Decisions on behavior | The choices of the runs that change what a user of the application sees or what a caller of the code gets, each with its reason | `Own decisions` of the task logs; `docs-plan-creation.md` for the choices of a plan run |
+| Other decisions | Every other choice of the runs, each with its reason: where code lives, a name, a type, the style of a test | The same two sources |
+| Findings | Every finding of a review and of a quality check with its state and its reason, in this order: open, accepted, declined, registered, fixed. `no review recorded` or `no quality check recorded` for a task whose log has no such section | `Review findings` and `Quality findings` of the task logs |
+| Not verified | Every acceptance criterion that a task log records as anything but `passed`, with the criterion and the reason of the log; `none` when there is no such criterion | `Acceptance Coverage` of the task logs; the line of the criterion in the plan |
 | Evidence | Per task its commit, the link to its log and the verdict line of its gate | The commits of the pull request, which the start step of the run hands to the agent; `gate` in the front matter of the log |
 
-Every entry of the first three parts names the task whose log holds it, or the plan. The last line is `Fixes #<issue>` with a link to the plan, so a merge of the pull request closes the issue. The links to the logs and the plan go through the hash of the head of the work branch and outlive the branch. The title is `[factory] ` and one line that says what the work is.
+The agent of the closing run sorts each decision into one of the two parts; the logs do not tag a decision, and one the agent cannot place stands under "Decisions on behavior". An entry of `Own decisions` that records the fix of a finding is no decision: what the fix changed stands in the line of its finding.
+
+Every entry of the first five parts names the task whose log holds it, or the plan. The last line is `Fixes #<issue>` with a link to the plan, so a merge of the pull request closes the issue. The links to the logs and the plan go through the hash of the head of the work branch and outlive the branch. The title is `[factory] ` and one line that says what the work is.
 
 The verdict lines are the copies the logs hold, written by the agents of the task runs. A closing run runs no gate.
 
