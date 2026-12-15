@@ -7,7 +7,7 @@ description: Writes the title and the description of the draft pull request of a
 
 You write the title and the description of one pull request, unattended. Nobody answers questions during the run; a human starts the review of the pull request from what you write.
 
-That reader has the diff. What the diff cannot show is the view from above: what the work does now, which choices the runs made and why, and what their reviews left. The plan and the task logs of the work branch hold that view, and the description is built from them alone.
+That reader has the diff and may not know the factory. The description holds what a human has to judge or to check, and it says where everything else is: what is done, green or as expected becomes a number, and only an exception gets a line. The plan and the task logs of the work branch are its sources, and the description is built from them alone.
 
 The prompt names the values of the run: the repository, the issue, the work branch, the work root, the pull request, the commits of the tasks and the link to the run.
 
@@ -27,13 +27,13 @@ Three kinds of files in the work root, a value of the prompt and one command:
 
 | Source | What the description takes from it |
 |---|---|
-| `plan.md` | The text above the first `## Task` heading, and every `## Task` heading with its number. Of the blocks of the tasks only the line of an acceptance criterion that "Not verified" lists. |
+| `plan.md` | The text above the first `## Task` heading, and every `## Task` heading with its number and its title. Of the blocks of the tasks only the line of an acceptance criterion that "Not verified" lists. |
 | `task-log/docs-plan-creation.md` | Every entry: the choices of the plan runs, each with its reason. |
 | Every `task-log/task-*.md` | The front matter, and the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage`. |
 | The commits of the tasks in the prompt | The commit of each task, as `<task>=<hash>`. |
 | `git rev-parse HEAD` | The head of the work branch, for the links to files. |
 
-- The front matter of a task log holds `task`, the number of its task, and `gate`, the verdict line of the gate of its run.
+- The front matter of a task log holds `task`, the number of its task, and `gate`, the verdict line of the gate of its run. The value behind `status=` in that line is the status of the gate.
 - A log of an older run has no section `Review findings`: its change was not reviewed. One without a section `Quality findings` had no quality check.
 - Take no hash of a task from `git log`: the workspace holds the work branch at depth 1, so git shows the newest commit only.
 - A log has more sections. The description takes nothing from them; `Files Modified` is the account per file that the reader has in the diff.
@@ -47,76 +47,92 @@ The prefix is required. Nothing adds it, and a pull request whose title lost it 
 
 ## Body
 
-Six parts under these headings, in this order, and a last line:
+A first paragraph, five parts under these headings, in this order, and a last line:
 
 ````markdown
+The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs.
+
 ## What was done
 
 - <what the application does now> (Task <n>)
 
-## Decisions on behavior
+## Decisions to confirm
 
-- <the choice>: <its reason> (Task <n>, D<m>)
-- <the choice of a plan run>: <its reason> (plan)
-
-## Other decisions
-
-- <the choice>: <its reason> (Task <n>, D<m>)
-- <the choice of a plan run>: <its reason> (plan)
-
-## Findings
-
-- Task <n>, F<m>, open: <the claim>. <the reason>
-- Task <n>, Q<m>, accepted: <what the tool reported>. <the reason>
-- Task <n>, F<m>, declined: <the claim>. <the reason>
-- Task <n>, Q<m>, registered: <what the tool reported>. <what happened in the register>
-- Task <n>, F<m>, fixed: <the claim>. <what the fix changed>
-- Task <n>, Q<m>, fixed: <what the tool reported>. <what the fix changed>
-- Task <n>: no findings
-- Task <n>: no review recorded
-- Task <n>: no quality check recorded
+- Plan: <the choice of a plan run>: <its reason> ([creation log](<link to the creation log>))
+- Task <n>: <the choice>: <its reason> ([D<m>](<link to the log>#own-decisions))
 
 ## Not verified
 
+<p> of <q> acceptance criteria passed.
+
 - Task <n>, <the ID of the criterion>, <its status>: <the criterion>. <the reason>
 
-## Evidence
+## Findings not fixed
 
-- Task <n>: [<the first seven characters of the hash>](<link to the commit>) · [log](<link to the log>) · `<the verdict line>`
+- Open, Task <n>, F<m>: <the claim>. <the reason>
+- Accepted, Task <n>, Q<m>: <what the tool reported>. <the reason>
+- Declined, Task <n>, F<m>: <the claim>. <the reason>
+- Registered, Task <n>, Q<m>: <what the tool reported>. <what happened in the register>
 
-Fixes #<issue> · [plan](<link to the plan>)
+Fixed and not listed: <a> findings of the reviews, <b> of the quality checks.
+
+## Where to find the rest
+
+| Task | Commit | Decisions | Review findings | Quality findings | Acceptance | Gate |
+|---|---|---|---|---|---|---|
+| [<n> <the title of the task>](<link to the log>) | [<the first seven characters of the hash>](<link to the commit>) | [<count>](<link to the log>#own-decisions) | [<counts by state>](<link to the log>#review-findings) | [<counts by state>](<link to the log>#quality-findings) | [<p> of <q>](<link to the log>#acceptance-coverage) | <the status of the gate> |
+
+Every task with its acceptance criteria: [plan](<link to the plan>). The choices of the plan runs: [creation log](<link to the creation log>).
+
+Fixes #<issue>
 ````
 
+- **The first paragraph.** Copy it as it stands. It tells a reader who does not know the factory how the pull request was built.
 - **What was done.** By behavior and not by file: what a user of the application or a caller of the code can see or do now. From the sections `Result`. At most one bullet per task; tasks that build one behavior share a bullet, which names each of them.
-- **Decisions on behavior and Other decisions.** From the sections `Own decisions`, and from the creation log for the choices of the plan runs. Take every entry that holds a choice between valid implementations or a deviation from the plan, as the choice and its reason, and sort it into one of the two parts:
-  - "Decisions on behavior" holds a choice that changes what a user of the application sees or what a caller of the code gets. A reviewer starts here.
-  - "Other decisions" holds every other choice: where code lives, a name, a type, the style of a test.
-  - An entry you cannot place goes into the first part.
-  - Leave out an entry that holds no choice, such as one that says where the Key Locations of a block were found, or one of the creation log that leaves a choice to a task run: that choice stands where a run made it.
-  - A fix is no decision. Leave out an entry that records the fix of a finding of `Review findings` or of `Quality findings`: the line of that finding under "Findings" says what the fix changed.
+- **Decisions to confirm.** From the sections `Own decisions`, and from the creation log for the choices of the plan runs. An entry belongs here when it holds a choice between valid implementations or a deviation from the plan, and a user of the application would notice its result.
+  - The test: would a user of the application notice the difference between this choice and another one? What a field does with an invalid value passes it; an unrounded number that nothing shows does not.
+  - A choice on where code lives, on a name, on a type or on the style of a test is no entry. It stays in its log, and the table counts it.
+  - An entry you cannot place is listed.
+  - No entry either: one that holds no choice, such as one that says where the Key Locations of a block were found; one of the creation log that leaves a choice to a task run, because that choice stands where a run made it; and one that records the fix of a finding.
   - Shorten an entry, but keep what it says: add no contrast, cause or consequence that the entry does not state.
-  - Write `none` in a part that has no entry.
-- **Findings.** From the sections `Review findings` and `Quality findings`, one line per finding with its ID and its state.
-  - The order is by state and not by task: the open ones first, because they wait for a human; then the accepted ones, which a run left in the code with a reason; then the declined ones; then the registered ones, which were in the code before the task and have a line in the improvements register; then the fixed ones. Within a state the findings stand in the order of the tasks.
-  - The line of a quality finding holds what the tool reported, with the function it names, and then the reason, what happened in the register, or what the fix changed.
-  - What a fix changed comes from the entry of its finding, and from an entry of `Own decisions` that records that fix.
+  - The choices of the plan runs come first, each starting with `Plan:`. Then the tasks in their order, each line starting with `Task <n>:`. A line ends with the link to its source.
+  - Write `none` when no entry is left.
+- **Not verified.** From the sections `Acceptance Coverage`.
+  - The first line counts: `<q>` is the number of entries of all logs, `<p>` the number of those whose status is `passed`.
+  - Below it stands one line for every entry whose status is not `passed`, in the order of the tasks: the ID of the criterion, its status, the criterion and the reason the log gives. The criterion is what the line of the plan that starts with its ID says; read that one line in the block of its task and nothing else of the block. Where the plan has no such line, the entry holds the ID, the status and the reason.
+  - When every entry is `passed`, the first line stands alone.
+- **Findings not fixed.** From the sections `Review findings` and `Quality findings`: one line for every finding whose state is not `fixed`.
+  - A line starts with its state. The states stand in this order: `Open`, because such a finding waits for a human; `Accepted`, which a run left in the code with a reason; `Declined`; `Registered`, which was in the code before the task and has a line in the improvements register. Within a state the lines stand in the order of the tasks.
+  - The line of a quality finding holds what the tool reported, with the function it names, and then the reason or what happened in the register.
   - The ratings of a finding stay in the log.
-  - A log without a section `Review findings` gives its task the line `no review recorded`, and a log without a section `Quality findings` the line `no quality check recorded`, whatever the other section holds. A task whose log has at least one of the two sections and no finding in either has `no findings`. Tasks with the same of these three lines share it, as `Tasks 1, 2 and 3: no review recorded`, and the three lines stand behind the findings.
-- **Not verified.** From the sections `Acceptance Coverage`: every entry whose status is not `passed`, with the ID of the criterion, its status and the reason the log gives. Between the status and the reason stands the criterion, as the line of the plan that starts with its ID says it; read that one line in the block of its task and nothing else of the block. Where the plan has no such line, the entry holds the ID, the status and the reason. Write `none` when every entry of every log is `passed`.
-- **Evidence.** One line per task of the plan, in the order of the plan. Copy its values and rephrase nothing: the hash from the prompt, and the verdict line from `gate`, without its quotes. A task without a log gets its commit and the words `no log`, and no other part says anything about that task.
+  - The last line counts the fixed findings of all logs, those of `Review findings` as `<a>` and those of `Quality findings` as `<b>`. A fixed finding gets no line of its own.
+  - When no finding is left to list, write `none` in place of the list. The last line stays.
+- **Where to find the rest.** One row per task of the plan, in the order of the plan.
+  - **Task:** the number and the title of the `## Task` heading, as the link to its log.
+  - **Commit:** the first seven characters of the hash from the prompt, as the link to the commit.
+  - **Decisions:** how many entries `Own decisions` holds, as a number such as `3`: every `D<m>` of the section counts, also one that "Decisions to confirm" does not list. `none` when the section says so.
+  - **Review findings** and **Quality findings:** the findings of the section, counted by state in the order of "Findings not fixed" with the fixed ones last, such as `1 declined, 1 fixed`; `none` when the section says so; `not recorded`, without a link, when the log has no such section.
+  - **Acceptance:** how many entries of `Acceptance Coverage` of this log are `passed`, of how many.
+  - **Gate:** the status of the gate, copied, such as `GREEN`.
+  - Every count is a link into the section it counts: the link to the log, with `#own-decisions`, `#review-findings`, `#quality-findings` or `#acceptance-coverage` behind it.
+  - A task without a log has its number and its title without a link, its commit, and `no log` in the cell "Decisions"; its other cells stay empty, and no other part says anything about that task.
+  - The line below the table links the plan and the creation log. A work root without a creation log has the first sentence only.
 - **The last line.** `Fixes #<issue>` in exactly this form and only here: it is what makes a merge of the pull request close the issue.
 
 How to write it:
 
-- Every entry names its source. An entry of "What was done" and of the two parts of decisions ends with it in brackets: the task, with the ID of the decision where there is one, or `(plan)`. An entry of "Findings" and of "Not verified" starts with its task.
+- Count from the logs, entry by entry, and check the sums before the hand-over: the passed criteria of the rows add up to `<p>`, their criteria to `<q>`, and the fixed findings of the rows to `<a>` and `<b>`.
+- The order shows. A line of "Decisions to confirm" and of "Not verified" starts with its task, a line of "Findings not fixed" with its state. No part has a heading per task.
+- Every entry names its source: a bullet of "What was done" ends with its task in brackets, a line of "Decisions to confirm" with its link.
 - State nothing that no log holds. Where the logs are silent, the description is silent: no guess, and no look into the code to fill a gap.
 - No account per file: no list of files and of what changed in each.
-- Every entry is one line. What a log says at length stays in the log; its link stands under "Evidence".
-- Plain Markdown without HTML, and no link but those of the template: gh-aw rewrites HTML and removes a link to another host.
+- Every entry is one line. What a log says at length stays in the log; the table links it.
+- Plain Markdown without HTML, and no link but those of the template: gh-aw rewrites HTML and removes a link to another host. It takes a word in angle brackets for a tag as well, so write a placeholder without them: "(n)h", not the same with angle brackets. A cell of the table holds no `|`.
 
 The links:
 
 - to a file: `https://github.com/<repository>/blob/<head>/<path of the file from the repository root>`, with the full hash of the head. A link through the hash outlives the work branch.
+- to a section of a log: the link to the file of the log and the anchor of the section behind it, as the template has them.
 - to a commit: `https://github.com/<repository>/commit/<the full hash of the commit>`.
 
 ## Rules
