@@ -78,7 +78,7 @@ The closing run is the last run of a chain. It starts by itself after the task r
 
 A closing run replaces the title and the description of the pull request of its issue and changes nothing else: it makes no commit and touches no other pull request. Its agent follows the stage skill `factory-close`. It reads the plan, the log of the plan's creation and the task logs on the work branch and writes the description from them alone, not from the diff.
 
-A description holds what a human has to judge or to check and says where everything else is: what is done, green or as expected becomes a number, and only an exception gets a line. It starts with two sentences of fixed words for a reader who does not know the factory: how the pull request was built, and that the table at the end links its sources.
+A description holds what a human has to judge or to check and says where everything else is: what is done, green or as expected becomes a number, and only an exception gets a line. It starts with the goal of the work: one sentence that outlines what the work is for, as the plan says it, and what the plan leaves out. Two sentences of fixed words follow for a reader who does not know the factory: how the pull request was built, and that the table at the end links its sources.
 
 | Part of the description | What it holds | Where it comes from |
 |---|---|---|

@@ -1840,7 +1840,8 @@ Apply `factory:implement` to issue 55 and open pull request 57: the first decisi
 The user read the description of pull request 57 on 2026-12-15, as Task 27 built it: 35 entries in six parts. The findings looked unsorted, because a line starts with its task while the list is sorted by state. The difference between "Decisions on behavior" and "Other decisions" did not show. Nothing told a reader where the plan, the acceptance criteria and the rest are. Rebuild the description by one rule: it holds what a human has to judge or to check; what is done, green or as expected becomes a number, and only an exception gets a line. Its first reader is a colleague who does not know the factory.
 
 1. **Stage skill `factory-close`,** the sections "Sources" and "Body". The parts of a body, in this order:
-   - **A first paragraph of fixed words,** which the skill gives and the agent copies: the factory built this pull request from a plan, with one run and one commit per task; every run left a log; the table at the end links the plan, the commits and the logs.
+   - **The goal,** in front of everything: one sentence that outlines what the work is for, as the plan says it above its first task, and what the plan leaves out. It is an anchor for a reader who has not seen the issue, and no summary. Added on 2026-12-15, after the user's reading of the live check.
+   - **A paragraph of fixed words,** which the skill gives and the agent copies: the factory built this pull request from a plan, with one run and one commit per task; every run left a log; the table at the end links the plan, the commits and the logs.
    - **"What was done",** as it is.
    - **"Decisions to confirm"** in place of "Decisions on behavior" and "Other decisions": a choice of a run whose result a user of the application would notice. The half "what a caller of the code gets" of the rule goes. An entry the agent cannot place is listed. As today, the fix of a finding, an entry without a choice and an entry of the creation log that leaves a choice to a task run are no entries. Every other decision stays in its log and is counted in the table. `none` when no choice is listed.
    - **"Not verified".** Its first line says how many acceptance criteria the logs record as `passed`, of how many. Below it stands one line per criterion with another status, with its text from the plan and the reason of the log, as today.
@@ -1863,6 +1864,7 @@ The user read the description of pull request 57 on 2026-12-15, as Task 27 built
 - **T27.5-AC-05** — From a description a reader reaches with one link each: per task its commit, its log and the parts of that log on its decisions, its findings and its acceptance criteria, and the plan. Each number of the table equals what its log holds.
 - **T27.5-AC-06** — A description says in its first lines, in words the skill gives, how the pull request was built and where its sources are linked.
 - **T27.5-AC-07** — A merge of the pull request still closes the issue, and a closing run that wrote the description ends `factory-status:review`.
+- **T27.5-AC-08** — A description starts with one sentence that outlines what the work is for, as the plan says it, and names what the plan leaves out; it names no file and no task.
 
 Contributes to XC-24.
 

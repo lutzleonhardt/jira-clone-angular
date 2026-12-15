@@ -47,9 +47,11 @@ The prefix is required. Nothing adds it, and a pull request whose title lost it 
 
 ## Body
 
-A first paragraph, five parts under these headings, in this order, and a last line:
+Two paragraphs, five parts under these headings, in this order, and a last line:
 
 ````markdown
+<what the work is for, in one sentence>. Not part of it: <what the plan leaves out>.
+
 The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs.
 
 ## What was done
@@ -87,7 +89,12 @@ Every task with its acceptance criteria: [plan](<link to the plan>). The choices
 Fixes #<issue>
 ````
 
-- **The first paragraph.** Copy it as it stands. It tells a reader who does not know the factory how the pull request was built.
+- **The goal.** The first paragraph, from the text of the plan above its first task: one sentence that says what the work is for.
+  - It is an outline and no summary: an anchor for a reader who has not seen the issue. What each task did stands under "What was done".
+  - Write it in the words of a user of the application, and name no file, no component and no task.
+  - A second sentence, `Not part of it: …`, follows only where the plan says what it leaves out, as short as the plan says it.
+  - Where the plan says nothing on what the work is for, leave the paragraph out. Make up no goal from the headings of the tasks.
+- **The paragraph of fixed words.** Copy it as it stands. It tells a reader who does not know the factory how the pull request was built.
 - **What was done.** By behavior and not by file: what a user of the application or a caller of the code can see or do now. From the sections `Result`. At most one bullet per task; tasks that build one behavior share a bullet, which names each of them.
 - **Decisions to confirm.** From the sections `Own decisions`, and from the creation log for the choices of the plan runs. An entry belongs here when it holds a choice between valid implementations or a deviation from the plan, and a user of the application would notice its result.
   - The test: would a user of the application notice the difference between this choice and another one? What a field does with an invalid value passes it; an unrounded number that nothing shows does not.

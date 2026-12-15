@@ -2,21 +2,23 @@
 
 ### Task
 
-Rebuilt the description a closing run writes around what a reviewer has to judge: a first paragraph of fixed words, one part of decisions for a human to confirm, the acceptance criteria with their number, the findings that were not fixed, and a table that links per task the commit, the log and the sections of the log. A change of the stage skill `factory-close` and of the documents that describe a description.
+Rebuilt the description a closing run writes around what a reviewer has to judge: the goal of the work in one sentence, a paragraph of fixed words, one part of decisions for a human to confirm, the acceptance criteria with their number, the findings that were not fixed, and a table that links per task the commit, the log and the sections of the log. A change of the stage skill `factory-close` and of the documents that describe a description. The goal came after the user's reading of the live check; the first wrap-up did not have it.
 
 ### Status
 
 DONE
 
-Instructions 1 and 2 of the block are done: the skill, `labels.md` and `README.md`.
+All three instructions of the block are done. The skill, `labels.md` and `README.md` landed as `2d3ce1a`, which was pushed on the user's go-ahead. On it the live check ran on the fork on 2026-12-15: a closing run on issue 55 wrote the description of pull request 57 in the rebuilt form, the checker found no difference between that body and the logs, and the issue ended `factory-status:review`. The user read the page: it looks good, and it does not say what the work is for.
 
-Not done: instruction 3, the live check on issue 55 with the user's reading of the new description of pull request 57. It needs this change on `origin/master` and the user's go-ahead for the push and for the run. The row of `results.md`, what gh-aw does to the table and what the user would still change come with it, in a second wrap-up. Until then three dry runs with a subagent stand for it. No independent review has been performed.
+For that the description got a first sentence on the goal of the work, after the live check: in the skill, `labels.md`, `README.md` and, as an eighth criterion, in the block of the task. One dry run shows it; no run on GitHub has written it. The goal, the row of `results.md` and this log are in the working tree and not committed. No independent review has been performed.
 
 ### Files Modified
 
-- `.github/skills/factory-close/SKILL.md` (modified) — the head says by which rule a description is built; "Sources" takes the title of a task heading and the status in `gate`; "Body" is rewritten: the first paragraph, "What was done", "Decisions to confirm", "Not verified", "Findings not fixed", the table "Where to find the rest" and the last line, with the rules of each part and of the order
-- `.github/factory/labels.md` (modified) — "The closing run": the rule of a description, the table of its parts, who decides on a decision, what a line starts with, and the status of a gate in place of its verdict line
-- `.github/factory/README.md` (modified) — "A plan and its chain of task runs": a review starts at the description and goes on through its table, task by task; the description lists the findings that were not fixed
+- `.github/skills/factory-close/SKILL.md` (modified) — the head says by which rule a description is built; "Sources" takes the title of a task heading and the status in `gate`; "Body" is rewritten: the goal, the paragraph of fixed words, "What was done", "Decisions to confirm", "Not verified", "Findings not fixed", the table "Where to find the rest" and the last line, with the rules of each part and of the order
+- `.github/factory/labels.md` (modified) — "The closing run": the rule of a description, the goal and the fixed words it starts with, the table of its parts, who decides on a decision, what a line starts with, and the status of a gate in place of its verdict line
+- `.github/factory/README.md` (modified) — "A plan and its chain of task runs": the first lines of a description say what the work is for and how it was built; a review starts there and goes on through the table, task by task; the description lists the findings that were not fixed
+- `.github/factory/results.md` (modified) — the row of the closing run 49531704690 in the section of the fourth slice, whose text now speaks of two runs; the answer on the cost of a run has the new upper value of a closing run
+- `docs/work/master/plan.md` (modified) — the block of Task 27.5: the goal as the first of the parts, and the criterion T27.5-AC-08
 - `docs/improvements.md` (modified) — the box of the entry of Task 22.2 on the quality findings is ticked; Task 27 had closed the entry in its text and left the box open
 - `docs/work/master/task-log/task-27.5-rebuild-pr-description.md` (new) — this log
 
@@ -27,6 +29,10 @@ Not done: instruction 3, the live check on issue 55 with the user's reading of t
 - `.github/skills/factory-close/SKILL.md` in full; `.github/factory/labels.md`, "The closing run"; of `.github/factory/README.md` the two paragraphs on the review
 - gh-aw at the tag `v1.2.2`, through the API of GitHub: of `actions/setup/js/sanitize_content_core.cjs` the list of its functions, `sanitizeContentCore` in full, and the heads of `sanitizeUrlDomains` and `convertXmlTags`
 - The bodies and the reports of the three dry runs; the logs of issue 55 on `origin/factory/fq-55` and on the fixture, through the checker
+
+- `.github/factory/results.md` — the section of the fourth slice
+- On the fork, for the live check, through the API without a login: run 49531704690 with its jobs, pull request 57 after the run as Markdown and as the page renders it, the list of open pull requests, issue 55, the list of runs after the watch that failed, and the status page of GitHub
+- With a login: the artifacts `agent` and `usage` of the run, of them `agent_usage.json` and the tool calls of `agent-session.jsonl`; the issues that pull request 57 closes
 
 ### Key Decisions
 
@@ -56,31 +62,53 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing in this task.
 
+— session 2026-12-15, after the commit `2d3ce1a`
+
+Decided by the user:
+
+- **The push of `2d3ce1a`, with `b5e1a77` and `b62d157` below it, and the live check on issue 55,** with one go-ahead for both.
+- **A description says what the work is for.** The user's reading: "What was done" lists what each task did, and the larger function they add up to stands nowhere; a reader has to open the issue or to work it out. The user wants the goal outlined, not in detail: an anchor for what the work is about.
+- **It is built in this task,** with an eighth criterion at the block. Offered by the session and taken: the goal comes from the text of the plan above its first task, because a closing run does not read the issue, and that text is what a plan run made of it.
+- **No run of its own for the goal.** The session recommended to wait for the next closing run on issue 55, the live check of Task 27.6: the paragraph is prose without a count or a link, and a dry run shows whether it can be followed.
+
+Made while building and recording:
+
+- **One sentence, in the words of a user of the application, without a file, a component or a task.** The skill calls it an outline and no summary, so that it does not repeat "What was done".
+- **A second sentence, `Not part of it: …`, only where the plan says what it leaves out.** The session kept it from its proposal and told the user that it can go: a reviewer does not see otherwise what is missing on purpose. The user did not answer on it.
+- **Where the plan says nothing on what the work is for, the paragraph is left out.** An agent makes up no goal from the headings of the tasks.
+- **The goal stands in front of the fixed words.** A reader first learns what the pull request is for, then how it was built. T27.5-AC-06 holds as written: the fixed words are still among the first lines.
+- **The watch was started a second time.** Its first call ended at the label with "GraphQL: Something went wrong while executing your query"; the issue had no new label and no run had started, so the user's go-ahead for one run was not used up.
+- **The run is a second row of the section of the fourth slice in `results.md`,** and a closing run costs "16 to 27" credits there, where the page said "16 to 26".
+- **No rule for the title.** Three runs on the same logs wrote three titles; each starts with the prefix and names the work.
+- **No rule against reading the whole plan.** The run read `plan.md` with one `cat`, where the skill names the head, the headings and one line of a criterion. Nothing of the blocks is in its body.
+
+No correction is recorded for this part either. The goal is a new criterion and no repair of what the block had asked for.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - A closing run writes a first paragraph of fixed words, five parts and the last line. "Decisions to confirm" holds the choices a user of the application would notice; on the logs of issue 55 these were the same four in three dry runs. Not seen in a run on GitHub.
-  - "Not verified" starts with the number of the criteria that passed, of all, and "Findings not fixed" lists what was not fixed, by state and then by task, with the fixed findings as a count.
-  - The table has one row per task, and each of its numbers equals what the log holds and links into the section it counts. Checked by a script for the last dry run on each set of logs.
+  - A closing run writes a paragraph of fixed words, five parts and the last line, and every number and every link of its table equals what the logs hold. Seen on pull request 57 and checked by a script.
+  - "Decisions to confirm" holds the choices a user of the application would notice: on the logs of issue 55 the same four in four dry runs and in the run on GitHub.
+  - A description starts with one sentence on what the work is for, taken from the head of the plan. Seen in one dry run, not in a run on GitHub.
 - **Plan deviations:**
   - Instruction 1, "the sections "Sources" and "Body"" → also the head of the skill, which states the rule.
   - Instruction 1 → two rules more: the check of the sums, and a placeholder without angle brackets → the run of Task 27 and two dry runs.
-  - Instruction 3, the live check, the row of `results.md` and the user's reading → not yet → they need the push.
-  - Key Locations → also `docs/improvements.md`, for the box Task 27 left open; `.github/factory/results.md` is untouched so far.
-  - Key Discoveries, "Not known: whether gh-aw passes a Markdown table and a link with an anchor" → read in the source; still not seen on a page.
+  - Instruction 1, the parts of a body → the goal in front of them, and T27.5-AC-08 → the user's reading of the live check; the block was changed for it.
+  - Instruction 3, "follows one link of every column of the table" → not reported by the user; the session read the links in the rendered page.
+  - Key Locations → also `docs/improvements.md`, for the box Task 27 left open, and `docs/work/master/plan.md`, for the eighth criterion.
 - **Assumptions / choices:**
-  - The agent of a run on GitHub follows the forms of the lines and of the cells. In Task 27 it broke three finer rules that every dry run had kept; the forms here are more mechanical, and the checker says what a body breaks.
-  - A subagent on Claude Sonnet in a workspace of depth 1 stands for the agent of a run on Copilot CLI with `claude-sonnet-5.5`.
-  - The anchors `#own-decisions`, `#review-findings`, `#quality-findings` and `#acceptance-coverage` open their section on GitHub. Seen in the HTML of one rendered log during the planning; no link was followed in a browser.
+  - The agent of a run on GitHub writes the goal as the subagent of the dry run did. For the rest of the body the run and the dry runs agreed this time.
+  - The head of a plan says what the work is for. The plan of issue 55 says it as its scope; the dry run turned that into the words of a user.
+  - The anchors open their section on GitHub. The rendered page holds the links, and the rendered log has the anchors; no link was followed in a browser by the session.
 - **Scope notes:**
-  - No script, no test, no workflow source and no lock file changed. The end step of a closing run finds gh-aw's footer and does not depend on the parts.
-  - A body starts with a paragraph now and no longer with `## What was done`; the watch `live-check.sh` prints the first line of a body and judges nothing by it.
-  - The pull request of a single-task run keeps its five-part body.
+  - No script, no test, no workflow source and no lock file changed.
+  - A body starts with a paragraph and no longer with `## What was done`; the watch `live-check.sh` prints the first line of a body and judges nothing by it.
+  - The block of Task 27.5 changed after its first commit: one part and one criterion more.
   - `docs/improvements.md` changed in one box.
 - **Read next:**
-  - `.github/skills/factory-close/SKILL.md`, "Body" — the template and the rules of "Decisions to confirm" and "Where to find the rest"; the whole behavior of the agent is these lines.
-  - This log, the body of dry run C — what a reader of pull request 57 would get.
-  - `.github/factory/labels.md`, the table under "The closing run" — whether it says what the skill says.
+  - `.github/skills/factory-close/SKILL.md`, "Body", the bullet "The goal" — the newest lines, and the only ones no run on GitHub has followed.
+  - This log, the body of run 49531704690 — what a reader of pull request 57 has today.
+  - `docs/work/master/plan.md`, Task 27.5, the bullet "The goal" and T27.5-AC-08.
 
 ### Test Evidence
 
@@ -156,43 +184,128 @@ Temporary files: the two workspaces and the copy of the skill lie under the temp
 
 Not tested: everything on GitHub, the table and a link with an anchor through gh-aw among it. A task without a log; a work root without a creation log; a log without `Review findings`; a criterion with the status `skipped` or `N/A`.
 
+— session 2026-12-15, after the commit `2d3ce1a`
+
+The live check, on the fork, on 2026-12-15. Times are UTC. The push and the watches ran outside the session sandbox, the reads through the API inside it. The run ran the workflow of `origin/master` at `2d3ce1a`.
+
+| Check | Run | Event | Kind | Duration | AI credits | Status at the end |
+|---|---|---|---|---|---|---|
+| `55 implement` | — | — | — | — | — | the watch ended at the label: "GraphQL: Something went wrong while executing your query on 2026-12-15T11:40:45Z"; the issue kept its labels, and no run started |
+| `55 implement` | [49531704690](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49531704690) | `issues` | close | 8.2 min | 27.2 | `factory-status:review` |
+
+"Duration" is the time from the creation of the run, 11:41:18, to its last update, 11:49:28. The credits are those of `agent_usage.json`, 27.2161.
+
+- The watch: the issue went from `factory-status:review` to `factory-status:running` at 11:43:20 and back at 11:48:56. All eight jobs succeeded; the job `agent` ran from 11:43:21 to 11:46:48, 3.5 minutes.
+- Comments on the issue: "Started the closing run." at 11:43:16 and "The closing run wrote the description of pull request #57. Review the pull request." at 11:48:54.
+- The session has six tool calls: `skill` with `factory-close`; a shell call that restores `.github/skills`, switches to the work branch, prints the head and lists the work root; a shell call that reads `plan.md` and the creation log in full; two shell calls that read the five task logs in full; and `safeoutputs-update_pull_request` with the number 57, the title and a body of 8,327 characters, and no other argument.
+- Pull request 57 afterwards: "[factory] Time tracking for issues: estimate, time spent, remaining", an open draft against `master`, `updated_at` 11:48:27. Its body has 50 lines and 9,338 characters with gh-aw's footer. It is the only open pull request with an `updated_at` of 2026-12-15.
+- The checker on that body, against the logs of `origin/factory/fq-55`: no difference. That covers the paragraph of fixed words, the five headings, "19 of 20 acceptance criteria passed.", "Fixed and not listed: 4 findings of the reviews, 2 of the quality checks.", the three findings in their order, all 35 cells of the table with their links, the line below the table and the last line.
+- The page as GitHub renders it, read through the API: one table with six rows and 35 cells; eight links with the anchor `#own-decisions`, five each with `#review-findings`, `#quality-findings` and `#acceptance-coverage`. gh-aw changed nothing in the table or in a link.
+- `gh pr view 57 --json closingIssuesReferences` lists issue 55.
+- "Decisions to confirm" holds the four entries of the dry runs. The declined findings stand in the order of the tasks: F2 of task 1, then F1 and F2 of task 3. The body has `"(n)h"` and no word in angle brackets.
+
+The body the run wrote, without gh-aw's footer. Every link is cut to its last segment here.
+
+````markdown
+The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs.
+
+## What was done
+
+- A pure function computes the bar fill and the left and right texts of the time tracking from estimate, time spent and time remaining (Task 1)
+- The issue detail view has a field "Original estimate (hours)" that saves on blur, and a "Time tracking" section with bar and texts below it (Tasks 2, 3)
+- A click on the "Time tracking" section opens a dialog to edit time spent and time remaining; "Done" saves both (Task 4)
+- A board card shows the estimate as "(n)h" next to the issue key (Task 5)
+
+## Decisions to confirm
+
+- Plan: the dialog gets a Cancel button, and "Done" is blocked on invalid input: the spec names only "Done" ([creation log](…/docs-plan-creation.md))
+- Task 1: a remaining time of 0 counts as a remaining time (only empty means "without"); time spent 0 counts as none ([D3](…/task-1-time-tracking-function.md#own-decisions))
+- Task 2: an invalid estimate is not saved and the field is reset to the issue's value, with no error mark ([D2](…/task-2-estimate-field.md#own-decisions))
+- Task 5: an estimate of 0 counts as no estimate, so the card shows nothing ([D2](…/task-5-card-estimate.md#own-decisions))
+
+## Not verified
+
+19 of 20 acceptance criteria passed.
+
+- Task 4, T4-AC-05, partial: After saving, the section shows the new texts and bar fill. The store updates the `issue` input as in Task 3; not tested in the dialog spec.
+
+## Findings not fixed
+
+- Declined, Task 1, F2: Briefing shows optional parameters, code requires them. Theoretical reach; the briefing is never rewritten, and the parameters accept `undefined`.
+- Declined, Task 3, F1: the spec checks component state, not the rendered template. Theoretical and low benefit; the repository's specs test components without TestBed.
+- Declined, Task 3, F2: unused import `SimpleChange` in the spec. Tidiness only.
+
+Fixed and not listed: 4 findings of the reviews, 2 of the quality checks.
+
+## Where to find the rest
+
+| Task | Commit | Decisions | Review findings | Quality findings | Acceptance | Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| [1 Add the time tracking calculation function](…/task-1-time-tracking-function.md) | [59fc2ab](…/59fc2ab36d02e5df7a153f93edd5d5322388f16a) | [3](…/task-1-time-tracking-function.md#own-decisions) | [1 declined, 1 fixed](…/task-1-time-tracking-function.md#review-findings) | [none](…/task-1-time-tracking-function.md#quality-findings) | [5 of 5](…/task-1-time-tracking-function.md#acceptance-coverage) | GREEN |
+| [2 Add the "Original estimate (hours)" field to the detail view](…/task-2-estimate-field.md) | [607422e](…/607422e938ff49ec3c2e79e65adaf199f3dda8fc) | [5](…/task-2-estimate-field.md#own-decisions) | [1 fixed](…/task-2-estimate-field.md#review-findings) | [1 fixed](…/task-2-estimate-field.md#quality-findings) | [4 of 4](…/task-2-estimate-field.md#acceptance-coverage) | GREEN |
+| [3 Show the "Time tracking" section in the detail view](…/task-3-time-tracking-section.md) | [5bdacc7](…/5bdacc713ff33eacf7bd2d9a7c17a3799abafcb0) | [3](…/task-3-time-tracking-section.md#own-decisions) | [2 declined, 1 fixed](…/task-3-time-tracking-section.md#review-findings) | [none](…/task-3-time-tracking-section.md#quality-findings) | [4 of 4](…/task-3-time-tracking-section.md#acceptance-coverage) | GREEN |
+| [4 Edit time spent and time remaining in a dialog](…/task-4-time-tracking-dialog.md) | [1653adc](…/1653adca8d8e4c8c63e408793c003db27f1d1855) | [2](…/task-4-time-tracking-dialog.md#own-decisions) | [1 fixed](…/task-4-time-tracking-dialog.md#review-findings) | [1 fixed](…/task-4-time-tracking-dialog.md#quality-findings) | [4 of 5](…/task-4-time-tracking-dialog.md#acceptance-coverage) | GREEN |
+| [5 Show the estimate on the board card](…/task-5-card-estimate.md) | [6727c0e](…/6727c0eadd2d2ae04ba7b25c10d5170fee4258cb) | [3](…/task-5-card-estimate.md#own-decisions) | [none](…/task-5-card-estimate.md#review-findings) | [none](…/task-5-card-estimate.md#quality-findings) | [2 of 2](…/task-5-card-estimate.md#acceptance-coverage) | GREEN |
+
+Every task with its acceptance criteria: [plan](…/plan.md). The choices of the plan runs: [creation log](…/docs-plan-creation.md).
+
+Fixes #55
+````
+
+The user's reading of the page, from a screenshot of the whole description: it looks good. What the user would still change: the description does not say what the goal is, the larger function the tasks add up to; a reader has to open the issue or to work it out. Nothing else was named, and the user did not report on the links of the table.
+
+The dry run for the goal, D, as the dry runs above: on the logs of `origin/factory/fq-55`, with the final text of the skill.
+
+- Its body starts: "Users can see and edit the estimate, the time spent and the time remaining of an issue in its detail view, and see the estimate on the board card. Not part of it: the dialog for a new issue, sums per column." The paragraph of fixed words follows, then "What was done".
+- The head of the plan it was written from reads: "The plan adds the display and editing of them in the issue detail view and the estimate on the board card. Not part of it: the dialog for a new issue, sums per column." The subagent reported that the plan has no sentence on the purpose of its own and that it put the scope into the words of a user.
+- The checker, which now takes one paragraph in front of the fixed words as the goal: no difference. The body has 46 lines.
+
+On the final state of the tree, which differs from `2d3ce1a` in the goal, in `results.md`, in the block of the plan and in this log: `node --test .github/factory/*.test.mjs` → `tests 160`, `pass 160`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0.
+
+Temporary files: the outputs of both watches, the artifacts of the run and the body of pull request 57 lie in the job directory and under the temp directory of the session, outside the repository.
+
+Not tested: the goal in a run on GitHub; a plan whose head says nothing on what the work is for; a link of the table followed in a browser; and what the first part of this section names.
+
 ### Acceptance Coverage
 
-- **T27.5-AC-01** — partial: seen in three dry runs, no run on GitHub and no automated test. "Decisions to confirm" holds four entries, and none on where code lives, a name, a type or the style of a test.
-- **T27.5-AC-02** — partial: by the checker. The dry runs A and C state "19 of 20 acceptance criteria passed." and name T4-AC-05 with its text and the reason of its log; dry run B, on the fixture, states "20 of 20" and no line below it.
-- **T27.5-AC-03** — partial: by the checker. The findings a body lists are those the logs hold as not fixed, three in the dry runs A and C and five in B, and the last line counts four fixed findings of the reviews and two of the quality checks.
-- **T27.5-AC-04** — partial: by the checker for the findings, whose lines start with their state and stand by state and then by task. Read by the session for the two other parts: each line starts with `Plan:` or with its task, in the order of the tasks.
-- **T27.5-AC-05** — partial: by the checker for dry run C, and for dry run B but for its bullet with `"<n>h"`: every cell of every row equals what the log holds, and every link has the head, the path of the log and the anchor of its section. No link was followed in a browser.
-- **T27.5-AC-06** — partial: the first paragraph of all three bodies is the one of the skill, word for word.
-- **T27.5-AC-07** — partial: all three bodies end with `Fixes #55`. That a merge closes the issue and that the run ends `factory-status:review` is for the live check.
-- **XC-24** (contribution) — open: this task has had no real run. The closing run of the live check becomes a row of `.github/factory/results.md`.
+- **T27.5-AC-01** — partial: verified live, no automated test. "Decisions to confirm" of the description that run 49531704690 wrote holds four entries, and none on where code lives, a name, a type or the style of a test.
+- **T27.5-AC-02** — partial: verified live, by the checker. The description states "19 of 20 acceptance criteria passed." and names T4-AC-05 with its text and the reason of its log. "20 of 20" without a line below it was seen on the fixture alone.
+- **T27.5-AC-03** — partial: verified live, by the checker, for three declined findings and the count of six fixed ones. An open, an accepted and a registered finding were seen on the fixture alone.
+- **T27.5-AC-04** — partial: verified live. By the checker for the findings; read by the session for the decisions and the criterion, whose lines start with `Plan:` or with their task.
+- **T27.5-AC-05** — partial: verified live, by the checker: every cell of the five rows equals what its log holds, and every link has the head, the path of its log and the anchor of its section. The rendered page holds the table and the links. No link was followed in a browser.
+- **T27.5-AC-06** — partial: verified live: the body of the run starts with the paragraph of the skill, word for word. With the goal in front of it, it is the second paragraph; seen in dry run D.
+- **T27.5-AC-07** — partial: verified live: pull request 57 lists issue 55 as the issue it closes, and the run ended `factory-status:review`.
+- **T27.5-AC-08** — partial: seen in dry run D alone. Its first sentence outlines the work in the words of a user, names what the plan leaves out and names no file and no task.
+- **XC-24** (contribution) — the closing run 49531704690 is a row of `.github/factory/results.md`. The watch that ended at the label started no run.
 
 ### Open Issues
 
-- The live check on issue 55, the user's reading of the new description of pull request 57, what gh-aw changed in the table or in a link, and the row of the run in `.github/factory/results.md` (→ Task 27.5, a second wrap-up after the push)
+- The goal of the work at the head of a description has not been written by a run on GitHub (→ Task 27.6, whose live check is a closing run on issue 55)
 
 ### Context for Next Task
 
 What a later task builds on:
 
-- A body starts with the paragraph of fixed words. Its headings are `## What was done`, `## Decisions to confirm`, `## Not verified`, `## Findings not fixed` and `## Where to find the rest`, and it ends with `Fixes #<issue>`. The links to the plan and to the creation log stand in the line below the table.
+- A body starts with the goal of the work, one sentence from the head of the plan, where the plan gives one; then the paragraph of fixed words. Its headings are `## What was done`, `## Decisions to confirm`, `## Not verified`, `## Findings not fixed` and `## Where to find the rest`, and it ends with `Fixes #<issue>`. The links to the plan and to the creation log stand in the line below the table.
 - The table has the columns Task, Commit, Decisions, Review findings, Quality findings, Acceptance and Gate, one row per task.
 - The agent reads `plan.md` above its first task, every task heading with its number and its title and the line of a criterion that "Not verified" lists; `task-log/docs-plan-creation.md`; and of each task log the front matter and the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage`.
+- gh-aw passes a Markdown table and a link with an anchor unchanged. Its sanitizer turns a word in angle brackets outside code into a tag.
 - A change of the skill needs no recompile, and a run loads the skill of `origin/master`.
 
-The live check that is still to run:
+For the next closing run on issue 55:
 
-```sh
-./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular 55 implement
-```
+- Look at its first paragraph: the goal has not been seen in a run on GitHub.
+- The checker says what a body breaks: `t275-check.py <repository> origin/factory/fq-55 55 <body file> <task>=<hash>,…`, in the job directory of this session. It takes a body with or without gh-aw's footer and prints the goal it found. A part that a later task adds to a body needs a line in it.
+- A closing run took 8.2 minutes and 27.2 AI credits here. It replaces the body of pull request 57; the body of run 49531704690 is in this log.
 
-- About seven minutes and 26 AI credits. It replaces the body of pull request 57; the two bodies before it are in the log of Task 27.
-- The checker says what the body of the run breaks: `t275-check.py <repository> origin/factory/fq-55 55 <body file> <task>=<hash>,…`, in the job directory of this session. It expects a body with its footer of gh-aw or without it.
-- What to look at on the page: whether the table renders, whether a number opens its section, how many entries "Decisions to confirm" has, and whether a line of gh-aw's sanitizer changed anything in a cell.
-- State of the fork: `origin/master` is at `8eabf36`. The local `master` is ahead of it by `b5e1a77`, by `b62d157` and by the commit of this task. Pull request 57 has the description of run 49506601275, and issue 55 carries `factory-status:review`.
+State of the fork after the check:
+
+- `origin/master` is at `2d3ce1a`; the goal and the record of the live check are local and not committed. A run writes the goal only once that commit is pushed.
+- Issue 55 carries `factory-status:review`, and pull request 57 has the description of run 49531704690, without a goal. The other issues and pull requests were not touched.
 
 Gotchas:
 
+- The watch ends when the label cannot be set, and the exit code of a pipe into `tee` is that of `tee`: read its first lines before waiting for a run.
 - The workspaces of the dry runs keep a local branch of the work branch; put a workspace back on `master` before the next run, and copy the changed skill to the place outside it.
 - A dry run with a subagent shows whether a text can be followed, not whether a run follows it.
 - `git push` and `gh` need a command outside the session sandbox; `curl` reads of the public API work inside it.
@@ -202,11 +315,13 @@ Gotchas:
 `git diff --stat`:
 
 ```
- .github/factory/README.md             |   4 +-
- .github/factory/labels.md             |  17 +++---
- .github/skills/factory-close/SKILL.md | 100 ++++++++++++++++++++--------------
- docs/improvements.md                  |   2 +-
- 4 files changed, 70 insertions(+), 53 deletions(-)
+ .github/factory/README.md                          |   2 +-
+ .github/factory/labels.md                          |   2 +-
+ .github/factory/results.md                         |   7 +-
+ .github/skills/factory-close/SKILL.md              |  11 +-
+ docs/work/master/plan.md                           |   4 +-
+ .../task-log/task-27.5-rebuild-pr-description.md   | 205 ++++++++++++++++-----
+ 6 files changed, 173 insertions(+), 58 deletions(-)
 ```
 
 `git status --short -- .github docs`:
@@ -214,12 +329,13 @@ Gotchas:
 ```
  M .github/factory/README.md
  M .github/factory/labels.md
+ M .github/factory/results.md
  M .github/skills/factory-close/SKILL.md
- M docs/improvements.md
-?? docs/work/master/task-log/task-27.5-rebuild-pr-description.md
+ M docs/work/master/plan.md
+ M docs/work/master/task-log/task-27.5-rebuild-pr-description.md
 ```
 
-HEAD is `b62d157`, two commits ahead of `origin/master` at `8eabf36`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `2d3ce1a`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
