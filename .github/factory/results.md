@@ -169,6 +169,16 @@ Three plan runs on issue 65, "Limit the title of an issue to 100 characters", wh
 | 65 | plan | — | [49868544093](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49868544093) | 6.7 min | 29.8 | plan changed after the two comments of the owner, commit `2b424ea`: two entries under `Decisions` with the link of the first comment, one of which answers the open question, both tasks rewritten, and `Comments read` names both comments, the second as `no change`; the four comments of the factory are named nowhere; `factory-status:your-turn` | — |
 | 65 | plan | — | [49872186932](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49872186932) | 6.2 min | 24.1 | plan changed after the third comment of the owner, commit `7825b06`: one more entry under `Decisions`, one more criterion in each task and one more line under `Comments read`; the two comments the plan named already changed nothing, and their entries and lines are as before; the six comments of the factory are named nowhere; `factory-status:your-turn` | — |
 
+## Fourth slice, the comment of a plan run with an open question on issue 65, 2026-12-16
+
+Duration: from the creation of the run to its last update. The credits are the rounded figure of the footer. Source: [`task-30-plan-comment-decisions-and-questions.md`](../../docs/work/master/task-log/task-30-plan-comment-decisions-and-questions.md).
+
+A fourth plan run on issue 65, on the workflow of `7a2ff96`: from that commit on the comment at the end of a plan run shows the decisions and the open questions of the plan. Before the run the owner wrote a comment that leaves a question on behavior open: an existing title longer than 100 characters must not be lost, and what the detail view shows for it is not decided.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 65 | plan | — | [49896667731](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49896667731) | 6.3 min | ~27 | plan changed after the fourth comment of the owner, commit `0cd3af0`: `Open questions` holds one question with its proposal, Task 2 is written on the proposal with one more criterion, and `Comments read` has a fourth line; the comment at the end of the run lists the two tasks, the three decisions of the plan, each with a link to its comment, and the question with its proposal on a line of its own, and it closes with the two ways on, an answer in a comment with `factory:plan` or `factory:implement` to accept the proposal; `factory-status:your-turn` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
