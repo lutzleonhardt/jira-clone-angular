@@ -8,7 +8,9 @@ Let a closing run take the Mermaid diagrams of the task logs over into the descr
 
 DONE
 
-The instructions 1 to 3 of the block are done: the source of gh-aw was read and run, the skill has the new source and the new part, and `labels.md` describes both. Instruction 4, the live check on the fork, has not run: a run loads the skill of `origin/master`, so it needs the commit of this task pushed, and the push and the run need the user's go-ahead. Everything below was seen in dry runs and in a local run of gh-aw's code, nothing on GitHub. No independent review has been performed.
+All four instructions of the block are done. The skill and `labels.md` landed as `d64e586`, which was pushed on the user's go-ahead together with `f6a26b2`, the goal of Task 27.5. On it the live check ran on the fork on 2026-12-16: a closing run on issue 55 wrote the description of pull request 57 with the goal of the work and with the two diagrams, the checker found no difference between that body and the logs, gh-aw changed nothing in a diagram, and the issue ended `factory-status:review`. The user looked at the page: both diagrams are drawn, and it looks good.
+
+T27.6-AC-02 and T27.6-AC-03 were seen in dry runs alone; the logs of issue 55 cannot show them. The row of `results.md`, one clause in `docs/improvements.md` and the record of the live check in this log are in the working tree and not committed. No independent review has been performed.
 
 ### Runtime model
 
@@ -34,7 +36,8 @@ sequenceDiagram
 
 - `.github/skills/factory-close/SKILL.md` (modified) — "Sources": of `Briefing` the Mermaid block alone, where `Result` holds none, and what a Mermaid block is; "Body": six parts in place of five, the part "How the parts work together" in the template with one entry `(as built)` and one `(as planned)`, its five rules, and three sentences under "How to write it"
 - `.github/factory/labels.md` (modified) — "The closing run": the row of the new part in the table of the parts, and a paragraph on a diagram: a closing run draws none, what `as planned` means for a reader, and the four cases in which gh-aw changes a label
-- `docs/improvements.md` (modified) — three entries: a review of a pull request as a whole outside the factory, three findings of a reading of the diff of pull request 57, and a check of the diagram of a briefing against its code
+- `.github/factory/results.md` (modified) — the row of the closing run 49766364898 in the section of the fourth slice, whose heading and text now speak of three runs on two days; the answer on the cost of a run has the new upper value of a closing run
+- `docs/improvements.md` (modified) — three entries: a review of a pull request as a whole outside the factory, three findings of a reading of the diff of pull request 57, and a check of the diagram of a briefing against its code; after the live check the first also names Copilot code review
 - `docs/work/master/task-log/task-27.6-diagram-in-pr-description.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -51,6 +54,11 @@ sequenceDiagram
 - `origin/factory/fq-55` at `6727c0e`: the logs of the tasks 2 and 4 with their briefings; `plan.md` by search; and, against the rule of a closing run, the code of the change: `time-tracking.ts`, the four new components, the detail view, the card, `ProjectService.updateIssue` and the button component
 - On the fork, through the API without a login: issue 55 with its 19 comments, pull request 57 with its body, its comments and its commits
 - Outside the repository: the checker and the fixture script of the session of Task 27.5
+
+- `.github/factory/live-check.sh` — its head; `.github/factory/results.md` — the section of the fourth slice, the answer on the cost of a run and "A run next to its limits"
+- On the fork, for the live check, through the API without a login: run 49766364898 with its jobs, pull request 57 after the run as Markdown and as the page renders it, the last comment of issue 55
+- With a login: the artifact `agent` of the run, of it `agent_usage.json` and the tool calls of `agent-session.jsonl`
+- The user's screenshot of the page of pull request 57
 
 ### Key Decisions
 
@@ -82,23 +90,40 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing that had been built.
 
+— session 2026-12-16, after the commit `d64e586`
+
+Decided by the user:
+
+- **The push of `d64e586`, with `f6a26b2` below it, and the live check on issue 55,** with one go-ahead for both.
+- **The diagrams stay as they are.** The user's look at the page, from a screenshot of the description: "looks good, I think". Nothing was named to change, and no cap on the number of diagrams was asked for.
+- **The record is a commit of its own,** as for the Tasks 27 and 27.5: the commit of the task is pushed.
+
+Made while recording:
+
+- **The fifth entry of "Decisions to confirm" is recorded and no rule follows.** The run listed "An empty input saves the estimate as null" (task 2, D3), which the run of Task 27.5 and every dry run left out. By the test of the skill a user would not notice it; the rule that an entry the agent cannot place is listed allows it. The session recommended the record alone, and the user went on with it: the entry of the improvements register on a mark for a decision in the task log names the cause.
+- **The credits are those of `agent_usage.json`,** read with a login, as the section of `results.md` says. The footer of gh-aw rounds them to 31.
+- **The answer on the cost of a run says "16 to 30"** for a closing run, where it said "16 to 27".
+- **"A run next to its limits" is not touched.** Its row of closing runs holds the five of the third slice; the Tasks 27 and 27.5 left it so.
+- **The row of `results.md` says that GitHub draws both diagrams,** on the user's screenshot. The API alone showed that the page holds both blocks as Mermaid sections.
+- **The entry of the register on a review outside the factory names Copilot code review as well.** The page of pull request 57 offers it under "Reviewers", which the screenshot shows.
+
+No correction is recorded for this part either.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - A closing run on logs with a diagram writes the part "How the parts work together" behind "What was done": per task with a diagram one line `Task <n>: <title> (as built|as planned)` and the block of the log, character for character. Seen in the dry runs A and B, by a checker.
-  - Where `Result` of a log holds a diagram next to the one of `Briefing`, the description shows the one of `Result`. Seen in dry run B, on a fixture.
-  - On logs without a diagram the description has no such part and no diagram. Seen in dry run C, on a fixture.
+  - A closing run on logs with a diagram writes the part "How the parts work together" behind "What was done": per task with a diagram one line `Task <n>: <title> (as built|as planned)` and the block of the log, character for character. Seen on pull request 57, checked by a script, and drawn by GitHub.
+  - Where `Result` of a log holds a diagram next to the one of `Briefing`, the description shows the one of `Result`. Seen in dry run B alone, on a fixture.
+  - On logs without a diagram the description has no such part and no diagram. Seen in dry run C alone, on a fixture.
 - **Plan deviations:**
   - Instruction 2, "one line that names the task" → the line also says `(as built)` or `(as planned)` → the user's decision after the question whether the logs are enough.
   - Instruction 1, "Read in the source" → read and run locally → the second stage writes a body anew, and what it does to a block shows faster in a run.
-  - Instruction 4, the live check → not run → it needs this commit on `origin/master` and the user's go-ahead.
-  - Key Locations → also `docs/improvements.md`, for three follow-ups; `.github/factory/results.md` is not touched, because no real run happened.
+  - Instruction 4, "says whether they help a first look" → the user said that it looks good; whether a long plan with many diagrams still helps was not asked.
+  - Key Locations → also `docs/improvements.md`, for three follow-ups.
   - Key Locations, "the logs of the tasks 2 and 4 …, their sections `Briefing`, read only" → the session also read the code of the work branch, to answer the user's question, and issue 55 and pull request 57 on the fork.
 - **Assumptions / choices:**
-  - The code of `github/gh-aw` at the tag `v1.2.2` is what a run executes. The lock file pins `github/gh-aw-actions/setup` at `53d0749`, commented `v1.2.2`; the two were not compared.
-  - The local run of stage 2 calls `updateBody`. The handler calls `buildUpdatedBody`, which adds `appendReportExecutionProvenance`; that step and `report_size.cjs` were not read.
-  - The agent of a run on GitHub copies a block as the subagents of the dry runs did.
-  - GitHub renders the block of a description as it renders the one of a log.
+  - The code of `github/gh-aw` at the tag `v1.2.2` is what a run executes. The lock file pins `github/gh-aw-actions/setup` at `53d0749`, commented `v1.2.2`; the two were not compared. The run on GitHub changed what the local run changed: the delimiter row of the table, and nothing else.
+  - The four cases in which gh-aw changes a label of a diagram are from the local run. No diagram of a run on GitHub held one.
 - **Scope notes:**
   - No script, no test, no workflow source and no lock file changed.
   - `docs/improvements.md` got three entries; two of them concern the application code of pull request 57 and a stage the factory does not have.
@@ -106,7 +131,7 @@ No correction is recorded: no review ran, and the user corrected nothing that ha
 - **Read next:**
   - `.github/skills/factory-close/SKILL.md`, "Body", the bullet "How the parts work together" — the five rules an agent follows, and whether `(as planned)` says enough to a reader.
   - `.github/factory/labels.md`, "The closing run", the paragraph that starts "A closing run copies a diagram" — the four cases of gh-aw, each from a local run and none from GitHub.
-  - This log, "Test Evidence", the table of the single lines — what the claim on gh-aw rests on.
+  - This log, the body of run 49766364898 — what a reader of pull request 57 has today.
 
 ### Test Evidence
 
@@ -218,19 +243,133 @@ Temporary files, all outside the repository and not removed: the script of the l
 
 Not tested: everything on GitHub, and with it whether the page of a pull request renders the two diagrams; a diagram of another kind than `sequenceDiagram`; whether a diagram still renders after gh-aw changed a label, which for the brackets of `(redacted)` in a flowchart is doubtful; a log with two Mermaid blocks in one section; a block with the fence `~~~`; a plan with many diagrams.
 
+— session 2026-12-16, after the commit `d64e586`
+
+The live check, on the fork, on 2026-12-16. Times are UTC. The push, the watch and the download of the artifact ran outside the session sandbox, the reads through the API inside it. The run ran the workflow of `origin/master` at `d64e586`.
+
+| Check | Run | Event | Kind | Duration | AI credits | Status at the end |
+|---|---|---|---|---|---|---|
+| `55 implement` | [49766364898](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49766364898) | `issues` | close | 8.1 min | 30.4 | `factory-status:review` |
+
+"Duration" is the time from the creation of the run, 09:40:16, to its last update, 09:48:23. The credits are those of `agent_usage.json`, 30.39462.
+
+- The push: `2d3ce1a..d64e586  master -> master`.
+- The watch: the issue went from `factory-status:review` to `factory-status:running` at 09:42:01 and back at 09:47:59. All eight jobs succeeded; the job `agent` ran from 09:42:05 to 09:46:12, 4.1 minutes.
+- Comments on the issue: "Started the closing run." at 09:41:59 and "The closing run wrote the description of pull request #57. Review the pull request." at 09:47:55.
+- The session has seven tool calls: `skill` with `factory-close`; a shell call that restores `.github/skills`, switches to the work branch, prints the head and lists the work root with the sizes of its files; a shell call that reads `plan.md` and every file of `task-log/` with one `cat`; three calls of `view` on the file that held the output of that `cat`; and `safeoutputs-update_pull_request` with the number 57, the title and a body of 9,657 characters, and no other argument.
+- Pull request 57 afterwards: "[factory] Time tracking for issues", an open draft against `master` at `6727c0e`, `updated_at` 09:47:39. Its body has 84 lines and 10,666 characters with gh-aw's footer.
+- The checker on that body, against the logs of `origin/factory/fq-55`: no difference. It found the goal and the diagrams of the tasks 2 and 4, each `as planned`. Beyond what it covered in Task 27.5, that is: the heading of the new part behind "What was done", the two lines `Task <n>: <title> (as planned)`, and each Mermaid block equal to the block of `Briefing` of its log.
+- What gh-aw changed, as the difference between the body in the call of the agent and the body of the pull request: the delimiter row of the table, `|---|` to `| --- |`, and the footer below `Fixes #55`. Nothing in a diagram.
+- The page as GitHub renders it, read through the API: two sections of the type `mermaid` and one table.
+- The goal, written by a run on GitHub for the first time: "Users see and edit the estimate, time spent and time remaining of an issue in the detail view, and see the estimate on the board card. Not part of it: the dialog for a new issue, sums per column."
+- "What was done" has five bullets, one per task. The run of Task 27.5 had four.
+- "Decisions to confirm" has five entries: the four of Task 27.5 and "An empty input saves the estimate as null" (task 2, D3).
+- The lines of the criterion and of the findings hold `issue`, `undefined` and `SimpleChange` without the backticks of their logs. The agent wrote them so; the body of its call has none either.
+
+The user's look at the page, from a screenshot of the description down to "Findings not fixed": both sequence diagrams are drawn, each below the line of its task with `(as planned)`, with their four participants and their four messages. The user: "looks good, I think". The buttons GitHub lays over a diagram cover a corner of its last participant. The page offers Copilot as a reviewer.
+
+The body the run wrote, without gh-aw's footer. Every link is cut to its last segment here.
+
+`````markdown
+Users see and edit the estimate, time spent and time remaining of an issue in the detail view, and see the estimate on the board card. Not part of it: the dialog for a new issue, sums per column.
+
+The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs.
+
+## What was done
+
+- One function computes the bar fill and the left and right texts of time tracking from the three values (Task 1)
+- The detail view has the field "Original estimate (hours)" that saves on blur and ignores invalid values (Task 2)
+- The detail view shows the "Time tracking" section with bar, "logged" text and "remaining" or "estimated" text (Task 3)
+- A click on the section opens a dialog to edit time spent and time remaining, with Done and Cancel (Task 4)
+- The board card shows the estimate as "(n)h" next to the issue key (Task 5)
+
+## How the parts work together
+
+Task 2: Add the "Original estimate (hours)" field to the detail view (as planned)
+
+```mermaid
+sequenceDiagram
+  participant F as IssueEstimateComponent
+  participant S as ProjectService
+  participant St as Store
+  participant D as IssueDetailComponent
+  F->>S: blur: updateIssue({...issue, estimate})
+  S->>St: update issue
+  St-->>D: new issue
+  D-->>F: [issue] input, ngOnChanges rebuilds control
+```
+
+Task 4: Edit time spent and time remaining in a dialog (as planned)
+
+```mermaid
+sequenceDiagram
+  participant S as IssueTimeTrackingComponent
+  participant D as IssueDetailComponent
+  participant M as IssueTimeTrackingModalComponent
+  participant P as ProjectService
+  S->>D: clicked
+  D->>M: NzModalService.create(nzData: issue)
+  M->>P: updateIssue({...issue, timeSpent, timeRemaining})
+  P-->>S: store updates the issue input
+```
+
+## Decisions to confirm
+
+- Plan: A dialog with a Cancel button and blocked save on invalid input was added: the spec names only "Done". ([creation log](…/docs-plan-creation.md))
+- Task 1: A remaining time of 0 counts as a remaining time; time spent 0 counts as none: only empty means "without". ([D3](…/task-1-time-tracking-function.md#own-decisions))
+- Task 2: An invalid estimate is not saved and the field is reset to the issue's value, with no error mark. ([D2](…/task-2-estimate-field.md#own-decisions))
+- Task 2: An empty input saves the estimate as null. ([D3](…/task-2-estimate-field.md#own-decisions))
+- Task 5: An estimate of 0 counts as no estimate, so the card shows nothing. ([D2](…/task-5-card-estimate.md#own-decisions))
+
+## Not verified
+
+19 of 20 acceptance criteria passed.
+
+- Task 4, T4-AC-05, partial: After saving, the section shows the new texts and bar fill. The store updates the issue input as in Task 3; not tested in the dialog spec.
+
+## Findings not fixed
+
+- Declined, Task 1, F2: Briefing shows optional parameters, code requires them. Theoretical reach; the briefing is never rewritten, and the parameters accept undefined.
+- Declined, Task 3, F1: the spec checks component state, not the rendered template. Theoretical and low benefit; the repository's specs test components without TestBed.
+- Declined, Task 3, F2: unused import SimpleChange in the spec. Tidiness only.
+
+Fixed and not listed: 4 findings of the reviews, 2 of the quality checks.
+
+## Where to find the rest
+
+| Task | Commit | Decisions | Review findings | Quality findings | Acceptance | Gate |
+| --- | --- | --- | --- | --- | --- | --- |
+| [1 Add the time tracking calculation function](…/task-1-time-tracking-function.md) | [59fc2ab](…/59fc2ab36d02e5df7a153f93edd5d5322388f16a) | [3](…/task-1-time-tracking-function.md#own-decisions) | [1 declined, 1 fixed](…/task-1-time-tracking-function.md#review-findings) | [none](…/task-1-time-tracking-function.md#quality-findings) | [5 of 5](…/task-1-time-tracking-function.md#acceptance-coverage) | GREEN |
+| [2 Add the "Original estimate (hours)" field to the detail view](…/task-2-estimate-field.md) | [607422e](…/607422e938ff49ec3c2e79e65adaf199f3dda8fc) | [5](…/task-2-estimate-field.md#own-decisions) | [1 fixed](…/task-2-estimate-field.md#review-findings) | [1 fixed](…/task-2-estimate-field.md#quality-findings) | [4 of 4](…/task-2-estimate-field.md#acceptance-coverage) | GREEN |
+| [3 Show the "Time tracking" section in the detail view](…/task-3-time-tracking-section.md) | [5bdacc7](…/5bdacc713ff33eacf7bd2d9a7c17a3799abafcb0) | [3](…/task-3-time-tracking-section.md#own-decisions) | [2 declined, 1 fixed](…/task-3-time-tracking-section.md#review-findings) | [none](…/task-3-time-tracking-section.md#quality-findings) | [4 of 4](…/task-3-time-tracking-section.md#acceptance-coverage) | GREEN |
+| [4 Edit time spent and time remaining in a dialog](…/task-4-time-tracking-dialog.md) | [1653adc](…/1653adca8d8e4c8c63e408793c003db27f1d1855) | [2](…/task-4-time-tracking-dialog.md#own-decisions) | [1 fixed](…/task-4-time-tracking-dialog.md#review-findings) | [1 fixed](…/task-4-time-tracking-dialog.md#quality-findings) | [4 of 5](…/task-4-time-tracking-dialog.md#acceptance-coverage) | GREEN |
+| [5 Show the estimate on the board card](…/task-5-card-estimate.md) | [6727c0e](…/6727c0eadd2d2ae04ba7b25c10d5170fee4258cb) | [3](…/task-5-card-estimate.md#own-decisions) | [none](…/task-5-card-estimate.md#review-findings) | [none](…/task-5-card-estimate.md#quality-findings) | [2 of 2](…/task-5-card-estimate.md#acceptance-coverage) | GREEN |
+
+Every task with its acceptance criteria: [plan](…/plan.md). The choices of the plan runs: [creation log](…/docs-plan-creation.md).
+
+Fixes #55
+`````
+
+On the final state of the tree, which differs from `d64e586` in `results.md`, in one clause of `docs/improvements.md` and in this log: `node --test .github/factory/*.test.mjs` → `tests 160`, `pass 160`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0.
+
+Temporary files: the output of the watch, the artifact `agent` of the run and the bodies of pull request 57 lie in the scratchpad of the session under `t276/`, outside the repository.
+
+Not tested: a diagram in `Result` and a plan without a diagram in a run on GitHub; a diagram whose label gh-aw changes, on GitHub; a diagram of another kind than `sequenceDiagram`; a plan with many diagrams; a link of the table followed in a browser.
+
 ### Acceptance Coverage
 
-- **T27.6-AC-01** — partial: seen in the dry runs A and B and after a local run of gh-aw's two stages, by the checker; no automated test. Each diagram stands below the line of its task and equals the block of its log. Not seen: a run on GitHub, and the diagrams rendered.
-- **T27.6-AC-02** — partial: seen in dry run B, on a fixture: the description shows the diagram of `Result` of task 4, marked `as built`, and not the one of its `Briefing`. The logs of issue 55 hold no such log, so the live check cannot show it.
-- **T27.6-AC-03** — partial: seen in dry run C, on a fixture: no part and no diagram. No run on GitHub on a plan without a diagram.
-- **XC-24** (contribution) — skipped for now, on purpose: no real run happened. The row of `.github/factory/results.md` comes with the live check.
+- **T27.6-AC-01** — partial: verified live, no automated test. The description that run 49766364898 wrote shows the diagrams of the tasks 2 and 4, each below the line of its task; the checker found each equal to the block of its log, and the user's screenshot shows both drawn.
+- **T27.6-AC-02** — partial: seen in dry run B alone, on a fixture: the description shows the diagram of `Result` of task 4, marked `as built`, and not the one of its `Briefing`. The logs of issue 55 hold no diagram in a `Result`, so the live check could not show it.
+- **T27.6-AC-03** — partial: seen in dry run C alone, on a fixture: no part and no diagram. No run on GitHub on a plan without a diagram followed the new skill.
+- **XC-24** (contribution) — the closing run 49766364898 is a row of `.github/factory/results.md`.
 
 ### Open Issues
 
-- The live check of instruction 4 has not run: `factory:implement` on issue 55 after the push, the user's look at the two diagrams on the page of pull request 57, the row in `results.md`. The same run is the first on GitHub to write the goal of the work, which Task 27.5 left open (→ Task 27.6, a second wrap-up after the run)
 - Promoted: a review of a factory pull request as a whole, outside the factory (→ improvements register)
 - Promoted: three findings of a reading of the diff of pull request 57 that no task log holds (→ improvements register)
 - Promoted: nothing compares the diagram of a briefing with the code of its task (→ improvements register)
+
+Closed by the live check: the run on issue 55 that this section named, and with it the goal of the work in a run on GitHub, which Task 27.5 had left open.
 
 ### Context for Next Task
 
@@ -238,46 +377,48 @@ What a later task builds on:
 
 - A body has six parts where a log holds a diagram, and five otherwise: `## What was done`, `## How the parts work together`, `## Decisions to confirm`, `## Not verified`, `## Findings not fixed` and `## Where to find the rest`. The goal and the paragraph of fixed words stand in front, `Fixes #<issue>` at the end.
 - An entry of the new part is the line `Task <n>: <title> (as built)` or `(as planned)`, a blank line and the block.
-- Of `Briefing` the agent reads the Mermaid block alone, and only where `Result` holds none.
+- Of `Briefing` the agent reads the Mermaid block alone, and only where `Result` holds none. In the run on GitHub the agent read every file of the work root in full with one `cat`.
 - A part that a later task adds passes gh-aw's two stages. Outside a fenced block the sanitizer turns a word in angle brackets into a tag; inside one it changes addresses, `data:` and its like, character references and compatibility characters. Stage 2 parses the body into blocks and writes it anew, so the Markdown that reaches the page is gh-aw's and not the agent's, as the delimiter row of the table shows.
 - A change of the skill needs no recompile, and a run loads the skill of `origin/master`.
 
-For the live check:
+For the next closing run on issue 55:
 
-- Push `master` first: `origin/master` is at `2d3ce1a`, and the local `master` holds `f6a26b2`, the goal of Task 27.5, and then the commit of this task.
-- `./.github/factory/live-check.sh lutzleonhardt/jira-clone-angular 55 implement`. A closing run took 8.2 minutes and 27.2 AI credits on 2026-12-15, and it replaces the body of pull request 57; the body of run 49531704690 is in the log of Task 27.5.
-- The checker says what a body breaks: `t276-check.py <repository> origin/factory/fq-55 55 <body file> <task>=<hash>,…`, in the scratchpad of this session under `t276/`. It takes a body with or without gh-aw's footer and prints the goal and the diagrams it found.
-- Look at the first paragraph, at the two lines `(as planned)` and at the two diagrams as the page renders them; the user says whether they help a first look.
+- The checker says what a body breaks: `t276-check.py <repository> origin/factory/fq-55 55 <body file> <task>=<hash>,…`, in the scratchpad of this session under `t276/`. It takes a body with or without gh-aw's footer and prints the goal and the diagrams it found. A part that a later task adds to a body needs a line in it. It does not count the entries of "Decisions to confirm".
+- A closing run took 8.1 minutes and 30.4 AI credits here. It replaces the body of pull request 57; the body of run 49766364898 is in this log.
+
+State of the fork after the check:
+
+- `origin/master` is at `d64e586`; the record of the live check is local and not committed.
+- Issue 55 carries `factory-status:review`, and pull request 57 has the description of run 49766364898. The other issues and pull requests were not touched.
 
 Gotchas:
 
 - In zsh, `git show $B:src/app/…` does not read a file: `:s` behind a parameter is a substitution, and git gets the bare ref and shows its head commit. Write the ref out or put the argument in quotes with `${B}`.
 - The permission layer of the session refused a command that held `rm -rf` and a `git clone` of gh-aw. Single files through `raw.githubusercontent.com` worked.
 - A dry run leaves its workspace on the local branch `factory/fq-55`; put it back on `master` before the next run, and copy the changed skill to the place outside it.
-- A dry run with a subagent shows whether a text can be followed, not whether a run follows it.
-- `git push` and `gh` need a command outside the session sandbox; `curl` reads of the public API work inside it.
+- A dry run with a subagent shows whether a text can be followed, not whether a run follows it: the run on GitHub listed a decision that no dry run had listed.
+- `git push`, `gh` and the script `live-check.sh` need a command outside the session sandbox; `curl` reads of the public API work inside it. Write the output of the watch to a file and read its first lines before waiting for the run.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/labels.md             |  3 +++
- .github/skills/factory-close/SKILL.md | 32 ++++++++++++++++++++++++++------
- docs/improvements.md                  |  3 +++
- 3 files changed, 32 insertions(+), 6 deletions(-)
+ .github/factory/results.md                         |   9 +-
+ docs/improvements.md                               |   2 +-
+ .../task-27.6-diagram-in-pr-description.md         | 204 +++++++++++++++++----
+ 3 files changed, 176 insertions(+), 39 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/labels.md
- M .github/skills/factory-close/SKILL.md
+ M .github/factory/results.md
  M docs/improvements.md
-?? docs/work/master/task-log/task-27.6-diagram-in-pr-description.md
+ M docs/work/master/task-log/task-27.6-diagram-in-pr-description.md
 ```
 
-HEAD is `f6a26b2`, one commit ahead of `origin/master` at `2d3ce1a`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `d64e586`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
