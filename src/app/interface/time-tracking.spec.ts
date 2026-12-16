@@ -35,6 +35,16 @@ describe('getTimeTracking', () => {
     expect(result.rightText).toBe('0h remaining');
   });
 
+  it('counts an estimate of 0 as no estimate without remaining time', () => {
+    const result = getTimeTracking(0, 3, null);
+    expect(result.rightText).toBe('');
+    expect(result.fillPercent).toBe(0);
+  });
+
+  it('shows the remaining time over an estimate of 0', () => {
+    expect(getTimeTracking(0, 3, 2).rightText).toBe('2h remaining');
+  });
+
   it('never yields NaN or Infinity', () => {
     const values = [undefined, null, 0, 5];
     for (const e of values) {

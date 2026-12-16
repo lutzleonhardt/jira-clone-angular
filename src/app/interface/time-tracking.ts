@@ -8,6 +8,8 @@ type Hours = number | null | undefined;
 
 const isSet = (value: Hours): value is number => typeof value === 'number' && Number.isFinite(value);
 
+const hasEstimate = (value: Hours): value is number => isSet(value) && value > 0;
+
 function toPercent(part: number, whole: number): number {
   if (whole <= 0) {
     return 0;
@@ -15,28 +17,26 @@ function toPercent(part: number, whole: number): number {
   return Math.min(100, Math.max(0, (part / whole) * 100));
 }
 
+function getFillPercent(estimate: Hours, spent: number, timeRemaining: Hours): number {
+  if (isSet(timeRemaining)) {
+    return toPercent(spent, spent + Math.max(0, timeRemaining));
+  }
+  return hasEstimate(estimate) ? toPercent(spent, estimate) : 0;
+}
+
+function getRightText(estimate: Hours, timeRemaining: Hours): string {
+  if (isSet(timeRemaining)) {
+    return `${timeRemaining}h remaining`;
+  }
+  return hasEstimate(estimate) ? `${estimate}h estimated` : '';
+}
+
 export function getTimeTracking(estimate: Hours, timeSpent: Hours, timeRemaining: Hours): TimeTracking {
   const spent = isSet(timeSpent) && timeSpent > 0 ? timeSpent : 0;
-  const hasRemaining = isSet(timeRemaining);
-  const hasEstimate = isSet(estimate);
-
-  let fillPercent = 0;
-  if (hasRemaining) {
-    fillPercent = toPercent(spent, spent + Math.max(0, timeRemaining));
-  } else if (hasEstimate) {
-    fillPercent = toPercent(spent, estimate);
-  }
-
-  let rightText = '';
-  if (hasRemaining) {
-    rightText = `${timeRemaining}h remaining`;
-  } else if (hasEstimate) {
-    rightText = `${estimate}h estimated`;
-  }
 
   return {
-    fillPercent,
+    fillPercent: getFillPercent(estimate, spent, timeRemaining),
     leftText: spent > 0 ? `${spent}h logged` : 'No time logged',
-    rightText
+    rightText: getRightText(estimate, timeRemaining)
   };
 }
