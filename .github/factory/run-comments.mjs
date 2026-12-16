@@ -2,6 +2,7 @@
 // step read the facts and post the text.
 // Tested through the steps: node --test .github/factory/transition-run.test.mjs
 
+import { planBlocks } from './plan-blocks.mjs';
 import { BLOCKED, RUNNING, isTaskCommit, planProgress } from './transitions.mjs';
 
 export const IGNORED_COMMENT =
@@ -21,12 +22,22 @@ const END_FAILED_COMMENT =
   'The end step of this run failed, so the factory does not know what the run reached, and the ' +
   `issue is now \`${BLOCKED}\`. Read the pull request and the work branch, then apply the ` +
   'command that fits: it need not be the command of this run.';
+const APPROVE_PLAN_COMMENT =
+  'Apply `factory:implement` to approve the plan and start its open tasks.';
+const ANSWER_OR_ACCEPT_COMMENT =
+  'Answer a question in a comment on this issue and apply `factory:plan`, or apply ' +
+  '`factory:implement` to accept the proposals and start the open tasks.';
 
-// A comment holds at most 65,536 characters. These two bounds keep the task list far below it.
+// A comment holds at most 65,536 characters. These bounds keep what a plan puts into one far
+// below it: its tasks, and the entries of each of its two blocks.
 const MAX_LISTED_TASKS = 50;
 const MAX_TITLE_LENGTH = 120;
+const MAX_LISTED_ENTRIES = 20;
+const MAX_ENTRY_LENGTH = 400;
 
 /** @typedef {import('./github-access.mjs').IssueFacts} IssueFacts */
+/** @typedef {import('./plan-blocks.mjs').PlanDecision} PlanDecision */
+/** @typedef {import('./plan-blocks.mjs').PlanQuestion} PlanQuestion */
 /** @typedef {import('./transitions.mjs').EndDecision} EndDecision */
 /** @typedef {import('./transitions.mjs').Task} Task */
 /** @typedef {import('./transition-run.mjs').EndedRun} EndedRun */
@@ -92,17 +103,48 @@ function closingRunText(decision, run, facts) {
   return `${written} Review the pull request.`;
 }
 
-// A title is text of the work branch, and this comment is posted with the token of the job. As a
-// code span the title mentions nobody and forms no link.
-function titleSpan(title) {
-  const plain = title.replaceAll('`', "'");
-  const short = plain.length > MAX_TITLE_LENGTH ? `${plain.slice(0, MAX_TITLE_LENGTH)}…` : plain;
+// Text of a plan is text of the work branch, and the comment that shows it is posted with the
+// token of the job. As a code span the text mentions nobody and forms no link.
+/** @param {string} text @param {number} maxLength */
+function codeSpan(text, maxLength) {
+  const plain = text.replaceAll('`', "'");
+  const short = plain.length > maxLength ? `${plain.slice(0, maxLength)}…` : plain;
   return `\`${short}\``;
+}
+
+/**
+ * @param {string[]} lines
+ * @param {number} max
+ * @returns {string[]} the first lines, and a line that says how many follow them
+ */
+function firstLines(lines, max) {
+  const unlisted = lines.length - max;
+  return unlisted > 0 ? [...lines.slice(0, max), `- … and ${unlisted} more`] : lines;
 }
 
 /** @param {Task} task */
 function taskLine({ number, title }) {
-  return title === '' ? `- Task ${number}` : `- Task ${number}: ${titleSpan(title)}`;
+  if (title === '') {
+    return `- Task ${number}`;
+  }
+  return `- Task ${number}: ${codeSpan(title, MAX_TITLE_LENGTH)}`;
+}
+
+/** @param {PlanDecision} decision */
+function decisionLine({ id, text, commentUrl }) {
+  const line = `- ${id}: ${codeSpan(text, MAX_ENTRY_LENGTH)}`;
+  return commentUrl === null ? line : `${line} ([comment](${commentUrl}))`;
+}
+
+/** @param {PlanQuestion} question */
+function questionLine({ id, question, proposal }) {
+  const line = `- ${id}: ${codeSpan(question, MAX_ENTRY_LENGTH)}`;
+  return proposal === '' ? line : `${line}\n  Proposal: ${codeSpan(proposal, MAX_ENTRY_LENGTH)}`;
+}
+
+/** @param {string} heading @param {string[]} entries @returns {string[]} nothing for no entry */
+function blockLines(heading, entries) {
+  return entries.length === 0 ? [] : ['', heading, '', ...firstLines(entries, MAX_LISTED_ENTRIES)];
 }
 
 // The address ends with the name of the log, which the access to GitHub has checked.
@@ -122,13 +164,21 @@ function planReadyText(run, facts) {
     const nothing = 'The plan of this issue names no task, so `factory:implement` starts nothing.';
     return `${nothing}\n\n${where}`;
   }
-  const listed = tasks.slice(0, MAX_LISTED_TASKS).map(taskLine);
-  const unlisted = tasks.length - listed.length;
-  const more = unlisted > 0 ? [`- … and ${unlisted} more`] : [];
   const count = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
-  const approve = 'Apply `factory:implement` to approve the plan and start its open tasks.';
-  const list = [`The plan of this issue has ${count}:`, '', ...listed, ...more];
-  return [...list, '', `${where} ${approve}`].join('\n');
+  const { decisions, questions } = planBlocks(facts.planText, run.repoUrl);
+  const next = questions.length === 0 ? APPROVE_PLAN_COMMENT : ANSWER_OR_ACCEPT_COMMENT;
+  return [
+    `The plan of this issue has ${count}:`,
+    '',
+    ...firstLines(tasks.map(taskLine), MAX_LISTED_TASKS),
+    ...blockLines('Decisions the plan records:', decisions.map(decisionLine)),
+    ...blockLines(
+      'Open questions, each with the proposal its tasks are written on:',
+      questions.map(questionLine)
+    ),
+    '',
+    `${where} ${next}`
+  ].join('\n');
 }
 
 /** @returns {string | null} what the run reached, null for a run without an agent */

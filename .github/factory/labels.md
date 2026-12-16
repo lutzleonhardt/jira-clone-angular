@@ -34,7 +34,7 @@ The decision is the script [`transitions.mjs`](transitions.mjs). Each command ha
 
 | How a plan run ends | Status | What follows |
 |---|---|---|
-| The plan is on the branch of the open pull request, and the branch has a new commit | `factory-status:your-turn` | A comment lists the tasks by number and title and links the plan and the pull request. Apply `factory:implement` to approve the plan, or `factory:plan` to change it first. |
+| The plan is on the branch of the open pull request, and the branch has a new commit | `factory-status:your-turn` | A comment lists the tasks by number and title, then the decisions and the open questions of the plan, and links the plan and the pull request. Apply `factory:implement` to approve the plan, or `factory:plan` to change it first. |
 | Anything else | `factory-status:blocked` | A comment links the run. Apply `factory:plan` to retry. |
 
 Applying `factory:implement` is the approval of a plan: it starts the chain of task runs below. A plan whose tasks are all done cannot be planned again; the command is rejected with a comment.
@@ -56,6 +56,13 @@ The plan is the memory of the plan runs:
 - **`## Comments read`,** the last section: every comment a plan run read, by its link, also one that changed nothing.
 
 A run acts on a comment once: the next run leaves out what `## Comments read` names. That holds after an edit of the comment as well, because its link stays. To correct a comment, write a new one.
+
+The comment at the end of a plan run shows the first two blocks below its list of tasks, so that what a human has to decide stands on the issue:
+
+- **Every decision that holds,** with a link to its comment. A decision that a later one replaced has no line.
+- **Every open question,** with its proposal. The comment then closes with the two ways on: answer a question in a comment on the issue and apply `factory:plan`, or apply `factory:implement` to accept the proposals and start the tasks.
+
+A plan without an entry in either block gets the comment without them. Text of a plan stands in that comment as code, so it mentions nobody and forms no link. The link to the comment of a decision is built by the script, and only when the plan names a comment of this repository; any other link stays text. Each block lists its first 20 entries and each entry its first 400 characters, a question and its proposal counted apart; the plan holds the rest.
 
 A plan run that finds nothing to change makes no commit: the plan names every comment, and the issue asks for nothing the plan lacks. Its agent says so in a comment, and the run ends by the row "Anything else" of the first table although nothing failed. A retry changes nothing then; comment or edit the text of the issue first.
 

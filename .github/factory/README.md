@@ -17,7 +17,7 @@ Only actors with the role admin, maintainer or write start a run. The run works 
 
 ## Planning an issue
 
-Apply `factory:plan` to an issue. The plan run takes the title and the text of the issue as the spec of the work, reads the comments of the issue, and cuts both into tasks. It commits `docs/work/fq-<number>/plan.md` and the log of the plan's creation on the branch `factory/fq-<number>`, and the first plan run of an issue opens a draft pull request for them. The issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request.
+Apply `factory:plan` to an issue. The plan run takes the title and the text of the issue as the spec of the work, reads the comments of the issue, and cuts both into tasks. It commits `docs/work/fq-<number>/plan.md` and the log of the plan's creation on the branch `factory/fq-<number>`, and the first plan run of an issue opens a draft pull request for them. The issue gets `factory-status:your-turn` and a comment that lists the tasks, the decisions and the open questions of the plan and links the plan and the pull request.
 
 - **To approve the plan,** apply `factory:implement`: it starts the chain of the next section.
 - **To change the plan first,** comment on the issue and apply `factory:plan` again: the run works in the comments the plan does not name yet and adds one commit with the changed plan to the same pull request. Editing the text of the issue works as well, and so does editing `plan.md` on the work branch.
@@ -112,6 +112,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
 | [`run-comments.mjs`](run-comments.mjs) | The wording of the comments a run leaves on its issue. |
+| [`plan-blocks.mjs`](plan-blocks.mjs) | Reads the decisions and the open questions of a plan, the two blocks a plan run writes above its tasks, for the comment at the end of that run. |
 | [`run-costs.mjs`](run-costs.mjs) | The sentence on the cost of the runs before a closing run: how many there were and the sum of their AI credits, read from the comments on the issue. |
 | [`bootstrap.sh`](bootstrap.sh) | Brings the GitHub configuration of a repository to the state the factory needs and prints it. |
 | [`compile.sh`](compile.sh) | Compiles the workflow sources. |

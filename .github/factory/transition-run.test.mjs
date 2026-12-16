@@ -23,6 +23,7 @@ const REVIEW = 'factory-status:review';
 const LABELED = { trigger: 'label', command: 'factory:implement' };
 const PLAN_LABELED = { trigger: 'label', command: 'factory:plan' };
 const DISPATCHED = { trigger: 'dispatch', command: null };
+const REPO_URL = 'https://github.com/owner/repo';
 const RUN_URL = 'https://github.com/owner/repo/actions/runs/1';
 const RUN_LINK = `[Factory implement #7](${RUN_URL})`;
 const PLAN_URL = 'https://github.com/owner/repo/blob/factory/fq-7/docs/work/fq-7/plan.md';
@@ -91,6 +92,7 @@ function end(issueFacts, run, writer = recorder()) {
     headBefore: '',
     runLink: RUN_LINK,
     planLink: PLAN_LINK,
+    repoUrl: REPO_URL,
     taskLogUrl: null,
     closing: null,
     usage: null,
@@ -497,6 +499,191 @@ describe('end step of a plan run', () => {
   test('a plan run dispatches nothing', () => {
     const writes = end(planned(), { kind: 'plan', context: {} });
     assert.deepEqual(writes.map((write) => Object.keys(write)[0]), ['labels', 'comment']);
+  });
+});
+
+describe('comment of a plan run on a plan with decisions and open questions', () => {
+  const COMMENT_URL = `${REPO_URL}/issues/7#issuecomment-123`;
+  const DECISION =
+    '- **PD-01** — 2026-12-16 — The field shows an error. Tasks: 1, 2. Answers OQ-01. ' +
+    `From: ${COMMENT_URL}`;
+  const DECISION_LINE =
+    '- PD-01: `2026-12-16 — The field shows an error. Tasks: 1, 2. Answers OQ-01.` ' +
+    `([comment](${COMMENT_URL}))`;
+  const QUESTION =
+    '- **OQ-02** — What does the field do on blur? Proposal: it keeps the text. Tasks: 2.';
+  const APPROVE = 'Apply `factory:implement` to approve the plan and start its open tasks.';
+  const ANSWER_OR_ACCEPT =
+    'Answer a question in a comment on this issue and apply `factory:plan`, or apply ' +
+    '`factory:implement` to accept the proposals and start the open tasks.';
+
+  // A plan as `plan-run` writes it: both blocks above the first task, `none` for no entry.
+  const planWith = (decisions, questions, tasks = PLAN_TEXT.split('\n').slice(2)) =>
+    [
+      '# Plan',
+      '',
+      '## Decisions',
+      '',
+      ...(decisions.length === 0 ? ['none'] : decisions),
+      '',
+      '## Open questions',
+      '',
+      ...(questions.length === 0 ? ['none'] : questions),
+      '',
+      ...tasks
+    ].join('\n');
+
+  const commentOn = (planText) => {
+    const planned = facts({
+      labels: [RUNNING],
+      pullRequest: 14,
+      planText,
+      commits: PLAN_COMMITTED
+    });
+    return end(planned, { kind: 'plan' })[1].comment;
+  };
+
+  // The lines of the comment between the list of the tasks and the closing words.
+  const blockLinesOf = (comment) =>
+    comment.split('\n').filter((line) => /^(- (PD|OQ)-|  Proposal: )/.test(line));
+
+  test('T30-AC-01: below the tasks it lists the decisions and the questions with proposals', () => {
+    assert.equal(
+      commentOn(planWith([DECISION], [QUESTION])),
+      [
+        'The plan of this issue has 2 tasks:',
+        '',
+        '- Task 1: `Add the model`',
+        '- Task 2: `Add the view`',
+        '',
+        'Decisions the plan records:',
+        '',
+        DECISION_LINE,
+        '',
+        'Open questions, each with the proposal its tasks are written on:',
+        '',
+        '- OQ-02: `What does the field do on blur?`',
+        '  Proposal: `it keeps the text. Tasks: 2.`',
+        '',
+        `Read ${PLAN_LINK} in pull request #14. ${ANSWER_OR_ACCEPT}`,
+        '',
+        `Run: ${RUN_LINK}`
+      ].join('\n')
+    );
+  });
+
+  test('T30-AC-02: an entry with a mention, a link or markup is listed as literal text', () => {
+    const hostile = 'Ask @octocat, see [the docs](https://example.test), `code` and <b>bold</b>';
+    const comment = commentOn(
+      planWith(
+        [`- **PD-01** — ${hostile}. Tasks: 1.`],
+        [`- **OQ-01** — ${hostile}? Proposal: ${hostile}. Tasks: 2.`]
+      )
+    );
+    const literal = "Ask @octocat, see [the docs](https://example.test), 'code' and <b>bold</b>";
+    assert.deepEqual(blockLinesOf(comment), [
+      `- PD-01: \`${literal}. Tasks: 1.\``,
+      `- OQ-01: \`${literal}?\``,
+      `  Proposal: \`${literal}. Tasks: 2.\``
+    ]);
+  });
+
+  test('T30-AC-02: a decision links its comment when that is one of the repository', () => {
+    const linked = [
+      `${REPO_URL}/issues/7#issuecomment-123`,
+      `${REPO_URL}/pull/14#issuecomment-124`,
+      `${REPO_URL}/pull/14#pullrequestreview-125`,
+      `${REPO_URL}/pull/14#discussion_r126`
+    ];
+    const notLinked = [
+      'https://github.com/other/repo/issues/7#issuecomment-123',
+      'https://example.test/owner/repo/issues/7#issuecomment-123',
+      `${REPO_URL}-fork/issues/7#issuecomment-123`,
+      `${REPO_URL}/issues/7`,
+      `${REPO_URL}/issues/7#issuecomment-123)[more](https://example.test`,
+      `${REPO_URL}/issues/7#issuecomment-123 and more`
+    ];
+    for (const link of linked) {
+      const [line] = blockLinesOf(commentOn(planWith([`- **PD-01** — Holds. From: ${link}`], [])));
+      assert.equal(line, `- PD-01: \`Holds.\` ([comment](${link}))`);
+    }
+    // Such a link stays text of the entry, inside its code span.
+    for (const link of notLinked) {
+      const [line] = blockLinesOf(commentOn(planWith([`- **PD-01** — Holds. From: ${link}`], [])));
+      assert.equal(line, `- PD-01: \`Holds. From: ${link}\``);
+    }
+  });
+
+  test('T30-AC-02: long entries are cut, and each block lists its first twenty entries', () => {
+    const id = (index) => String(index + 1).padStart(2, '0');
+    const link = `${REPO_URL}/pull/${'9'.repeat(20)}#pullrequestreview-${'9'.repeat(20)}`;
+    const decisions = Array.from(
+      { length: 23 },
+      (_, index) => `- **PD-${id(index)}** — ${'d'.repeat(3000)} From: ${link}`
+    );
+    const questions = Array.from(
+      { length: 23 },
+      (_, index) => `- **OQ-${id(index)}** — ${'q'.repeat(3000)} Proposal: ${'p'.repeat(3000)}`
+    );
+    const tasks = Array.from(
+      { length: 53 },
+      (_, index) => `## Task ${index + 1}: ${'x'.repeat(200)}`
+    );
+    const comment = commentOn(planWith(decisions, questions, tasks));
+    const lastDecision = `- PD-20: \`${'d'.repeat(400)}…\` ([comment](${link}))`;
+    assert.ok(comment.includes(`${lastDecision}\n- … and 3 more\n`));
+    const lastQuestion = `- OQ-20: \`${'q'.repeat(400)}…\`\n  Proposal: \`${'p'.repeat(400)}…\``;
+    assert.ok(comment.includes(`${lastQuestion}\n- … and 3 more\n`));
+    assert.ok(!comment.includes('PD-21') && !comment.includes('OQ-21'));
+    // A comment on GitHub holds at most 65,536 characters.
+    assert.ok(comment.length < 65536, `${comment.length} characters`);
+  });
+
+  test('T30-AC-03: with an open question it says how to answer and what accepts it', () => {
+    const comment = commentOn(planWith([], [QUESTION]));
+    assert.ok(!comment.includes('Decisions the plan records:'));
+    assert.ok(
+      comment.endsWith(
+        `Read ${PLAN_LINK} in pull request #14. ${ANSWER_OR_ACCEPT}\n\nRun: ${RUN_LINK}`
+      )
+    );
+  });
+
+  test('T30-AC-03: without an open question it ends as a comment without the blocks', () => {
+    const comment = commentOn(planWith([DECISION], []));
+    assert.ok(comment.includes(`\n\nDecisions the plan records:\n\n${DECISION_LINE}\n\nRead `));
+    assert.ok(!comment.includes('Open questions'));
+    assert.ok(
+      comment.endsWith(`Read ${PLAN_LINK} in pull request #14. ${APPROVE}\n\nRun: ${RUN_LINK}`)
+    );
+  });
+
+  test('T30-AC-04: blocks without an entry leave the comment as for a plan without them', () => {
+    assert.equal(commentOn(planWith([], [])), commentOn(PLAN_TEXT));
+  });
+
+  test('a decision that a later one replaced has no line', () => {
+    const replaced = `- **PD-01** (replaced by PD-02) — Held once. From: ${COMMENT_URL}`;
+    const comment = commentOn(planWith([replaced, '- **PD-02** — Holds now. Replaces PD-01.'], []));
+    assert.deepEqual(blockLinesOf(comment), ['- PD-02: `Holds now. Replaces PD-01.`']);
+  });
+
+  test('a question without a proposal is listed alone', () => {
+    const comment = commentOn(planWith([], ['- **OQ-01** — What does the field do on blur?']));
+    assert.deepEqual(blockLinesOf(comment), ['- OQ-01: `What does the field do on blur?`']);
+  });
+
+  test('only the blocks above the first task are read', () => {
+    const planText = [
+      '- **PD-08** — An entry outside a block.',
+      '## Task 1: Add the model',
+      '## Decisions',
+      DECISION,
+      '## Open questions',
+      QUESTION
+    ].join('\n');
+    assert.deepEqual(blockLinesOf(commentOn(planText)), []);
+    assert.ok(commentOn(planText).includes(APPROVE));
   });
 });
 

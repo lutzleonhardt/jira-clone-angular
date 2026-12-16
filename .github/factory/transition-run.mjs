@@ -99,6 +99,7 @@ const TITLE_PREFIX = '[factory] ';
  * @property {string} headBefore the head of the work branch at the start of the run, empty for none
  * @property {string} runLink the link to the run, as Markdown
  * @property {string} planLink the link to the plan on the work branch, as Markdown
+ * @property {string} repoUrl where a browser shows the repository of the run
  * @property {string | null} taskLogUrl where a browser shows the log of the task of a task run,
  *   null when the work branch holds none
  * @property {ClosingOutcome | null} closing what a closing run left on its pull request, null
@@ -436,6 +437,7 @@ function endedRunOf(github, facts, { runLink, runUrl }) {
     headBefore: process.env.HEAD_BEFORE ?? '',
     runLink,
     planLink: `[the plan](${github.planUrl(serverUrl)})`,
+    repoUrl: `${serverUrl}/${requireEnv('GITHUB_REPOSITORY')}`,
     taskLogUrl: task === null ? null : github.taskLogUrl(serverUrl, facts, task),
     closing: page === null ? null : closingOutcomeOf(page, runUrl),
     usage:
