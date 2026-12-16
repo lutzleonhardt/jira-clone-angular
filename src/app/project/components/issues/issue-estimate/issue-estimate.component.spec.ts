@@ -35,6 +35,25 @@ describe('IssueEstimateComponent', () => {
     expect(projectService.updateIssue).toHaveBeenCalledWith(expect.objectContaining({ id: '1', estimate: 8 }));
   });
 
+  it('does not save an unchanged number', () => {
+    setIssue(5);
+    component.onBlur();
+    expect(projectService.updateIssue).not.toHaveBeenCalled();
+  });
+
+  it('does not save an empty field on an issue without estimate', () => {
+    setIssue(null);
+    component.onBlur();
+    expect(projectService.updateIssue).not.toHaveBeenCalled();
+  });
+
+  it('does not save an empty field on an issue whose estimate is undefined', () => {
+    component.issue = { id: '1', title: 't' } as JIssue;
+    component.ngOnChanges({ issue: new SimpleChange(null, component.issue, true) });
+    component.onBlur();
+    expect(projectService.updateIssue).not.toHaveBeenCalled();
+  });
+
   it('saves 0', () => {
     setIssue(5);
     component.estimateControl.setValue(0);

@@ -43,6 +43,9 @@ export class IssueEstimateComponent implements OnChanges {
     if (estimate === undefined) {
       return;
     }
+    if (estimate === (this.issue.estimate ?? null)) {
+      return;
+    }
     this._projectService.updateIssue({
       ...this.issue,
       estimate
