@@ -30,7 +30,7 @@ The decision is the script [`transitions.mjs`](transitions.mjs). Each command ha
 
 ## The plan run
 
-`factory:plan` starts a plan run. It takes the title and the text of the issue as the spec of the work and cuts it into tasks with the casefile skill `plan-run`. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan with an open task it adds one commit with the changed plan to that pull request. Each commit holds the plan and the log of its creation, `docs/work/fq-<issue>/task-log/docs-plan-creation.md`, and nothing else.
+`factory:plan` starts a plan run. It takes the title and the text of the issue as the spec of the work, reads the comments of the issue, and cuts both into tasks with the casefile skill `plan-run`. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan with an open task it adds one commit with the changed plan to that pull request. Each commit holds the plan and the log of its creation, `docs/work/fq-<issue>/task-log/docs-plan-creation.md`, and nothing else.
 
 | How a plan run ends | Status | What follows |
 |---|---|---|
@@ -39,7 +39,25 @@ The decision is the script [`transitions.mjs`](transitions.mjs). Each command ha
 
 Applying `factory:implement` is the approval of a plan: it starts the chain of task runs below. A plan whose tasks are all done cannot be planned again; the command is rejected with a comment.
 
-To steer a plan, edit the text of the issue and apply `factory:plan` again, or edit `plan.md` on the work branch. A plan run reads the title and the text of the issue and no comment.
+To steer a plan, comment on the issue and apply `factory:plan` again. Editing the text of the issue still works, and so does editing `plan.md` on the work branch.
+
+A plan run reads the comments of the issue, also those that stood there before the first plan run, and none of the pull request. A comment is content, as the text of the issue is: it changes the plan and nothing else. A comment holds against the text of the issue, and of two comments the later one holds.
+
+| Whose comment | What a plan run does with it |
+|---|---|
+| The owner, a member of its organization, a collaborator, or someone else with write access to the repository | Reads it. |
+| A bot, the factory included | Leaves it out. The agent tells a bot by the end `[bot]` of its login. |
+| Anyone else, in a public repository | Never gets it: the gateway of the GitHub tool withholds it from the agent. This was read in the source of the gateway and not seen in a run. A private repository has no such filter. |
+
+The plan is the memory of the plan runs:
+
+- **`## Decisions`,** above the first task: one line per decision a comment made, with its date, the tasks that carry it and the link of the comment.
+- **`## Open questions`,** below it: every question on behavior that the issue and the comments leave open, each with the answer the run proposes. The tasks are written on the proposals, so `factory:implement` accepts them. To answer a question, comment and apply `factory:plan`: the question leaves the block and becomes a decision.
+- **`## Comments read`,** the last section: every comment a plan run read, by its link, also one that changed nothing.
+
+A run acts on a comment once: the next run leaves out what `## Comments read` names. That holds after an edit of the comment as well, because its link stays. To correct a comment, write a new one.
+
+A plan run that finds nothing to change makes no commit: the plan names every comment, and the issue asks for nothing the plan lacks. Its agent says so in a comment, and the run ends by the row "Anything else" of the first table although nothing failed. A retry changes nothing then; comment or edit the text of the issue first.
 
 A changed plan leaves every finished task as it is. The run finds the finished tasks by their logs on the work branch, `docs/work/fq-<issue>/task-log/task-<number>-<slug>.md`. A task run commits that log together with its code.
 
@@ -84,7 +102,8 @@ A description holds what a human has to judge or to check and says where everyth
 |---|---|---|
 | What was done | What the application does now, by behavior and not by file | `Result` of the task logs |
 | How the parts work together | The diagrams of the task logs, each copied as it stands below a line that names its task and says whether it shows the flow `as built` or `as planned`. The part is left out when no log holds a diagram | The Mermaid block of `Result` of a task log, or the one of `Briefing` where `Result` holds none |
-| Decisions to confirm | The choices of the runs whose result a user of the application would notice, each with its reason and the link to its entry | `Own decisions` of the task logs; `docs-plan-creation.md` for the choices of a plan run |
+| Decided in comments | What a human decided in a comment on the issue, each with the tasks that carry it and the link to the comment. The part is left out when the plan records no decision | `Decisions` of the plan |
+| Decisions to confirm | The choices of the runs whose result a user of the application would notice, each with its reason and the link to its entry, and the open questions of the plan, each with the proposal its tasks were built on | `Own decisions` of the task logs; `Open questions` of the plan; `docs-plan-creation.md` for the choices of a plan run |
 | Not verified | How many acceptance criteria passed, of how many, and every criterion with another status, with its text and the reason of the log | `Acceptance Coverage` of the task logs; the line of the criterion in the plan |
 | Findings not fixed | Every finding of a review and of a quality check that is open, accepted, declined or registered, in this order, with its reason; the fixed ones as a count | `Review findings` and `Quality findings` of the task logs |
 | Where to find the rest | A table with one row per task: the link to its log, its commit, the number of its decisions, its findings by state, how many of its criteria passed and the status of its gate. Each count links into the section of the log it counts. Below it the links to the plan and to the log of the plan's creation | The task logs with their front matter; the commits of the pull request, which the start step of the run hands to the agent |

@@ -27,9 +27,9 @@ skills:
   - .github/skills/factory-implement
   - .github/skills/factory-task
   - .github/skills/factory-close
-  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
-  - lutzleonhardt/casefile/unattended/task-review/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
-  - lutzleonhardt/casefile/unattended/task-quality/SKILL.md@f4a26f0726b83afed8a07bee2a33064e68b2aea6
+  - lutzleonhardt/casefile/unattended/task-run/SKILL.md@863a85a0258b230203439d129a9f00c7053afd66
+  - lutzleonhardt/casefile/unattended/task-review/SKILL.md@863a85a0258b230203439d129a9f00c7053afd66
+  - lutzleonhardt/casefile/unattended/task-quality/SKILL.md@863a85a0258b230203439d129a9f00c7053afd66
 
 # A command applied while a run is active starts no job. This reads the labels of the event
 # payload, a snapshot from the moment the label was applied; transition_start reads them

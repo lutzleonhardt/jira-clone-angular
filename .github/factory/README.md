@@ -17,13 +17,16 @@ Only actors with the role admin, maintainer or write start a run. The run works 
 
 ## Planning an issue
 
-Apply `factory:plan` to an issue. The plan run takes the title and the text of the issue as the spec of the work and cuts it into tasks. It commits `docs/work/fq-<number>/plan.md` and the log of the plan's creation on the branch `factory/fq-<number>`, and the first plan run of an issue opens a draft pull request for them. The issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request.
+Apply `factory:plan` to an issue. The plan run takes the title and the text of the issue as the spec of the work, reads the comments of the issue, and cuts both into tasks. It commits `docs/work/fq-<number>/plan.md` and the log of the plan's creation on the branch `factory/fq-<number>`, and the first plan run of an issue opens a draft pull request for them. The issue gets `factory-status:your-turn` and a comment that lists the tasks and links the plan and the pull request.
 
 - **To approve the plan,** apply `factory:implement`: it starts the chain of the next section.
-- **To change the plan first,** edit the text of the issue and apply `factory:plan` again: the run adds one commit with the changed plan to the same pull request. Editing `plan.md` on the work branch works as well. A plan run reads no comments.
-- **A run that ends without a new plan** leaves `factory-status:blocked` and a comment that links the run log. Apply `factory:plan` to retry.
+- **To change the plan first,** comment on the issue and apply `factory:plan` again: the run works in the comments the plan does not name yet and adds one commit with the changed plan to the same pull request. Editing the text of the issue works as well, and so does editing `plan.md` on the work branch.
+- **To answer an open question,** do the same. The plan lists every question on behavior that the issue leaves open under `## Open questions`, each with the answer the run proposes, and its tasks are written on the proposals: `factory:implement` accepts them.
+- **A run that ends without a new plan** leaves `factory-status:blocked` and a comment that links the run log. Apply `factory:plan` to retry. A run that found nothing to change ends the same way and says so in a comment of its own.
 
-Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the plan. It has one entry per plan run: what the issue left open and what the run chose, and what it did not plan.
+A plan run reads the comments of the owner, of members and collaborators and of everyone else with write access to the repository, and no comment of a bot. What a comment decided stands under `## Decisions` of the plan with the link of the comment, and `## Comments read` at its end names every comment a run read; [`labels.md`](labels.md) has the details.
+
+Read the log `docs/work/fq-<number>/task-log/docs-plan-creation.md` next to the plan. It has one entry per plan run: how the run cut the work and what it did not plan.
 
 ## A plan and its chain of task runs
 
@@ -45,9 +48,9 @@ Then go on through that table, one task after the other: read the log of a task,
 A task run that stops by itself leaves a comment in three parts: the reason in one sentence, the evidence and a proposal. The evidence is "plan block says → code shows" when the block of the task contradicts the code, the verdict lines of the gate when the gate was not green twice, the path of the findings file with the answer of the reviewer when the review left no findings file, and the failed call with the answer of the quality tool when that tool could not be called. The proposal says which way out applies:
 
 - **One sentence on what stands in the way.** The plan is not the cause. Take the cause away and apply `factory:implement`: the same task runs again.
-- **Task blocks.** The plan has to change first. The blocks are complete and stand inside one code block. Put them into `plan.md` on the work branch, or edit the text of the issue and apply `factory:plan`. Then apply `factory:implement`: the chain goes on with the first open task.
+- **Task blocks.** The plan has to change first. The blocks are complete and stand inside one code block. Put them into `plan.md` on the work branch, or say in a comment or in the text of the issue what is to change and apply `factory:plan`. Then apply `factory:implement`: the chain goes on with the first open task.
 
-No run reads comments, so a proposal reaches the plan only when a human puts it there. A run that was cancelled or that hit its timeout leaves no comment of the agent; apply `factory:implement` to run its task again.
+A plan run reads no comment of the factory and a task run no comment at all, so a proposal reaches the plan only when a human puts it there. A run that was cancelled or that hit its timeout leaves no comment of the agent; apply `factory:implement` to run its task again.
 
 ## Labels
 
@@ -62,7 +65,7 @@ A plan run plans with the skill `plan-run` of the [casefile skill kit](https://g
 - **A skill** is listed under `skills:` of the workflow source: `lutzleonhardt/casefile/unattended/plan-run/SKILL.md@<commit>` in [`factory-plan.md`](../workflows/factory-plan.md), and the same with `task-run`, with `task-review` and with `task-quality` in [`factory-implement.md`](../workflows/factory-implement.md). gh-aw installs it into `.github/skills/<name>/` of the run's workspace, untracked.
 - **The CLI** is put on the agent's `PATH` by [`casefile-cli.sh`](casefile-cli.sh) before the agent starts. It reads the commit from the `skills:` entries of the workflow source of the run, so skills and CLI cannot differ.
 
-The skills that belong to this repository are committed under `.github/skills/`. `factory-plan` and `factory-task` are the stage skills: each adds to the kit's skill what belongs to this platform, which is the work branch, the gate, the start of the reviewer and of the quality helper, and the hand-over. `factory-close` is the stage skill of a closing run and has no skill of the kit behind it: it reads the plan and the logs that the kit's skills wrote.
+The skills that belong to this repository are committed under `.github/skills/`. `factory-plan` and `factory-task` are the stage skills: each adds to the kit's skill what belongs to this platform, which is the work branch, the comments of the issue, the gate, the start of the reviewer and of the quality helper, and the hand-over. `factory-close` is the stage skill of a closing run and has no skill of the kit behind it: it reads the plan and the logs that the kit's skills wrote.
 
 To move the pin, change the commit in every `skills:` entry of the kit in both workflow sources to one that the kit's repository serves, recompile, and commit the sources with their lock files. A skill of the kit is never changed here: a change goes through the kit and a new pin.
 
@@ -97,7 +100,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs, the tool of the quality check and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
 | [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. |
 | [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent of a single-task run follows: smallest change, a test, the gate, the format of the result. |
-| [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run follows: reach the work branch, plan with `plan-run`, commit the plan with its creation log, hand over. |
+| [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run follows: reach the work branch, read the comments of the issue, plan with `plan-run`, commit the plan with its creation log, hand over. |
 | [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log, start the reviewer and run the gate again after the fixes of the review, start the helper of the quality check and run the gate again after its fixes, have `task-run` commit, hand over. |
 | [`../skills/factory-close/SKILL.md`](../skills/factory-close/SKILL.md) | The procedure the agent of a closing run follows: reach the work branch, read the plan and the task logs, write the title and the description of the pull request from them, hand over with one update. |
 | [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |

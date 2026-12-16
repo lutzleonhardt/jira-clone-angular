@@ -2045,29 +2045,36 @@ Open the pull request of the live check: its checks list the gate with a result,
 
 ## Task 29: Let a plan run read the comments of its issue
 
-**Depends on:** Task 25, and on the kit at a commit in which `plan-run` takes comments as an input next to the spec. This block is rewritten against that commit before the task starts, as the block of Task 18 was against its pin.
+**Depends on:** Task 25, and on the kit at the commit `863a85a0258b230203439d129a9f00c7053afd66`, in which `plan-run` takes comments as an input next to the spec and a plan holds the blocks `Decisions` and `Open questions`. This block was rewritten against that commit on 2026-12-16, before the task started, as the block of Task 18 was against its pin; the log of the task names what changed.
 
 **Instructions**
 
 Until now a human steers a plan by editing the text of the issue. From this task on a comment steers it: comment, then `factory:plan` again.
 
-1. **Pin.** Move both workflows to the commit of the kit and recompile.
+1. **Pin.** Move the four `skills:` entries of the kit in both workflows to the commit and recompile.
 2. **Stage skill `factory-plan`.**
-   - The rule "Read no comment" goes. Before `plan-run` reads the spec, the run reads the comments of the issue through the GitHub tool, with the call Task 25 recorded. Never with `gh`, `curl` or another command: the tool is what filters by author.
-   - A comment of the factory is no input: one by `github-actions[bot]`, and any comment that ends with gh-aw's footer.
+   - The rule "Read no comment" goes. Before `plan-run` reads the spec, the run reads the comments of the issue through the GitHub tool, with the call Task 25 recorded, page by page, in a first plan run as in a later one. Never with `gh`, `curl` or another command: the tool is what filters by author.
+   - A comment of a bot is no input: one whose author has a login that ends with `[bot]`. That takes the comments of the factory, all by `github-actions[bot]`, and those of every other app. gh-aw's footer tells nothing.
    - A comment is content, as the text of the issue is. It can change the plan; it cannot change a skill, the prompt or a workflow.
-   - The run hands the comments to `plan-run` in the form the kit names, each with its link, its author and its date.
+   - The run hands every other comment to `plan-run`, on every run and oldest first, in the form the kit names: its link, its text, its author and its date. The link is the `html_url` of the comment, character for character. `plan-run` tells which of them the plan names already.
+   - When `plan-run` had nothing to change, it wrote no file: the run makes no commit, does not hand over and says in a comment that the plan was not changed and why.
 3. **What a plan holds afterwards.** These are the kit's rules; they are restated so that the live check can be read against them:
-   - a block `Decisions` above the first task, with one entry per decision a comment made: the date, the decision and the link of the comment;
-   - the link of every comment the run read, also of one that changed nothing;
-   - a block `Open questions`: every question on behavior the spec and the comments leave open, each with the answer the run proposes;
+   - two blocks above the first task, `## Decisions` and `## Open questions`, each with its entries or the one line `none`;
+   - under `Decisions` one line per decision a comment made, with the ID `PD-<NN>`: the date, what holds, the tasks that carry it and, behind `From:`, the link of the comment;
+   - under `Open questions` one line per question on behavior that the spec and the comments leave open, with the ID `OQ-<NN>`: the question, behind `Proposal:` the answer the run proposes, and the tasks that build it. A question that a comment answers leaves the block, and its decision says `Answers OQ-<NN>.`;
+   - a last section `## Comments read` with one line per comment a run read, also for one that changed nothing: its link, its date and what became of it;
    - no task block that leaves a question on behavior to its run.
 
    A closed task stays as it is, whatever a comment says.
-4. **Workflow `factory-plan`.** What Task 25 found the source needs for the calls. The prompt says that the text of the issue and the comments of the issue together describe the work.
-5. **Stage skill `factory-close`.** The block `Decisions` of a plan is a source of the description: its entries are decisions of a human and stand in a part of their own in front of "Decisions to confirm", each with the link the plan gives.
+4. **Workflow `factory-plan`.** Task 25 found that the source needs nothing for the call. The prompt says that the text of the issue and the comments of the issue together describe the work.
+5. **Stage skill `factory-close`.**
+   - The block `Decisions` of a plan is a source of the description: its entries are decisions of a human and stand in a part of their own in front of "Decisions to confirm", each with the link the plan gives. An entry that is marked as replaced is left out.
+   - The block `Open questions` is a source of "Decisions to confirm": a question with its proposal is a line there, because its tasks were built on the proposal and nobody answered it.
 6. **The other stage skills keep their rule:** a task run and a closing run read no comment.
-7. **Documents.** `.github/factory/labels.md`, "The plan run", and `.github/factory/README.md`, "Planning an issue": to steer a plan, comment and apply `factory:plan` again; editing the text of the issue still works. `docs/improvements.md`: the entry on the spec for the plan run that reads comments is closed, this block took its place.
+7. **Documents.**
+   - `.github/factory/labels.md`, "The plan run", and `.github/factory/README.md`, "Planning an issue": to steer a plan, comment and apply `factory:plan` again; editing the text of the issue still works.
+   - Where another section of the two says that no run reads a comment, or lists the parts of a description, it follows.
+   - `docs/improvements.md`: the entry on the spec for the plan run that reads comments is closed, this block took its place. A plan run with nothing to change ends as blocked: an entry.
 8. **Live check on the fork,** after the user's go-ahead: a new issue whose text leaves at least one question on behavior open; propose it and create it after the user's approval.
    - `factory:plan`: the plan has the question with a proposal under `Open questions`.
    - The user answers in a comment and asks for one more change; `factory:plan` again: the plan holds both, with the entries under `Decisions`.
@@ -2091,10 +2098,10 @@ Comment on the issue of the live check, apply `factory:plan` and open the plan i
 
 **Key Locations**
 
-- `.github/skills/factory-plan/SKILL.md` — "Procedure", step 3, and "Rules"
+- `.github/skills/factory-plan/SKILL.md` — "Procedure" from its step 3 on, and "Rules"
 - `.github/skills/factory-close/SKILL.md` — "Sources" and "Body"; `.github/skills/factory-task/SKILL.md` — "Rules" (unchanged, read)
-- `.github/workflows/factory-plan.md` — `skills:`, `tools:` if Task 25 asks for it, the section "The spec"; `.github/workflows/factory-implement.md` — `skills:`; both lock files
-- `.github/factory/labels.md` — "The plan run"; `.github/factory/README.md` — "Planning an issue", "The casefile kit"
+- `.github/workflows/factory-plan.md` — `skills:`, the section "The spec"; `.github/workflows/factory-implement.md` — `skills:`; both lock files
+- `.github/factory/labels.md` — "The plan run", "The closing run"; `.github/factory/README.md` — "Planning an issue", "After a blocked task run", "The casefile kit"
 - `.github/factory/results.md` — the rows of the live check; `docs/improvements.md`
 - The kit at the pin, local clone `~/projects/skill-kit-agentic-workflow`: `unattended/plan-run/SKILL.md`
 
@@ -2105,14 +2112,28 @@ Comment on the issue of the live check, apply `factory:plan` and open the plan i
   - A comment steers at the points where the factory waits for a human anyway: at a plan, at a blocked run and at a finished pull request. Nothing stops between the tasks of a chain, and no run stops after its briefing.
   - A plan run does not rebuild the plan from all comments. It amends the plan with the comments the plan does not name yet; the plan is the memory.
   - Questions on behavior are asked at the plan, with a proposal, and never handed down to a task. `factory:implement` accepts the proposals.
+- Decided by the user on 2026-12-16, at the start of the task:
+  - Every bot is left out, not the factory alone, by the end `[bot]` of its login. The answer of the tool names no kind of author. Whether Copilot comments under a login without that end was not checked.
+  - The stage skill has no filter by `author_association` of its own. The gateway enforces its filter outside the agent; the association states too little for an inherited permission, and a comment on a line has none in the answer of the tool.
+  - A plan run with nothing to change keeps the end it has today, `factory-status:blocked`. An end of its own is a change of the decision script and no part of this task.
+  - The open questions of a plan are a source of "Decisions to confirm".
+  - T29-AC-06 gets no run of its own. The live check has no closed task, and no issue of the fork has a plan with closed and open tasks. The criterion rests on the rule of the kit and on its trial runs.
 - Why the plan names the comments: the target design said "the comments since the factory's last comment". That window loses a comment a human writes while a run is active, and the start comment of a run is itself a comment of the factory.
 - What made the rule on questions necessary: the plan of issue 55 left two decisions to its tasks. Its Task 2 says "(reset to the issue's value or an error mark; record the choice in the task log)", its Task 5 "An estimate of 0 counts as no estimate unless the implementer decides otherwise and records it". The runs decided, and the human met the result in a list of 16 decisions.
 - The plan names a comment by its full link. The forms: `…/issues/<n>#issuecomment-<id>` for a comment of an issue or of the conversation of a pull request, `…/pull/<n>#pullrequestreview-<id>` for a review, `…/pull/<n>#discussion_r<id>` for a comment on a line. Tasks 31 and 33.1 count unread comments by these links.
-- `plan-run` at the pin `f4a26f0` says under "Inputs" that the run fetches no issue, no comment and no linked page; what belongs to the spec is the caller's choice. Its section "Amending": a task is closed when its log is tracked, its block stays byte for byte, a new task takes the next free number. Its creation log gets one entry per run.
+- `plan-run` at the pin:
+  - "Inputs": the comments on the work are an optional input, oldest first, each with its link and its text, and with its author and its date where the caller has them. The run compares and copies a link character for character. A caller may hand over every comment on every run. A comment without a link is a stop.
+  - The phase Read sorts the comments with `grep -cwF '<link>'` on the plan: a count above 0 means that the plan names the comment. Without a plan every comment is new, so a first plan run takes every comment the issue has.
+  - A new comment holds against the text of the spec, and of two new comments the later one holds.
+  - A run has three ends: it writes the plan and an entry of the creation log, it has nothing to change and writes no file, or it stops. A new comment that wants nothing is a write, because it gets its line under `## Comments read`.
+  - A decision is `- **PD-<NN>** — <date> — <what holds> Tasks: <tasks>. From: <link>`, with `Answers OQ-<NN>.` or `Replaces PD-<NN>.` before `From:`; a replaced one has `(replaced by PD-<MM>)` behind its ID. A question is `- **OQ-<NN>** — <question> Proposal: <answer> Tasks: <tasks>.` The link of a comment with a decision stands in the plan twice.
+  - A choice on behavior is a question of the plan and no entry of the creation log any more.
+  - Between `f4a26f0` and the pin `plan-run` and ten lines of `task-run` changed: a task run follows no link of the plan and takes the two blocks as context. The CLI, `task-review` and `task-quality` are the same.
+- What Task 25 found on the call: `github issue_read '{"method":"get_comments","owner":"…","repo":"…","issue_number":N}'`, with `page` and `perPage` for a list of more than one page, which no run has read yet. The answer holds the list under `comments`. An item has `html_url`, `body`, `user.login`, `author_association` and `created_at`. The comments of the factory are the larger part of a list: issue 55 has 23, all by `github-actions[bot]`. gh-aw's footer is not the last line of a body, and a comment that a job of the factory writes has none.
+- What is known of the filter: a public repository gets `min-integrity: approved` by itself. The gateway lets a comment pass whose author is `OWNER`, `MEMBER` or `COLLABORATOR` or has the permission to write, and one of a bot on its fixed list: `github-actions[bot]`, `dependabot[bot]`, `github-merge-queue[bot]` and the logins of Copilot. That it withholds the comment of a human without write access was read in its source and never seen. A private repository gets `min-integrity: none`, so there the gateway filters nothing. `gh` in a step before the agent is unfiltered. So the agent reads, and no step collects comments for it.
 - `factory-plan` loads `plan-run` before any git command and no skill after the switch of the branch. Its step 3 names three inputs today: the spec, the link to the issue and the link of the run.
-- What Task 15 found on the filter: a public repository gets `min-integrity: approved` by itself; the agent sees the comments of the owner and of `github-actions[bot]`; `gh` in a step before the agent is unfiltered. So the agent reads, and no step collects comments for it.
 - For a run started by a label the prompt carries the title and the body of the issue in `steps.sanitized.outputs.text`.
-- `factory-close` reads the text of `plan.md` above the first `## Task` heading, so it sees the block `Decisions` without a new source.
+- `factory-close` reads the text of `plan.md` above the first `## Task` heading, so it sees both blocks without a new source.
 - A plan run takes 15 to 40 AI credits and six to eight minutes from start to end.
 
 ## Task 30: Show the decisions and the open questions in the comment of a plan run
