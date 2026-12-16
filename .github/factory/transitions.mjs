@@ -32,6 +32,17 @@ const NO_OPEN_TASK_COMMENT =
   'The factory started no run: the plan of this issue has no open task. Review the pull request. ' +
   'To continue, add a task to the plan and apply `factory:implement`. ' +
   'To start over, close the pull request and apply `factory:plan` or `factory:implement`.';
+const NO_UNREAD_COMMENT_COMMENT =
+  'The factory started no run: the plan of this issue has no open task, and no comment on this ' +
+  'issue is unread. To ask for a change, write it as a comment on this issue and apply ' +
+  '`factory:plan` again: a plan run then appends tasks to the plan.';
+const PLAN_UNCHANGED_COMMENT =
+  'This plan run changed nothing: no comment on this issue was unread when it started, and the ' +
+  'work branch has no new commit. To change the plan, write what should change as a comment on ' +
+  'this issue and apply `factory:plan`.';
+const UNCHANGED_WITH_OPEN_TASK_COMMENT =
+  `${PLAN_UNCHANGED_COMMENT} Apply \`factory:implement\` to start the open tasks.`;
+const UNCHANGED_WITHOUT_OPEN_TASK_COMMENT = `${PLAN_UNCHANGED_COMMENT} Review the pull request.`;
 const NO_PULL_REQUEST_COMMENT =
   'The chain stopped: this issue has no open pull request any more, so a task run has nothing ' +
   'to add its commit to. Apply `factory:plan` or `factory:implement` to start over.';
@@ -58,6 +69,8 @@ const CAP_COMMENT =
  * @property {boolean} pullRequestOpen an open pull request from the work branch exists
  * @property {string | null} planText the plan on the work branch, null for none
  * @property {string[]} commitSubjects the subjects of the commits on the work branch
+ * @property {number} unreadComments the comments of a human on the issue that the plan does
+ *   not name
  */
 
 /**
@@ -85,6 +98,8 @@ const CAP_COMMENT =
  *   carries the footer of this run
  * @property {boolean} factoryDraft read for a closing run: the pull request is a draft against
  *   the default branch whose title has the prefix of the factory
+ * @property {number | null} unreadAtStart read for a plan run: the unread comments its start
+ *   counted, null when unknown
  */
 
 /**
@@ -147,7 +162,7 @@ function reject(comment) {
 
 // The station is read from the pull request and the plan, never from the status label.
 /** @param {StartFacts} facts @returns {StartDecision} */
-function decideCommand({ command, pullRequestOpen, planText, commitSubjects }) {
+function decideCommand({ command, pullRequestOpen, planText, commitSubjects, unreadComments }) {
   if (!pullRequestOpen) {
     return { action: 'run', kind: command === PLAN_COMMAND ? 'plan' : 'single-task' };
   }
@@ -160,11 +175,13 @@ function decideCommand({ command, pullRequestOpen, planText, commitSubjects }) {
   if (planText === null) {
     return reject(NO_PLAN_COMMENT);
   }
-  // A plan that names no task has no last task a closing run could follow.
-  if (command === IMPLEMENT_COMMAND && tasks.length > 0) {
-    return { action: 'run', kind: 'close' };
+  // Feedback on finished work: the plan run appends tasks for what a comment asks for. Without
+  // such a comment it would have nothing to plan from.
+  if (command === PLAN_COMMAND) {
+    return unreadComments > 0 ? { action: 'run', kind: 'plan' } : reject(NO_UNREAD_COMMENT_COMMENT);
   }
-  return reject(NO_OPEN_TASK_COMMENT);
+  // A plan that names no task has no last task a closing run could follow.
+  return tasks.length > 0 ? { action: 'run', kind: 'close' } : reject(NO_OPEN_TASK_COMMENT);
 }
 
 // A chain keeps `factory-status:running` between two of its runs, so a dispatched run without that
@@ -235,6 +252,26 @@ function decideTaskRunEnd({ task, taskRun, planText, commitSubjects }) {
   return { status: RUNNING, nextRun: { kind: 'task', taskRun: taskRun + 1 }, comment: null };
 }
 
+// A plan run that had a comment to read and wrote nothing did not reach its result. One that had
+// none found nothing to change, and its issue goes back to where its plan stands.
+/** @param {EndFacts} facts @returns {EndDecision} */
+function decidePlanRunEnd(facts) {
+  const { pullRequestOpen, branchMoved, planText, commitSubjects, unreadAtStart } = facts;
+  if (!pullRequestOpen || planText === null) {
+    return endWith(BLOCKED);
+  }
+  if (branchMoved) {
+    return endWith(YOUR_TURN);
+  }
+  // A count that is unknown is no proof that the run had nothing to read.
+  if (unreadAtStart !== 0) {
+    return endWith(BLOCKED);
+  }
+  return planProgress(planText, commitSubjects).nextTask === null
+    ? endWith(REVIEW, UNCHANGED_WITHOUT_OPEN_TASK_COMMENT)
+    : endWith(YOUR_TURN, UNCHANGED_WITH_OPEN_TASK_COMMENT);
+}
+
 // The outcome is read from the pull request: the tool answers an agent "success" for an update
 // that is skipped afterwards.
 /** @param {EndFacts} facts @returns {EndDecision} */
@@ -255,14 +292,13 @@ function decideClosingRunEnd({ pullRequestOpen, factoryDraft, descriptionWritten
  * @returns {EndDecision}
  */
 export function decideEnd(facts) {
-  const { kind, pullRequestOpen, branchMoved, planText } = facts;
-  switch (kind) {
+  switch (facts.kind) {
     case 'none':
       return endWith(null);
     case 'plan':
-      return endWith(pullRequestOpen && planText !== null && branchMoved ? YOUR_TURN : BLOCKED);
+      return decidePlanRunEnd(facts);
     case 'single-task':
-      return endWith(pullRequestOpen ? REVIEW : BLOCKED);
+      return endWith(facts.pullRequestOpen ? REVIEW : BLOCKED);
     case 'task':
       return decideTaskRunEnd(facts);
     case 'close':

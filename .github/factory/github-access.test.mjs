@@ -254,6 +254,63 @@ describe('comments on a pull request', () => {
   });
 });
 
+describe('authors of the comments on an issue', () => {
+  const OWNER = {
+    url: 'https://github.com/owner/repo/issues/7#issuecomment-101',
+    association: 'OWNER',
+    userType: 'User',
+    login: 'octocat'
+  };
+  const BOT = {
+    url: 'https://github.com/owner/repo/issues/7#issuecomment-102',
+    association: 'NONE',
+    userType: 'Bot',
+    login: 'github-actions[bot]'
+  };
+  const MEMBER = {
+    url: 'https://github.com/owner/repo/issues/7#issuecomment-103',
+    association: 'MEMBER',
+    userType: 'User',
+    login: 'hubot'
+  };
+
+  test('T31-AC-05: every page is read, and the filter of the call takes no text', () => {
+    const { calls, github } = access({ comments: `${JSON.stringify([OWNER, BOT])}\n` });
+    assert.deepEqual(github.readCommentAuthors(), [OWNER, BOT]);
+    assert.deepEqual(calls, [
+      [
+        'api',
+        'repos/owner/repo/issues/7/comments?per_page=100',
+        '--paginate',
+        '--jq',
+        '[.[] | {url: .html_url, association: .author_association, ' +
+          'userType: .user.type, login: .user.login}]'
+      ]
+    ]);
+    assert.ok(!calls[0].at(-1).includes('body'));
+  });
+
+  test('the pages of a long list are read as one list, oldest first', () => {
+    const pages = [[OWNER, BOT], [MEMBER]].map((page) => JSON.stringify(page)).join('\n');
+    const { github } = access({ comments: `${pages}\n` });
+    assert.deepEqual(github.readCommentAuthors(), [OWNER, BOT, MEMBER]);
+  });
+
+  test('an issue without a comment has no author', () => {
+    const { github } = access({ comments: '[]\n' });
+    assert.deepEqual(github.readCommentAuthors(), []);
+  });
+
+  test('the read is repeated after a server error, and any other failure is an error', () => {
+    const answered = access({ comments: [BAD_GATEWAY, `${JSON.stringify([OWNER])}\n`] });
+    assert.deepEqual(answered.github.readCommentAuthors(), [OWNER]);
+    assert.deepEqual(answered.pauses, [10_000]);
+    const denied = access({ comments: failure('gh: Bad credentials (HTTP 401)\n') });
+    assert.throws(() => denied.github.readCommentAuthors(), /Command failed/);
+    assert.equal(denied.calls.length, 1);
+  });
+});
+
 describe('page of a pull request', () => {
   test('T19.1-AC-03: title, body, draft state and base are read by the number', () => {
     const { calls, github } = access();

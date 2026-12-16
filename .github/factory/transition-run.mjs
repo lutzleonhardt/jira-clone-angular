@@ -1,14 +1,15 @@
 // Entry point of the start and the end job of a factory workflow. It reads the facts of the
 // issue, asks transitions.mjs for the decision, writes the labels it names and the comments
-// run-comments.mjs words; the start job of a closing run also hands on what the earlier runs
-// cost, and the end job starts the next run of a chain. end-failed is the last step of the end
-// job after a failed end step: it reads no fact and marks the issue as blocked.
+// run-comments.mjs words; the start job also hands on how many comments of the issue are unread
+// and, for a closing run, what the earlier runs cost, and the end job starts the next run of a
+// chain. end-failed is the last step of the end job after a failed end step: it reads no fact and
+// marks the issue as blocked.
 // Usage: node transition-run.mjs <start|end|end-failed>
 // Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME, GH_TOKEN, and for the link to the run
 // RUN_URL, GITHUB_WORKFLOW and GITHUB_RUN_NUMBER. start also reads COMMAND and GITHUB_OUTPUT.
-// end reads KIND, TASK and HEAD_BEFORE, the outputs of start, and GITHUB_SERVER_URL; for the
-// context of a chain it reads AW_CONTEXT in a dispatched run, and COMMAND, GITHUB_ACTOR,
-// GITHUB_RUN_ID and GITHUB_WORKFLOW_REF in a run started by a label.
+// end reads KIND, TASK, HEAD_BEFORE and UNREAD_COMMENTS, the outputs of start, and
+// GITHUB_SERVER_URL; for the context of a chain it reads AW_CONTEXT in a dispatched run, and
+// COMMAND, GITHUB_ACTOR, GITHUB_RUN_ID and GITHUB_WORKFLOW_REF in a run started by a label.
 // Tested by: node --test .github/factory/transition-run.test.mjs
 
 import { appendFileSync } from 'node:fs';
@@ -34,6 +35,7 @@ import {
   isTaskCommit,
   planProgress
 } from './transitions.mjs';
+import { countUnread } from './unread-comments.mjs';
 
 const STEPS = ['start', 'end', 'end-failed'];
 
@@ -60,6 +62,12 @@ const TITLE_PREFIX = '[factory] ';
 /** @typedef {import('./transitions.mjs').EndDecision} EndDecision */
 
 /**
+ * The facts of an issue as a start step has them. unreadComments counts the comments of a human
+ * on the issue that the plan does not name.
+ * @typedef {IssueFacts & { unreadComments: number }} StartIssueFacts
+ */
+
+/**
  * The writes a decision can ask for.
  * @typedef {object} IssueWriter
  * @property {(change: { add: string[], remove: string[] }) => void} changeLabels
@@ -80,6 +88,8 @@ const TITLE_PREFIX = '[factory] ';
  *   joined by ', ', empty for every other run
  * @property {string} run_costs for a closing run one sentence on the runs before it and their AI
  *   credits, empty for every other run and when the comments of the issue name no run
+ * @property {string} unread_comments how many comments of the issue were unread at the start; a
+ *   number and no text of a comment
  */
 
 /**
@@ -97,6 +107,8 @@ const TITLE_PREFIX = '[factory] ';
  * @property {string} kind the kind the start job decided
  * @property {string | null} task the number of the task of a task run
  * @property {string} headBefore the head of the work branch at the start of the run, empty for none
+ * @property {number | null} unreadAtStart the unread comments the start job counted, null when
+ *   it handed on no count
  * @property {string} runLink the link to the run, as Markdown
  * @property {string} planLink the link to the plan on the work branch, as Markdown
  * @property {string} repoUrl where a browser shows the repository of the run
@@ -244,7 +256,7 @@ function dispatchNextRun(decision, context, writer) {
 }
 
 /**
- * @param {IssueFacts} facts
+ * @param {StartIssueFacts} facts
  * @param {{ trigger: string, command: string | null, runLink: string, runUrl: string }} event
  * @param {IssueWriter} writer
  * @param {() => string[]} readIssueComments reads what the Actions bot commented on the issue;
@@ -258,7 +270,8 @@ export function startRun(facts, { trigger, command, runLink, runUrl }, writer, r
     status: currentStatus(facts.labels),
     pullRequestOpen: facts.pullRequest !== null,
     planText: facts.planText,
-    commitSubjects: subjectsOf(facts)
+    commitSubjects: subjectsOf(facts),
+    unreadComments: facts.unreadComments
   });
   switch (decision.action) {
     case 'run':
@@ -286,7 +299,8 @@ export function startRun(facts, { trigger, command, runLink, runUrl }, writer, r
     plan_run: planRunOf(decision, facts),
     head: headOf(facts),
     task_commits: taskCommitsOf(decision, facts),
-    run_costs: runCostsOf(decision, readIssueComments, runUrl)
+    run_costs: runCostsOf(decision, readIssueComments, runUrl),
+    unread_comments: String(facts.unreadComments)
   };
   return { decision, outputs };
 }
@@ -307,7 +321,8 @@ export function endRun(facts, run, writer) {
     planText: facts.planText,
     commitSubjects: subjectsOf(facts),
     descriptionWritten: run.closing?.descriptionWritten === true,
-    factoryDraft: run.closing?.factoryDraft === true
+    factoryDraft: run.closing?.factoryDraft === true,
+    unreadAtStart: run.unreadAtStart
   });
   // Before the label write: the status this run leaves depends on whether the next one started.
   const decision = dispatchNextRun(decided, run.context, writer);
@@ -395,6 +410,11 @@ function usageOfRun(github, { kind, pullRequest, runUrl }) {
   }
 }
 
+/** @param {string | undefined} count the output of the start job @returns {number | null} */
+function unreadAtStartOf(count) {
+  return /^\d+$/.test(count ?? '') ? Number(count) : null;
+}
+
 function requireEnv(name) {
   const value = process.env[name];
   if (!value) {
@@ -435,6 +455,7 @@ function endedRunOf(github, facts, { runLink, runUrl }) {
     kind,
     task,
     headBefore: process.env.HEAD_BEFORE ?? '',
+    unreadAtStart: unreadAtStartOf(process.env.UNREAD_COMMENTS),
     runLink,
     planLink: `[the plan](${github.planUrl(serverUrl)})`,
     repoUrl: `${serverUrl}/${requireEnv('GITHUB_REPOSITORY')}`,
@@ -487,7 +508,10 @@ function main() {
     runUrl
   };
   const readIssueComments = () => github.readBotComments(Number(issue));
-  const { decision, outputs } = startRun(facts, event, github, readIssueComments);
+  const unreadComments = countUnread(github.readCommentAuthors(), planText);
+  log('unread comments', unreadComments);
+  const startFacts = { ...facts, unreadComments };
+  const { decision, outputs } = startRun(startFacts, event, github, readIssueComments);
   log('decision', decision);
   const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
   appendFileSync(requireEnv('GITHUB_OUTPUT'), lines.join(''));

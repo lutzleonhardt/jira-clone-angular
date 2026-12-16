@@ -32,12 +32,20 @@ const ALL_DONE = [...TASK_2_DONE, 'task-3: wire both'];
 const TASK_2 = { number: '2', title: 'Add the view' };
 
 // The facts of an issue at each station of the table. The last row of the table has two causes.
-const STATIONS = {
+// No comment is unread unless the name of a station says so.
+const WORK = {
   'no open pull request': { pullRequestOpen: false, planText: null, commitSubjects: [] },
   'open task': { pullRequestOpen: true, planText: PLAN_TEXT, commitSubjects: TASK_1_DONE },
   'no plan': { pullRequestOpen: true, planText: null, commitSubjects: ['fix the issue title'] },
   'every task done': { pullRequestOpen: true, planText: PLAN_TEXT, commitSubjects: ALL_DONE }
 };
+const UNREAD = ', a comment unread';
+const STATIONS = Object.fromEntries(
+  Object.entries(WORK).flatMap(([station, work]) => [
+    [station, { ...work, unreadComments: 0 }],
+    [`${station}${UNREAD}`, { ...work, unreadComments: 1 }]
+  ])
+);
 
 const PLAN_RUN = { action: 'run', kind: 'plan' };
 const SINGLE_TASK_RUN = { action: 'run', kind: 'single-task' };
@@ -47,6 +55,7 @@ const NO_TASK_HEADING = '# Plan\n\nNothing cut into tasks yet.\n';
 const IGNORED = { action: 'ignore' };
 
 // What a command label starts at each station; 'reject' stands for a rejection with a comment.
+// An unread comment changes one cell: `factory:plan` on a plan whose tasks are all done.
 const TABLE = [
   ['no open pull request', 'factory:plan', PLAN_RUN],
   ['no open pull request', 'factory:implement', SINGLE_TASK_RUN],
@@ -55,7 +64,15 @@ const TABLE = [
   ['no plan', 'factory:plan', 'reject'],
   ['no plan', 'factory:implement', 'reject'],
   ['every task done', 'factory:plan', 'reject'],
-  ['every task done', 'factory:implement', CLOSING_RUN]
+  ['every task done', 'factory:implement', CLOSING_RUN],
+  [`no open pull request${UNREAD}`, 'factory:plan', PLAN_RUN],
+  [`no open pull request${UNREAD}`, 'factory:implement', SINGLE_TASK_RUN],
+  [`open task${UNREAD}`, 'factory:plan', PLAN_RUN],
+  [`open task${UNREAD}`, 'factory:implement', TASK_RUN],
+  [`no plan${UNREAD}`, 'factory:plan', 'reject'],
+  [`no plan${UNREAD}`, 'factory:implement', 'reject'],
+  [`every task done${UNREAD}`, 'factory:plan', PLAN_RUN],
+  [`every task done${UNREAD}`, 'factory:implement', CLOSING_RUN]
 ];
 
 // Every combination of one value per key.
@@ -105,7 +122,12 @@ describe('start decision for a command label', () => {
   });
 
   test('without an open pull request a plan left on the work branch does not count', () => {
-    const leftover = { pullRequestOpen: false, planText: PLAN_TEXT, commitSubjects: TASK_1_DONE };
+    const leftover = {
+      pullRequestOpen: false,
+      planText: PLAN_TEXT,
+      commitSubjects: TASK_1_DONE,
+      unreadComments: 0
+    };
     assert.deepEqual(
       decideStart({ trigger: 'label', command: 'factory:plan', status: null, ...leftover }),
       PLAN_RUN
@@ -124,21 +146,74 @@ describe('start decision for a command label', () => {
         status: YOUR_TURN,
         pullRequestOpen: true,
         planText: NO_TASK_HEADING,
-        commitSubjects: []
+        commitSubjects: [],
+        unreadComments: 0
       });
       assertRejected(decision, command);
     }
   });
 
+  test('T31-AC-01: an unread comment lets factory:plan give such a plan its first tasks', () => {
+    const noTask = {
+      trigger: 'label',
+      status: YOUR_TURN,
+      pullRequestOpen: true,
+      planText: NO_TASK_HEADING,
+      commitSubjects: [],
+      unreadComments: 1
+    };
+    assert.deepEqual(decideStart({ ...noTask, command: 'factory:plan' }), PLAN_RUN);
+    assertRejected(decideStart({ ...noTask, command: 'factory:implement' }));
+  });
+
+  test('T31-AC-01: any number of unread comments starts the plan run, none does not', () => {
+    const planCommand = { trigger: 'label', command: 'factory:plan', status: REVIEW };
+    const finished = { ...planCommand, ...WORK['every task done'] };
+    for (const unreadComments of [1, 2, 150]) {
+      assert.deepEqual(decideStart({ ...finished, unreadComments }), PLAN_RUN);
+    }
+    assertRejected(decideStart({ ...finished, unreadComments: 0 }));
+  });
+
   test('the comment of a rejection names the cause and what can be done', () => {
-    const rejected = (station, command) =>
-      decideStart({ trigger: 'label', command, status: REVIEW, ...STATIONS[station] });
-    const noPlan = rejected('no plan', 'factory:implement').comment;
-    assert.match(noPlan, /has no plan/);
-    assert.match(noPlan, /`factory:plan` or `factory:implement`/);
-    const everyTaskDone = rejected('every task done', 'factory:plan').comment;
-    assert.match(everyTaskDone, /no open task/);
-    assert.match(everyTaskDone, /apply `factory:implement`/);
+    const { comment } = decideStart({
+      trigger: 'label',
+      command: 'factory:implement',
+      status: REVIEW,
+      ...STATIONS['no plan']
+    });
+    assert.match(comment, /has no plan/);
+    assert.match(comment, /`factory:plan` or `factory:implement`/);
+  });
+
+  test('T31-AC-02: factory:plan without an unread comment is told how to ask for a change', () => {
+    const decision = decideStart({
+      trigger: 'label',
+      command: 'factory:plan',
+      status: REVIEW,
+      ...STATIONS['every task done']
+    });
+    assert.deepEqual(decision, {
+      action: 'reject',
+      comment:
+        'The factory started no run: the plan of this issue has no open task, and no comment on ' +
+        'this issue is unread. To ask for a change, write it as a comment on this issue and ' +
+        'apply `factory:plan` again: a plan run then appends tasks to the plan.'
+    });
+  });
+
+  test('factory:implement on a plan that names no task is told to add a task', () => {
+    const decision = decideStart({
+      trigger: 'label',
+      command: 'factory:implement',
+      status: YOUR_TURN,
+      pullRequestOpen: true,
+      planText: NO_TASK_HEADING,
+      commitSubjects: [],
+      unreadComments: 0
+    });
+    assert.match(decision.comment, /no open task/);
+    assert.match(decision.comment, /add a task to the plan and apply `factory:implement`/);
   });
 });
 
@@ -362,6 +437,7 @@ function endOf(kind, facts) {
     commitSubjects: TASK_1_DONE,
     descriptionWritten: false,
     factoryDraft: false,
+    unreadAtStart: 1,
     ...facts
   });
 }
@@ -406,6 +482,52 @@ describe('end decision', () => {
 
   test('a plan run counts a plan without a task heading as a plan', () => {
     assert.deepEqual(endOf('plan', { planText: '# Plan\n' }), settled(YOUR_TURN));
+  });
+
+  test('T31-AC-04: a plan run with no comment to read that moved nothing says so', () => {
+    const unchanged =
+      'This plan run changed nothing: no comment on this issue was unread when it started, and ' +
+      'the work branch has no new commit. To change the plan, write what should change as a ' +
+      'comment on this issue and apply `factory:plan`.';
+    const nothingToRead = { branchMoved: false, unreadAtStart: 0 };
+    assert.deepEqual(endOf('plan', nothingToRead), {
+      status: YOUR_TURN,
+      nextRun: null,
+      comment: `${unchanged} Apply \`factory:implement\` to start the open tasks.`
+    });
+    for (const planFacts of [{ commitSubjects: ALL_DONE }, { planText: '# Plan\n' }]) {
+      assert.deepEqual(endOf('plan', { ...nothingToRead, ...planFacts }), {
+        status: REVIEW,
+        nextRun: null,
+        comment: `${unchanged} Review the pull request.`
+      });
+    }
+  });
+
+  test('T31-AC-04: a plan run with a comment to read that moved nothing ends blocked', () => {
+    for (const unreadAtStart of [1, 12, null, NaN, undefined, '0']) {
+      const decision = endOf('plan', { branchMoved: false, unreadAtStart });
+      assert.deepEqual(decision, settled(BLOCKED), `count ${unreadAtStart}`);
+    }
+  });
+
+  test('T31-AC-04: without a pull request or a plan it ends blocked, whatever the count', () => {
+    for (const missing of [{ pullRequestOpen: false }, { planText: null }]) {
+      for (const branchMoved of [true, false]) {
+        const decision = endOf('plan', { ...missing, branchMoved, unreadAtStart: 0 });
+        assert.deepEqual(decision, settled(BLOCKED), JSON.stringify({ missing, branchMoved }));
+      }
+    }
+  });
+
+  test('a plan run that moved the branch ends as your-turn, whatever it had to read', () => {
+    for (const { unreadAtStart, commitSubjects } of combinations({
+      unreadAtStart: [0, 1, null],
+      commitSubjects: [TASK_1_DONE, ALL_DONE]
+    })) {
+      const decision = endOf('plan', { unreadAtStart, commitSubjects });
+      assert.deepEqual(decision, settled(YOUR_TURN), `count ${unreadAtStart}`);
+    }
   });
 
   test('T9-AC-03: a single-task run ends by whether its pull request is open', () => {
@@ -536,7 +658,8 @@ describe('status labels across every end decision', () => {
     planText: [PLAN_TEXT, null],
     commitSubjects: [[], TASK_1_DONE, TASK_2_DONE, ALL_DONE],
     descriptionWritten: [true, false],
-    factoryDraft: [true, false]
+    factoryDraft: [true, false],
+    unreadAtStart: [0, 2, null]
   });
 
   test('XC-05: every run that started ends with exactly one known status label', () => {
@@ -562,6 +685,13 @@ describe('status labels across every end decision', () => {
       if (facts.kind !== 'task') {
         assert.equal(decideEnd(facts).nextRun, null, JSON.stringify(facts));
       }
+    }
+  });
+
+  test('XC-21: a plan run never leaves factory-status:running, whatever it changed', () => {
+    for (const facts of everyEnd.filter(({ kind }) => kind === 'plan')) {
+      const { status } = decideEnd(facts);
+      assert.ok([YOUR_TURN, BLOCKED, REVIEW].includes(status), JSON.stringify(facts));
     }
   });
 

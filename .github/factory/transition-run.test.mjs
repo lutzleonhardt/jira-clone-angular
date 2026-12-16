@@ -58,8 +58,10 @@ const FIRST_RUN = {
 const NINTH_RUN = { ...FIRST_RUN, factory_task_run: '9' };
 const TENTH_RUN = { ...FIRST_RUN, factory_task_run: '10' };
 
+// The start step also has the count of unread comments; the end step does not read it.
 function facts(overrides = {}) {
-  return { labels: [], pullRequest: null, planText: null, commits: [], ...overrides };
+  const none = { labels: [], pullRequest: null, planText: null, commits: [], unreadComments: 0 };
+  return { ...none, ...overrides };
 }
 
 // An issue in a chain: its pull request is open and its plan has two tasks.
@@ -90,6 +92,7 @@ function end(issueFacts, run, writer = recorder()) {
   const defaults = {
     task: null,
     headBefore: '',
+    unreadAtStart: null,
     runLink: RUN_LINK,
     planLink: PLAN_LINK,
     repoUrl: REPO_URL,
@@ -146,7 +149,8 @@ describe('start step', () => {
       plan_run: '',
       head: '',
       task_commits: '',
-      run_costs: ''
+      run_costs: '',
+      unread_comments: '0'
     });
   });
 
@@ -176,7 +180,8 @@ describe('start step', () => {
       plan_run: '',
       head: 'a1b2c3d',
       task_commits: '',
-      run_costs: ''
+      run_costs: '',
+      unread_comments: '0'
     });
   });
 
@@ -232,7 +237,8 @@ describe('start step', () => {
       plan_run: '',
       head: 'e4f5a6b',
       task_commits: '',
-      run_costs: ''
+      run_costs: '',
+      unread_comments: '0'
     });
   });
 
@@ -253,7 +259,8 @@ describe('start step of a closing run', () => {
     plan_run: '',
     head: 'c7d8e9f',
     task_commits: '1=e4f5a6b, 2=c7d8e9f',
-    run_costs: ''
+    run_costs: '',
+    unread_comments: '0'
   };
   const STARTED = { comment: `Started the closing run.\n\nRun: ${RUN_LINK}` };
 
@@ -325,7 +332,8 @@ describe('start step of a plan run', () => {
       plan_run: 'first',
       head: '',
       task_commits: '',
-      run_costs: ''
+      run_costs: '',
+      unread_comments: '0'
     });
   });
 
@@ -339,16 +347,52 @@ describe('start step of a plan run', () => {
       plan_run: 'later',
       head: 'e4f5a6b',
       task_commits: '',
-      run_costs: ''
+      run_costs: '',
+      unread_comments: '0'
     });
   });
 
-  test('T12.1-AC-04: a plan without an open task rejects the command and starts no run', () => {
+  test('T31-AC-01: on a plan without an open task an unread comment starts a later plan', () => {
+    const finished = { ...chainFacts(TASK_2_DONE, [REVIEW]), unreadComments: 2 };
+    const { outputs, writes } = start(finished, PLAN_LABELED);
+    assert.deepEqual(writes, [
+      { labels: { add: [RUNNING], remove: [REVIEW] } },
+      { comment: `Started a plan run.\n\nRun: ${RUN_LINK}` }
+    ]);
+    assert.deepEqual(outputs, {
+      kind: 'plan',
+      task: '',
+      pr_number: '14',
+      plan_run: 'later',
+      head: 'c7d8e9f',
+      task_commits: '',
+      run_costs: '',
+      unread_comments: '2'
+    });
+  });
+
+  test('T31-AC-02: without an unread comment it rejects the command and says how to ask', () => {
     const { outputs, writes } = start(chainFacts(TASK_2_DONE, [REVIEW]), PLAN_LABELED);
-    assert.equal(writes.length, 1);
-    assert.match(writes[0].comment, /started no run.*no open task.*add a task to the plan/);
+    assert.deepEqual(writes, [
+      {
+        comment:
+          'The factory started no run: the plan of this issue has no open task, and no comment ' +
+          'on this issue is unread. To ask for a change, write it as a comment on this issue ' +
+          'and apply `factory:plan` again: a plan run then appends tasks to the plan.'
+      }
+    ]);
     assert.equal(outputs.kind, 'none');
     assert.equal(outputs.plan_run, '');
+    assert.equal(outputs.unread_comments, '0');
+  });
+
+  test('T31-AC-05: the count is handed on by every start, whatever it decides', () => {
+    const unread = (issueFacts, event) =>
+      start({ ...issueFacts, unreadComments: 3 }, event).outputs.unread_comments;
+    assert.equal(unread(facts(), LABELED), '3');
+    assert.equal(unread(chainFacts(TASK_1_DONE, [YOUR_TURN]), PLAN_LABELED), '3');
+    assert.equal(unread(chainFacts(TASK_2_DONE), DISPATCHED), '3');
+    assert.equal(unread(chainFacts(TASK_1_DONE), LABELED), '3');
   });
 
   test('a work branch left without a pull request hands its head to a first plan run', () => {
@@ -461,6 +505,48 @@ describe('end step of a plan run', () => {
       assert.match(writes[1].comment, /without a new commit that holds the plan/, message);
       assert.match(writes[1].comment, /Apply `factory:plan` to retry/, message);
       assert.ok(writes[1].comment.endsWith(`Run: ${RUN_LINK}`), message);
+    }
+  });
+
+  test('T31-AC-04: with no comment to read and no new commit it ends where its plan stands', () => {
+    const unchanged =
+      'This plan run changed nothing: no comment on this issue was unread when it started, and ' +
+      'the work branch has no new commit. To change the plan, write what should change as a ' +
+      'comment on this issue and apply `factory:plan`.';
+    const outcomes = [
+      {
+        commits: TASK_1_DONE,
+        status: YOUR_TURN,
+        next: 'Apply `factory:implement` to start the open tasks.'
+      },
+      { commits: TASK_2_DONE, status: REVIEW, next: 'Review the pull request.' }
+    ];
+    for (const { commits, status, next } of outcomes) {
+      const run = { kind: 'plan', headBefore: commits.at(-1).sha, unreadAtStart: 0 };
+      const writes = end(planned({ commits }), run);
+      assert.deepEqual(writes, [
+        { labels: { add: [status], remove: [RUNNING] } },
+        { comment: `${unchanged} ${next}\n\nRun: ${RUN_LINK}` }
+      ]);
+    }
+  });
+
+  test('T31-AC-04: with a comment to read and no new commit it ends blocked', () => {
+    for (const unreadAtStart of [1, 7, null]) {
+      const run = { kind: 'plan', headBefore: 'e4f5a6b', unreadAtStart };
+      const writes = end(planned({ commits: TASK_1_DONE }), run);
+      assert.deepEqual(writes[0], { labels: { add: [BLOCKED], remove: [RUNNING] } });
+      assert.match(writes[1].comment, /without a new commit that holds the plan/);
+      assert.match(writes[1].comment, /Apply `factory:plan` to retry/);
+    }
+  });
+
+  test('a plan run that moved the branch lists its plan, whatever the count was', () => {
+    for (const unreadAtStart of [0, 1, null]) {
+      const run = { kind: 'plan', headBefore: 'a1b2c3d', unreadAtStart };
+      const writes = end(planned({ commits: TASK_1_DONE }), run);
+      assert.deepEqual(writes[0], { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
+      assert.match(writes[1].comment, /^The plan of this issue has 2 tasks:/);
     }
   });
 

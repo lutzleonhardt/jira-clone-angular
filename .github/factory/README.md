@@ -22,7 +22,8 @@ Apply `factory:plan` to an issue. The plan run takes the title and the text of t
 - **To approve the plan,** apply `factory:implement`: it starts the chain of the next section.
 - **To change the plan first,** comment on the issue and apply `factory:plan` again: the run works in the comments the plan does not name yet and adds one commit with the changed plan to the same pull request. Editing the text of the issue works as well, and so does editing `plan.md` on the work branch.
 - **To answer an open question,** do the same. The plan lists every question on behavior that the issue leaves open under `## Open questions`, each with the answer the run proposes, and its tasks are written on the proposals: `factory:implement` accepts them.
-- **A run that ends without a new plan** leaves `factory-status:blocked` and a comment that links the run log. Apply `factory:plan` to retry. A run that found nothing to change ends the same way and says so in a comment of its own.
+- **A run that ends without a new plan** leaves `factory-status:blocked` and a comment that links the run log. Apply `factory:plan` to retry.
+- **A run that had no new comment to read and found nothing to change** is no blocked run: the issue goes back to `factory-status:your-turn`, and a comment says that the run changed nothing.
 
 A plan run reads the comments of the owner, of members and collaborators and of everyone else with write access to the repository, and no comment of a bot. What a comment decided stands under `## Decisions` of the plan with the link of the comment, and `## Comments read` at its end names every comment a run read; [`labels.md`](labels.md) has the details.
 
@@ -43,6 +44,14 @@ Then go on through that table, one task after the other: read the log of a task,
 
 [`labels.md`](labels.md) has the details.
 
+## Asking for a change on a finished pull request
+
+When every task of the plan is done and the review finds something to change, say it in a comment on the issue and apply `factory:plan`. Comment on the issue and not on the pull request: a plan run reads the comments of the issue alone.
+
+- **The plan run appends tasks** for the change behind the finished ones and leaves those as they are. The issue gets `factory-status:your-turn` and the comment that lists the tasks.
+- **Apply `factory:implement`** to run the new tasks. Each adds its commit to the same pull request, and the closing run writes the description again.
+- **Without a new comment the command is rejected** with a comment on the issue, and no agent starts. A new comment is one the plan does not name yet, written by the owner, a member or a collaborator of the repository.
+
 ## After a blocked task run
 
 A task run that stops by itself leaves a comment in three parts: the reason in one sentence, the evidence and a proposal. The evidence is "plan block says → code shows" when the block of the task contradicts the code, the verdict lines of the gate when the gate was not green twice, the path of the findings file with the answer of the reviewer when the review left no findings file, and the failed call with the answer of the quality tool when that tool could not be called. The proposal says which way out applies:
@@ -56,7 +65,7 @@ A plan run reads no comment of the factory and a task run no comment at all, so 
 
 `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` show where the issue stands and are set by the factory only; an issue carries at most one of them. [`labels.md`](labels.md) describes what each label means, what a command starts, which commands are ignored or rejected and what to do with a stuck label.
 
-To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch; a closing run writes the title and the description of the pull request again. On an open pull request whose plan has tasks and none open, `factory:implement` starts the closing run and `factory:plan` is rejected with a comment. On an open pull request without a plan both commands are rejected; close the pull request to start over.
+To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch; a closing run writes the title and the description of the pull request again. On an open pull request whose plan has tasks and none open, `factory:implement` starts the closing run, and `factory:plan` starts a plan run when a comment on the issue is unread and is rejected with a comment otherwise. On an open pull request without a plan both commands are rejected; close the pull request to start over.
 
 ## The casefile kit
 
@@ -112,6 +121,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
 | [`run-comments.mjs`](run-comments.mjs) | The wording of the comments a run leaves on its issue. |
+| [`unread-comments.mjs`](unread-comments.mjs) | Counts the unread comments of an issue: those of the owner, a member or a collaborator, and of no bot, whose link the plan does not name. The start job decides by the count, and the end job of a plan run by the count it gets from the start job. |
 | [`plan-blocks.mjs`](plan-blocks.mjs) | Reads the decisions and the open questions of a plan, the two blocks a plan run writes above its tasks, for the comment at the end of that run. |
 | [`run-costs.mjs`](run-costs.mjs) | The sentence on the cost of the runs before a closing run: how many there were and the sum of their AI credits, read from the comments on the issue. |
 | [`bootstrap.sh`](bootstrap.sh) | Brings the GitHub configuration of a repository to the state the factory needs and prints it. |

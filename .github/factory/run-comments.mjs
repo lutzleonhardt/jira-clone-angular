@@ -184,7 +184,8 @@ function planReadyText(run, facts) {
 /** @returns {string | null} what the run reached, null for a run without an agent */
 function outcomeText(decision, run, facts) {
   if (run.kind === 'plan' && decision.status !== BLOCKED) {
-    return planReadyText(run, facts);
+    // A plan run that changed nothing has no new plan to list; its decision brings the words.
+    return decision.comment ?? planReadyText(run, facts);
   }
   if (run.kind === 'close') {
     return closingRunText(decision, run, facts);

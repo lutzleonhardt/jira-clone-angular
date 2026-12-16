@@ -94,6 +94,7 @@ jobs:
       plan_run: ${{ steps.transition.outputs.plan_run }}
       pr_number: ${{ steps.transition.outputs.pr_number }}
       head: ${{ steps.transition.outputs.head }}
+      unread_comments: ${{ steps.transition.outputs.unread_comments }}
     env:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number }}
@@ -132,6 +133,9 @@ jobs:
       # The head of the work branch before the agent ran: a plan run counts only when the
       # branch has another head at its end.
       HEAD_BEFORE: ${{ needs.transition_start.outputs.head }}
+      # How many comments of the issue the plan did not name before the agent ran, a number and
+      # no text: a plan run that had none to read and moved nothing is no blocked run.
+      UNREAD_COMMENTS: ${{ needs.transition_start.outputs.unread_comments }}
     steps:
       - name: Check out the factory scripts
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,7 +1,7 @@
-// Reads the facts of an issue, the page of its pull request and the bot's comments on either from
-// GitHub, writes its labels and comments and starts the next run of a chain, all through `gh`. It
-// also knows where the work of an issue lives: the work branch, the plan on it and the logs of
-// its tasks.
+// Reads the facts of an issue, who commented on it, the page of its pull request and the bot's
+// comments on either from GitHub, writes its labels and comments and starts the next run of a
+// chain, all through `gh`. It also knows where the work of an issue lives: the work branch, the
+// plan on it and the logs of its tasks.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
@@ -22,6 +22,11 @@ const COMPARISON = `{commits: ${COMMITS}, files: ${FILES}}`;
 const TASK_LOG_SLUG = /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*$/;
 // Anyone can comment on a pull request of a public repository; only the bot's text is trusted.
 const BOT_COMMENT_BODIES = '[.[] | select(.user.login == "github-actions[bot]") | .body]';
+// The text of a comment of a human stays in `gh`: outside an agent, only the link and the author
+// of such a comment are read.
+const COMMENT_AUTHORS =
+  '[.[] | {url: .html_url, association: .author_association, ' +
+  'userType: .user.type, login: .user.login}]';
 const AGAINST_DEFAULT_BRANCH = `againstDefaultBranch: (.baseRefName == "${DEFAULT_BRANCH}")`;
 const PULL_REQUEST_PAGE = `{title, body, draft: .isDraft, ${AGAINST_DEFAULT_BRANCH}}`;
 
@@ -50,6 +55,16 @@ const SERVER_ERROR = /HTTP 50[234]\b/;
  * @property {string} body
  * @property {boolean} draft
  * @property {boolean} againstDefaultBranch its base is the default branch
+ */
+
+/**
+ * A comment by its link and its author, without its text.
+ * @typedef {object} AuthoredComment
+ * @property {string} url where a browser shows the comment
+ * @property {string} association what GitHub calls the author's relation to the repository, as
+ *   `OWNER`, `MEMBER`, `COLLABORATOR` or `NONE`
+ * @property {string} userType the type of the author's account, `Bot` for an app
+ * @property {string} login
  */
 
 /** @param {string[]} args @returns {string} the standard output of `gh` */
@@ -182,6 +197,18 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
       // One page: its oldest 100 comments.
       const comments = `repos/${repo}/issues/${number}/comments?per_page=100`;
       return JSON.parse(read(['api', comments, '--jq', BOT_COMMENT_BODIES]));
+    },
+
+    /** @returns {AuthoredComment[]} every comment on the issue, oldest first */
+    readCommentAuthors() {
+      // Every page, because an unread comment is among the newest. `gh` prints the answer of
+      // the filter once per page, each on a line of its own.
+      const comments = `repos/${repo}/issues/${issue}/comments?per_page=100`;
+      const pages = read(['api', comments, '--paginate', '--jq', COMMENT_AUTHORS]);
+      return pages
+        .split('\n')
+        .filter((line) => line !== '')
+        .flatMap((line) => JSON.parse(line));
     },
 
     /** @param {number} pullRequest @returns {PullRequestPage} */
