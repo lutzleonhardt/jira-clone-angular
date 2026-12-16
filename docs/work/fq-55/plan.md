@@ -20,6 +20,14 @@ Facts shared by all tasks:
 > derived from the current git branch. A task that cannot be finished
 > gets no commit; its run reports why and proposes a changed plan.
 
+## Decisions
+
+- **PD-01** — 2026-12-16 — The field "Original estimate (hours)" behaves as the fields of the time tracking dialog on an invalid value: the value stays in the field, the field is marked invalid with the same hint text, and nothing is saved until the value is a whole number that is not negative, or empty. Tasks: 6. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/55#issuecomment-7787137663
+
+## Open questions
+
+none
+
 ## Task 1: Add the time tracking calculation function
 
 **Instructions**
@@ -158,7 +166,43 @@ In `issue-card.component.html` show the estimate as `"<n>h"` next to the issue k
 
 - The card is used by the board lists (`board-dnd-list`); no change there.
 
+## Task 6: Mark an invalid estimate in the estimate field
+
+**Instructions**
+
+The field "Original estimate (hours)" (`IssueEstimateComponent`) today puts the issue's old value back into the field when it loses the focus with an invalid value (negative, fractional, not a number), without any sign. Change it to behave as the fields of the "Time tracking" dialog do:
+
+- On blur with an invalid value the entered value stays in the field, the field gets the `invalid` class, and the hint "Enter a whole number that is not negative, or nothing." shows below it (the same class and text as in the dialog). Nothing is saved.
+- While the value stays invalid, every further blur saves nothing and keeps the mark.
+- On blur with a valid value (a whole number ≥ 0) or an empty field the mark and the hint disappear and the issue is saved as before (empty saves an empty estimate).
+- When the issue input changes, the field is rebuilt from the issue and the mark is cleared.
+
+Update the existing spec: the case that expected the old value back now expects the entered value to stay, the mark to show and no save; add cases for the mark going away after a valid value and after an empty value.
+
+**Acceptance**
+
+- T6-AC-01 — Given an invalid value, when the field loses the focus, the value stays in the field, the field is marked invalid with the hint, and the issue is not saved.
+- T6-AC-02 — Given a marked field, when the value is corrected to a whole number ≥ 0 and the field loses the focus, the mark disappears and the issue is saved with that estimate.
+- T6-AC-03 — Given a marked field, when it is emptied and loses the focus, the mark disappears and the issue is saved with an empty estimate.
+- T6-AC-04 — A valid or empty value never shows the mark.
+
+**Quick functional check** — Run the spec of the estimate component with `npx vitest run src/app/project/components/issues/issue-estimate/issue-estimate.component.spec.ts`; all pass.
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-estimate/issue-estimate.component.ts` (`onBlur`, `parseHours`) and `.html`, `.spec.ts`
+- Pattern: `src/app/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component.html` and `.ts` (`invalid` class, hint text, `spentInvalid`)
+
+**Key Discoveries**
+
+- A number input reports non-numeric text as empty; the component already detects it through `input.validity.badInput` and treats it as invalid.
+- The `invalid` class is the one the dialog fields use.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — An estimate saved in the detail view appears as "(n)h" on the board card and drives the right text "(n)h estimated" of the section when no remaining time is set. **Touches:** T2, T3, T5.
 - **XC-02** — Time spent and remaining saved through the dialog are reflected in the section without reloading and use the same function for bar and texts. **Touches:** T1, T3, T4.
+
+## Comments read
+
+- https://github.com/lutzleonhardt/jira-clone-angular/issues/55#issuecomment-7787137663 — 2026-12-16 — PD-01, Task 6
