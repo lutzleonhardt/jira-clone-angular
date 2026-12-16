@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { JIssue } from '@trungk18/interface/issue';
 import { IssueTimeTrackingModalComponent } from './issue-time-tracking-modal.component';
 
@@ -74,5 +76,11 @@ describe('IssueTimeTrackingModalComponent', () => {
     component.closeModal();
     expect(modalRef.close).toHaveBeenCalled();
     expect(projectService.updateIssue).not.toHaveBeenCalled();
+  });
+
+  it('gives the Cancel button the class btn-empty without quotes', () => {
+    const template = readFileSync(resolve(__dirname, 'issue-time-tracking-modal.component.html'), 'utf8');
+    const cancel = template.match(/<j-button[^>]*className="([^"]*)"[^>]*>\s*Cancel/);
+    expect(cancel?.[1]).toBe('btn-empty');
   });
 });
