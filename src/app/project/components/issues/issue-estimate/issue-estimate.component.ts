@@ -25,6 +25,7 @@ export function parseHours(value: unknown): number | null | undefined {
 export class IssueEstimateComponent implements OnChanges {
   @Input() issue: JIssue;
   estimateControl: UntypedFormControl;
+  invalid = false;
 
   constructor(private _projectService: ProjectService) {}
 
@@ -32,13 +33,14 @@ export class IssueEstimateComponent implements OnChanges {
     const issueChange = changes.issue;
     if (issueChange.currentValue !== issueChange.previousValue) {
       this.estimateControl = new UntypedFormControl(this.issue.estimate ?? null);
+      this.invalid = false;
     }
   }
 
   onBlur(input?: HTMLInputElement) {
     const estimate = input?.validity?.badInput ? undefined : parseHours(this.estimateControl.value);
+    this.invalid = estimate === undefined;
     if (estimate === undefined) {
-      this.estimateControl.setValue(this.issue.estimate ?? null);
       return;
     }
     this._projectService.updateIssue({
