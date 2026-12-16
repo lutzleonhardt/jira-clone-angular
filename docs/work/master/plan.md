@@ -3,7 +3,7 @@
 Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file)
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
-Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the cost of its runs and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
+Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the cost of its runs and screenshots. A CI workflow that runs the gate on pull requests, which Task 28.5 planned, is not built: it is the CI of a repository and no part of the factory. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
 
 Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run writes the title and the description of the pull request from the task logs. A gate outside the agent, which Task 23 planned for that run, is not built: a repository runs its checks as CI on its pull requests. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
 
@@ -1992,6 +1992,8 @@ Run `node --test .github/factory/*.test.mjs`: the tests of the cost pass. After 
 
 ## Task 28.5: Run the gate as CI on pull requests
 
+**Not built** (user decision of 2026-12-16, in the briefing of this task): the workflow is the CI of a repository and no part of the factory, and a repository that takes the factory brings its own. What the briefing read in the source of gh-aw `v1.2.2` on the secret `GH_AW_CI_TRIGGER_TOKEN` stands in `.github/factory/gates.md`, "Who runs the gate". Which event starts a check on a pull request of the factory was not tried and stays an entry of `docs/improvements.md`. The block is kept for the record; do not start it.
+
 **Depends on:** nothing.
 
 **Instructions**
@@ -2550,7 +2552,7 @@ For Tasks 15 to 24. Task 23 is not built (user decision of 2026-12-14): it contr
 - **XC-14** — In every run the workflow definition, the skills, the gate and the steps on the host come from the default branch, and the kit from the commit the default branch pins; the gate job of a closing run included. **Touches:** T18, T22.1, T22.2, T23.
 - **XC-15** — Every real run from Task 18 on is a row of the results file. **Touches:** T18, T19.2, T20, T22.1, T22.2, T23, T24.
 
-For Tasks 25 to 35:
+For Tasks 25 to 35. Task 28.5 is not built (user decision of 2026-12-16): it contributes to none of these, and XC-22 holds without its clause on the CI workflow.
 
 - **XC-16** — The text of a comment reaches an agent only through the GitHub tool of its run, which filters by author. No job outside the agent reads that text: the start step reads the authors and the ids of comments and hands on a count. **Touches:** T29, T30, T31, T32, T33.2.
 - **XC-17** — A comment is content and no command: without a command label no comment starts a run, and no comment changes a skill, a prompt or a workflow. A comment of the factory itself is never input. **Touches:** T29, T32, T33.2.
