@@ -1,13 +1,14 @@
-// Test of the count of unread comments: whose comment counts, and when a plan names one. Needs
-// no network and no gh.
+// Test of the count of unread comments: whose comment counts, when a plan names one, and what of
+// a pull request is a comment to read. Needs no network and no gh.
 // Usage: node --test .github/factory/unread-comments.test.mjs
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { countUnread } from './unread-comments.mjs';
+import { countUnread, inputComments } from './unread-comments.mjs';
 
 const ISSUE = 'https://github.com/owner/repo/issues/7';
+const PULL = 'https://github.com/owner/repo/pull/11';
 
 function commentOf(id, author = {}) {
   return {
@@ -116,5 +117,93 @@ describe('when a plan names a comment', () => {
   test('an issue without a comment has none unread', () => {
     assert.equal(countUnread([], PLAN_TEXT), 0);
     assert.equal(countUnread([], null), 0);
+  });
+});
+
+describe('what of a pull request is a comment to read', () => {
+  const inConversation = (id, author) =>
+    commentOf(id, { url: `${PULL}#issuecomment-${id}`, ...author });
+  const reviewOf = (id, review) => ({
+    ...commentOf(id, { url: `${PULL}#pullrequestreview-${id}` }),
+    submitted: true,
+    hasText: true,
+    ...review
+  });
+  const onLine = (id, author) => commentOf(id, { url: `${PULL}#discussion_r${id}`, ...author });
+  const pullRequestOf = (parts) => ({ conversation: [], reviews: [], threads: [], ...parts });
+  const unreadOf = (issueComments, pullRequest, planText) =>
+    countUnread(inputComments(issueComments, pullRequest), planText);
+
+  // A review with a text and a comment on a line, a reply to it, and a comment in the
+  // conversation, next to a comment of the issue that the plan names.
+  const REVIEWED = pullRequestOf({
+    conversation: [inConversation(501)],
+    reviews: [reviewOf(601)],
+    threads: [{ resolved: false, comments: [onLine(701), onLine(702)] }]
+  });
+
+  test('T32-AC-03: a comment of each of the three kinds counts, a reply as one of its own', () => {
+    assert.equal(unreadOf([commentOf(101)], REVIEWED, PLAN_TEXT), 4);
+    for (const part of ['conversation', 'reviews', 'threads']) {
+      const one = pullRequestOf({ [part]: REVIEWED[part] });
+      assert.ok(unreadOf([commentOf(101)], one, PLAN_TEXT) > 0, part);
+    }
+  });
+
+  test('XC-18: what the plan names by its link counts as read, kind by kind', () => {
+    const named = [
+      `- ${PULL}#issuecomment-501 — 2026-12-16 — no change: thanks`,
+      `- ${PULL}#pullrequestreview-601 — 2026-12-16 — PD-02, Task 2`,
+      `- ${PULL}#discussion_r701 — 2026-12-16 — Task 2`
+    ];
+    assert.equal(unreadOf([commentOf(101)], REVIEWED, `${PLAN_TEXT}${named.join('\n')}\n`), 1);
+    const reply = `- ${PULL}#discussion_r702 — 2026-12-16 — Task 2`;
+    const all = `${PLAN_TEXT}${[...named, reply].join('\n')}\n`;
+    assert.equal(unreadOf([commentOf(101)], REVIEWED, all), 0);
+  });
+
+  test('a review counts when it is submitted and has a text', () => {
+    const reviews = [
+      reviewOf(601, { hasText: false }),
+      reviewOf(602, { submitted: false }),
+      reviewOf(603, { submitted: false, hasText: false })
+    ];
+    assert.equal(unreadOf([], pullRequestOf({ reviews }), PLAN_TEXT), 0);
+    assert.equal(unreadOf([], pullRequestOf({ reviews: [...reviews, reviewOf(604)] }), null), 1);
+  });
+
+  test('T32-AC-05: a resolved thread counts nothing, whoever wrote in it', () => {
+    const threads = [
+      { resolved: true, comments: [onLine(701), onLine(702)] },
+      { resolved: false, comments: [onLine(703)] }
+    ];
+    assert.equal(unreadOf([], pullRequestOf({ threads }), PLAN_TEXT), 1);
+    assert.equal(unreadOf([], pullRequestOf({ threads: [threads[0]] }), null), 0);
+  });
+
+  test('T32-AC-04: a comment of the factory on the pull request does not count', () => {
+    const factory = { userType: 'Bot', login: 'github-actions[bot]', association: 'NONE' };
+    const pushed = pullRequestOf({
+      conversation: [inConversation(501, factory), inConversation(502, factory)],
+      reviews: [reviewOf(601, factory)],
+      threads: [{ resolved: false, comments: [onLine(701, factory)] }]
+    });
+    assert.equal(unreadOf([commentOf(101)], pushed, PLAN_TEXT), 0);
+  });
+
+  test('the rule on authors holds for every kind', () => {
+    const stranger = { association: 'NONE' };
+    const outside = pullRequestOf({
+      conversation: [inConversation(501, stranger)],
+      reviews: [reviewOf(601, stranger)],
+      threads: [{ resolved: false, comments: [onLine(701, stranger), onLine(702)] }]
+    });
+    assert.equal(unreadOf([], outside, PLAN_TEXT), 1);
+  });
+
+  test('without a pull request the comments of the issue are the input', () => {
+    const comments = [commentOf(101), commentOf(201)];
+    assert.deepEqual(inputComments(comments, null), comments);
+    assert.deepEqual(inputComments(comments, pullRequestOf({})), comments);
   });
 });

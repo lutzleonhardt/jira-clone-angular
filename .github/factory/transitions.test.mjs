@@ -197,8 +197,9 @@ describe('start decision for a command label', () => {
       action: 'reject',
       comment:
         'The factory started no run: the plan of this issue has no open task, and no comment on ' +
-        'this issue is unread. To ask for a change, write it as a comment on this issue and ' +
-        'apply `factory:plan` again: a plan run then appends tasks to the plan.'
+        'this issue or on its pull request is unread. To ask for a change, comment on this ' +
+        'issue or review the pull request and submit the review, then apply `factory:plan` to ' +
+        'this issue again: a plan run appends tasks to the plan.'
     });
   });
 
@@ -486,9 +487,10 @@ describe('end decision', () => {
 
   test('T31-AC-04: a plan run with no comment to read that moved nothing says so', () => {
     const unchanged =
-      'This plan run changed nothing: no comment on this issue was unread when it started, and ' +
-      'the work branch has no new commit. To change the plan, write what should change as a ' +
-      'comment on this issue and apply `factory:plan`.';
+      'This plan run changed nothing: no comment on this issue or on its pull request was ' +
+      'unread when it started, and the work branch has no new commit. To change the plan, ' +
+      'comment on this issue or review the pull request and submit the review, then apply ' +
+      '`factory:plan` to this issue.';
     const nothingToRead = { branchMoved: false, unreadAtStart: 0 };
     assert.deepEqual(endOf('plan', nothingToRead), {
       status: YOUR_TURN,

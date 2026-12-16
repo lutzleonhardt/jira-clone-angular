@@ -32,14 +32,18 @@ const NO_OPEN_TASK_COMMENT =
   'The factory started no run: the plan of this issue has no open task. Review the pull request. ' +
   'To continue, add a task to the plan and apply `factory:implement`. ' +
   'To start over, close the pull request and apply `factory:plan` or `factory:implement`.';
+// Both say where feedback is written: a review counts once it is submitted, and the command is a
+// label of the issue.
 const NO_UNREAD_COMMENT_COMMENT =
   'The factory started no run: the plan of this issue has no open task, and no comment on this ' +
-  'issue is unread. To ask for a change, write it as a comment on this issue and apply ' +
-  '`factory:plan` again: a plan run then appends tasks to the plan.';
+  'issue or on its pull request is unread. To ask for a change, comment on this issue or review ' +
+  'the pull request and submit the review, then apply `factory:plan` to this issue again: a ' +
+  'plan run appends tasks to the plan.';
 const PLAN_UNCHANGED_COMMENT =
-  'This plan run changed nothing: no comment on this issue was unread when it started, and the ' +
-  'work branch has no new commit. To change the plan, write what should change as a comment on ' +
-  'this issue and apply `factory:plan`.';
+  'This plan run changed nothing: no comment on this issue or on its pull request was unread ' +
+  'when it started, and the work branch has no new commit. To change the plan, comment on this ' +
+  'issue or review the pull request and submit the review, then apply `factory:plan` to this ' +
+  'issue.';
 const UNCHANGED_WITH_OPEN_TASK_COMMENT =
   `${PLAN_UNCHANGED_COMMENT} Apply \`factory:implement\` to start the open tasks.`;
 const UNCHANGED_WITHOUT_OPEN_TASK_COMMENT = `${PLAN_UNCHANGED_COMMENT} Review the pull request.`;
@@ -69,8 +73,8 @@ const CAP_COMMENT =
  * @property {boolean} pullRequestOpen an open pull request from the work branch exists
  * @property {string | null} planText the plan on the work branch, null for none
  * @property {string[]} commitSubjects the subjects of the commits on the work branch
- * @property {number} unreadComments the comments of a human on the issue that the plan does
- *   not name
+ * @property {number} unreadComments the comments of a human on the issue or on its pull request
+ *   that the plan does not name
  */
 
 /**

@@ -45,6 +45,8 @@ function access(answers = {}) {
     plan: PLAN_TEXT,
     comparison: `${JSON.stringify({ commits: COMMITS, files: FILES })}\n`,
     comments: '["Commit pushed: `e4f5a6b`"]\n',
+    reviews: '[]\n',
+    threads: '[]\n',
     page: `${JSON.stringify(PAGE)}\n`,
     write: '',
     ...answers
@@ -53,6 +55,8 @@ function access(answers = {}) {
     if (args[0] === 'issue') return args[1] === 'view' ? 'labels' : 'write';
     if (args[0] === 'workflow') return 'write';
     if (args[0] === 'pr') return args[1] === 'view' ? 'page' : 'pullRequests';
+    if (args[1] === 'graphql') return 'threads';
+    if (args.some((arg) => arg.includes('/reviews'))) return 'reviews';
     if (args.some((arg) => arg.includes('/comments'))) return 'comments';
     return args.some((arg) => arg.includes('/contents/')) ? 'plan' : 'comparison';
   };
@@ -276,7 +280,7 @@ describe('authors of the comments on an issue', () => {
 
   test('T31-AC-05: every page is read, and the filter of the call takes no text', () => {
     const { calls, github } = access({ comments: `${JSON.stringify([OWNER, BOT])}\n` });
-    assert.deepEqual(github.readCommentAuthors(), [OWNER, BOT]);
+    assert.deepEqual(github.readCommentAuthors(7), [OWNER, BOT]);
     assert.deepEqual(calls, [
       [
         'api',
@@ -293,21 +297,132 @@ describe('authors of the comments on an issue', () => {
   test('the pages of a long list are read as one list, oldest first', () => {
     const pages = [[OWNER, BOT], [MEMBER]].map((page) => JSON.stringify(page)).join('\n');
     const { github } = access({ comments: `${pages}\n` });
-    assert.deepEqual(github.readCommentAuthors(), [OWNER, BOT, MEMBER]);
+    assert.deepEqual(github.readCommentAuthors(7), [OWNER, BOT, MEMBER]);
   });
 
   test('an issue without a comment has no author', () => {
     const { github } = access({ comments: '[]\n' });
-    assert.deepEqual(github.readCommentAuthors(), []);
+    assert.deepEqual(github.readCommentAuthors(7), []);
   });
 
   test('the read is repeated after a server error, and any other failure is an error', () => {
     const answered = access({ comments: [BAD_GATEWAY, `${JSON.stringify([OWNER])}\n`] });
-    assert.deepEqual(answered.github.readCommentAuthors(), [OWNER]);
+    assert.deepEqual(answered.github.readCommentAuthors(7), [OWNER]);
     assert.deepEqual(answered.pauses, [10_000]);
     const denied = access({ comments: failure('gh: Bad credentials (HTTP 401)\n') });
-    assert.throws(() => denied.github.readCommentAuthors(), /Command failed/);
+    assert.throws(() => denied.github.readCommentAuthors(7), /Command failed/);
     assert.equal(denied.calls.length, 1);
+  });
+});
+
+describe('who wrote on a pull request', () => {
+  const PULL = 'https://github.com/owner/repo/pull/11';
+  const OWNER = { association: 'OWNER', userType: 'User', login: 'octocat' };
+  const IN_CONVERSATION = { url: `${PULL}#issuecomment-201`, ...OWNER };
+  const REVIEW = { url: `${PULL}#pullrequestreview-301`, ...OWNER, submitted: true, hasText: true };
+  const OF_A_REPLY = { ...REVIEW, url: `${PULL}#pullrequestreview-302`, hasText: false };
+  const ON_A_LINE = { url: `${PULL}#discussion_r401`, ...OWNER };
+  const REPLY = { url: `${PULL}#discussion_r402`, ...OWNER };
+  const ON_ANOTHER_LINE = { url: `${PULL}#discussion_r403`, ...OWNER };
+  const OPEN_THREAD = { resolved: false, comments: [ON_A_LINE, REPLY] };
+  const RESOLVED_THREAD = { resolved: true, comments: [ON_ANOTHER_LINE] };
+
+  function written(answers = {}) {
+    return access({
+      comments: `${JSON.stringify([IN_CONVERSATION])}\n`,
+      reviews: `${JSON.stringify([REVIEW, OF_A_REPLY])}\n`,
+      threads: `${JSON.stringify([OPEN_THREAD, RESOLVED_THREAD])}\n`,
+      ...answers
+    });
+  }
+
+  test('T32-AC-03: the conversation, the reviews and the threads on lines are read', () => {
+    const { calls, github } = written();
+    assert.deepEqual(github.readPullRequestComments(11), {
+      conversation: [IN_CONVERSATION],
+      reviews: [REVIEW, OF_A_REPLY],
+      threads: [OPEN_THREAD, RESOLVED_THREAD]
+    });
+    assert.deepEqual(
+      calls.map((args) => args.slice(0, 2)),
+      [
+        ['api', 'repos/owner/repo/issues/11/comments?per_page=100'],
+        ['api', 'repos/owner/repo/pulls/11/reviews?per_page=100'],
+        ['api', 'graphql']
+      ]
+    );
+    for (const args of calls) {
+      assert.ok(args.includes('--paginate'), args[1]);
+    }
+  });
+
+  test('XC-16: of the text of a review only whether it has one leaves gh', () => {
+    const { calls, github } = written();
+    github.readPullRequestComments(11);
+    assert.equal(
+      calls[1].at(-1),
+      '[.[] | {url: .html_url, association: .author_association, ' +
+        'userType: .user.type, login: .user.login, ' +
+        'submitted: (.state != "PENDING"), hasText: ((.body // "") != "")}]'
+    );
+  });
+
+  test('XC-16: the threads are asked for with their state and without a text', () => {
+    const { calls, github } = written();
+    github.readPullRequestComments(11);
+    const [, , flag, query, ...rest] = calls[2];
+    assert.equal(flag, '-f');
+    assert.match(query, /^query=\s*query\(/);
+    assert.match(query, /reviewThreads\(first: 100, after: \$endCursor\)/);
+    assert.match(query, /pageInfo \{ hasNextPage endCursor \}/);
+    assert.match(query, /isResolved/);
+    assert.ok(!query.includes('body'));
+    assert.deepEqual(rest, [
+      '-f',
+      'owner=owner',
+      '-f',
+      'name=repo',
+      '-F',
+      'number=11',
+      '--paginate',
+      '--jq',
+      '[.data.repository.pullRequest.reviewThreads.nodes[] | ' +
+        '{resolved: .isResolved, comments: [.comments.nodes[] | {url, ' +
+        'association: .authorAssociation, userType: .author.__typename, login: .author.login}]}]'
+    ]);
+  });
+
+  test('the pages of each list are read as one list', () => {
+    const { github } = written({
+      reviews: `${JSON.stringify([REVIEW])}\n${JSON.stringify([OF_A_REPLY])}\n`,
+      threads: `${JSON.stringify([OPEN_THREAD])}\n${JSON.stringify([RESOLVED_THREAD])}\n`
+    });
+    const { reviews, threads } = github.readPullRequestComments(11);
+    assert.deepEqual(reviews, [REVIEW, OF_A_REPLY]);
+    assert.deepEqual(threads, [OPEN_THREAD, RESOLVED_THREAD]);
+  });
+
+  test('a pull request nobody wrote on has three empty lists', () => {
+    const { github } = written({ comments: '[]\n', reviews: '[]\n', threads: '[]\n' });
+    assert.deepEqual(github.readPullRequestComments(11), {
+      conversation: [],
+      reviews: [],
+      threads: []
+    });
+  });
+
+  test('each read is repeated after a server error, and any other failure is an error', () => {
+    const answered = written({
+      reviews: [UNAVAILABLE, `${JSON.stringify([REVIEW])}\n`],
+      threads: [GATEWAY_TIMEOUT, `${JSON.stringify([OPEN_THREAD])}\n`]
+    });
+    const { reviews, threads } = answered.github.readPullRequestComments(11);
+    assert.deepEqual(reviews, [REVIEW]);
+    assert.deepEqual(threads, [OPEN_THREAD]);
+    assert.deepEqual(answered.pauses, [10_000, 10_000]);
+    const denied = written({ threads: failure('gh: Resource not accessible (HTTP 403)\n') });
+    assert.throws(() => denied.github.readPullRequestComments(11), /Command failed/);
+    assert.equal(denied.calls.length, 3);
   });
 });
 

@@ -128,7 +128,7 @@ Fixes #<issue>
   - The line above a diagram names its task, with the number and the title of its `## Task` heading, and says what the diagram shows: `(as built)` for one of `Result`, `(as planned)` for one of `Briefing`, which was drawn before the code.
   - Copy the block as it stands, from its opening fence to its closing fence, character for character. Change no name, no arrow and no label, correct nothing and leave nothing out, also where a line looks wrong or holds a tag such as `<br/>`.
   - When no log holds a Mermaid block, leave the part out, its heading included. Draw no diagram from the text of a log, and write no sentence in its place.
-- **Decided in comments.** From the block `## Decisions` of the plan: what a human decided in a comment on the issue. No run made these choices, so they stand apart from "Decisions to confirm".
+- **Decided in comments.** From the block `## Decisions` of the plan: what a human decided in a comment on the issue or on the pull request. No run made these choices, so they stand apart from "Decisions to confirm".
   - One line per entry, in the order of the plan: what holds, as the entry says it, and in brackets the tasks it names behind `Tasks:` and the link to its comment. The text of that link is `comment of` and the date of the entry; its target is the link behind `From:`, copied character for character.
   - The tasks stand as `Task <n>` or `Tasks <n>, <m>`. An entry that says `Tasks: none` has the link alone in its brackets.
   - Leave out the ID of an entry and its notes `Answers OQ-<NN>.` and `Replaces PD-<NN>.`.

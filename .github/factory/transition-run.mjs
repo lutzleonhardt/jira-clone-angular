@@ -1,9 +1,9 @@
 // Entry point of the start and the end job of a factory workflow. It reads the facts of the
 // issue, asks transitions.mjs for the decision, writes the labels it names and the comments
-// run-comments.mjs words; the start job also hands on how many comments of the issue are unread
-// and, for a closing run, what the earlier runs cost, and the end job starts the next run of a
-// chain. end-failed is the last step of the end job after a failed end step: it reads no fact and
-// marks the issue as blocked.
+// run-comments.mjs words; the start job also hands on how many comments of the issue and of its
+// pull request are unread and, for a closing run, what the earlier runs cost, and the end job
+// starts the next run of a chain. end-failed is the last step of the end job after a failed end
+// step: it reads no fact and marks the issue as blocked.
 // Usage: node transition-run.mjs <start|end|end-failed>
 // Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME, GH_TOKEN, and for the link to the run
 // RUN_URL, GITHUB_WORKFLOW and GITHUB_RUN_NUMBER. start also reads COMMAND and GITHUB_OUTPUT.
@@ -35,7 +35,7 @@ import {
   isTaskCommit,
   planProgress
 } from './transitions.mjs';
-import { countUnread } from './unread-comments.mjs';
+import { countUnread, inputComments } from './unread-comments.mjs';
 
 const STEPS = ['start', 'end', 'end-failed'];
 
@@ -63,7 +63,7 @@ const TITLE_PREFIX = '[factory] ';
 
 /**
  * The facts of an issue as a start step has them. unreadComments counts the comments of a human
- * on the issue that the plan does not name.
+ * on the issue or on its pull request that the plan does not name.
  * @typedef {IssueFacts & { unreadComments: number }} StartIssueFacts
  */
 
@@ -88,8 +88,8 @@ const TITLE_PREFIX = '[factory] ';
  *   joined by ', ', empty for every other run
  * @property {string} run_costs for a closing run one sentence on the runs before it and their AI
  *   credits, empty for every other run and when the comments of the issue name no run
- * @property {string} unread_comments how many comments of the issue were unread at the start; a
- *   number and no text of a comment
+ * @property {string} unread_comments how many comments of the issue and of its pull request were
+ *   unread at the start; a number and no text of a comment
  */
 
 /**
@@ -508,7 +508,10 @@ function main() {
     runUrl
   };
   const readIssueComments = () => github.readBotComments(Number(issue));
-  const unreadComments = countUnread(github.readCommentAuthors(), planText);
+  const issueComments = github.readCommentAuthors(Number(issue));
+  const pullRequestComments =
+    pullRequest === null ? null : github.readPullRequestComments(pullRequest);
+  const unreadComments = countUnread(inputComments(issueComments, pullRequestComments), planText);
   log('unread comments', unreadComments);
   const startFacts = { ...facts, unreadComments };
   const { decision, outputs } = startRun(startFacts, event, github, readIssueComments);

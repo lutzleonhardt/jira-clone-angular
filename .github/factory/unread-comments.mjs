@@ -1,9 +1,10 @@
-// Counts the unread comments of an issue: those of a human with access to the repository whose
-// link the plan on the work branch does not name. Pure functions: the access to GitHub reads who
-// commented, without the text of a comment.
+// Counts the unread comments of an issue and of its pull request: those of a human with access to
+// the repository whose link the plan on the work branch does not name. Pure functions: the access
+// to GitHub reads who commented, without the text of a comment.
 // Tested by: node --test .github/factory/unread-comments.test.mjs
 
 /** @typedef {import('./github-access.mjs').AuthoredComment} AuthoredComment */
+/** @typedef {import('./github-access.mjs').PullRequestComments} PullRequestComments */
 
 // What GitHub calls an author who has access to the repository by a role of their own.
 const ASSOCIATIONS_WITH_ACCESS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
@@ -37,7 +38,26 @@ function namesLink(planText, link) {
 }
 
 /**
- * @param {AuthoredComment[]} comments the comments of an issue
+ * @param {AuthoredComment[]} issueComments the comments of an issue
+ * @param {PullRequestComments | null} pullRequest who wrote on its pull request, null without one
+ * @returns {AuthoredComment[]} what a plan run takes as input: no review before it is submitted
+ *   or without a text, and no comment of a resolved thread
+ */
+export function inputComments(issueComments, pullRequest) {
+  if (pullRequest === null) {
+    return issueComments;
+  }
+  const { conversation, reviews, threads } = pullRequest;
+  return [
+    ...issueComments,
+    ...conversation,
+    ...reviews.filter((review) => review.submitted && review.hasText),
+    ...threads.filter((thread) => !thread.resolved).flatMap((thread) => thread.comments)
+  ];
+}
+
+/**
+ * @param {AuthoredComment[]} comments the input comments of an issue and its pull request
  * @param {string | null} planText the plan on the work branch, null for none
  * @returns {number} how many of them a plan run has still to read
  */

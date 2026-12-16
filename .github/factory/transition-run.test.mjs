@@ -377,8 +377,9 @@ describe('start step of a plan run', () => {
       {
         comment:
           'The factory started no run: the plan of this issue has no open task, and no comment ' +
-          'on this issue is unread. To ask for a change, write it as a comment on this issue ' +
-          'and apply `factory:plan` again: a plan run then appends tasks to the plan.'
+          'on this issue or on its pull request is unread. To ask for a change, comment on ' +
+          'this issue or review the pull request and submit the review, then apply ' +
+          '`factory:plan` to this issue again: a plan run appends tasks to the plan.'
       }
     ]);
     assert.equal(outputs.kind, 'none');
@@ -510,9 +511,10 @@ describe('end step of a plan run', () => {
 
   test('T31-AC-04: with no comment to read and no new commit it ends where its plan stands', () => {
     const unchanged =
-      'This plan run changed nothing: no comment on this issue was unread when it started, and ' +
-      'the work branch has no new commit. To change the plan, write what should change as a ' +
-      'comment on this issue and apply `factory:plan`.';
+      'This plan run changed nothing: no comment on this issue or on its pull request was ' +
+      'unread when it started, and the work branch has no new commit. To change the plan, ' +
+      'comment on this issue or review the pull request and submit the review, then apply ' +
+      '`factory:plan` to this issue.';
     const outcomes = [
       {
         commits: TASK_1_DONE,

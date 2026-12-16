@@ -21,11 +21,11 @@ A status label reports and authorizes nothing. What a command starts is read fro
 |---|---|---|
 | No open pull request | plan run | single-task run |
 | Open pull request, plan with an open task | plan run | task run for the first open task |
-| Open pull request, plan whose tasks are all done | plan run when a comment on the issue is unread, else rejected | closing run |
-| Open pull request, plan that names no task | plan run when a comment on the issue is unread, else rejected | rejected |
+| Open pull request, plan whose tasks are all done | plan run when a comment is unread, else rejected | closing run |
+| Open pull request, plan that names no task | plan run when a comment is unread, else rejected | rejected |
 | Open pull request without a plan | rejected | rejected |
 
-A comment on the issue is unread while the plan does not name it by its link. It counts when its author is the owner, a member or a collaborator of the repository and no bot.
+A comment is unread while the plan does not name it by its link. It counts when its author is the owner, a member or a collaborator of the repository and no bot. Four kinds of comment count: a comment on the issue and, on its pull request, a comment in the conversation, a submitted review with a text, and a comment on a line of the diff whose thread is not resolved. `factory:implement` does not go by this count.
 
 While the issue carries `factory-status:running`, every command is ignored, wherever the issue stands. A rejected command changes no label; a comment on the issue names the cause and what can be done.
 
@@ -33,28 +33,43 @@ The decision is the script [`transitions.mjs`](transitions.mjs). Each command ha
 
 ## The plan run
 
-`factory:plan` starts a plan run. It takes the title and the text of the issue as the spec of the work, reads the comments of the issue, and cuts both into tasks with the casefile skill `plan-run`. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan it adds one commit with the changed plan to that pull request: with an open task whenever the command is applied, without one only when a comment on the issue is unread. Each commit holds the plan and the log of its creation, `docs/work/fq-<issue>/task-log/docs-plan-creation.md`, and nothing else.
+`factory:plan` starts a plan run. It takes the title and the text of the issue as the spec of the work, reads the comments of the issue and, once the issue has one, of its pull request, and cuts them into tasks with the casefile skill `plan-run`. On an issue without an open pull request it creates the work branch, commits the plan and opens the draft pull request. On an issue whose pull request holds a plan it adds one commit with the changed plan to that pull request: with an open task whenever the command is applied, without one only when a comment is unread. Each commit holds the plan and the log of its creation, `docs/work/fq-<issue>/task-log/docs-plan-creation.md`, and nothing else.
 
 | How a plan run ends | Status | What follows |
 |---|---|---|
 | The plan is on the branch of the open pull request, and the branch has a new commit | `factory-status:your-turn` | A comment lists the tasks by number and title, then the decisions and the open questions of the plan, and links the plan and the pull request. Apply `factory:implement` to approve the plan, or `factory:plan` to change it first. |
-| No comment on the issue was unread when the run started, and the branch of the open pull request has no new commit | `factory-status:your-turn` when the plan has an open task, `factory-status:review` when it has none | A comment says that the run changed nothing. To change the plan, comment on the issue and apply `factory:plan`. |
+| No comment was unread when the run started, and the branch of the open pull request has no new commit | `factory-status:your-turn` when the plan has an open task, `factory-status:review` when it has none | A comment says that the run changed nothing. To change the plan, comment on the issue or on the pull request and apply `factory:plan`. |
 | Anything else | `factory-status:blocked` | A comment links the run. Apply `factory:plan` to retry. |
 
 Applying `factory:implement` is the approval of a plan: it starts the chain of task runs below.
 
-To steer a plan, comment on the issue and apply `factory:plan` again. Editing the text of the issue still works, and so does editing `plan.md` on the work branch.
+To steer a plan, comment on the issue or on its pull request and apply `factory:plan` to the issue again. Editing the text of the issue still works, and so does editing `plan.md` on the work branch.
 
-A plan whose tasks are all done takes `factory:plan` as well: that is how feedback on a finished pull request reaches the plan. Say in a comment on the issue what should change and apply the command. The plan run appends tasks behind the finished ones, leaves those as they are and ends `factory-status:your-turn`. `factory:implement` then runs the new tasks, and the closing run writes the description again. Without an unread comment the command is rejected there with a comment that says how to ask for a change, and no agent starts: a changed text of the issue alone starts no run on a finished plan.
+A plan whose tasks are all done takes `factory:plan` as well: that is how feedback on a finished pull request reaches the plan. Say in a comment what should change and apply the command. The plan run appends tasks behind the finished ones, leaves those as they are and ends `factory-status:your-turn`. `factory:implement` then runs the new tasks, and the closing run writes the description again. Without an unread comment the command is rejected there with a comment that says how to ask for a change, and no agent starts: a changed text of the issue alone starts no run on a finished plan.
 
-Which comments are unread is counted by `transition_start`, before an agent starts. It lists the comments of the issue through the API, reads the link and the author of each and never its text, and only the number reaches another job. The count decides which run starts and how a run without a new commit ends, and nothing more: what the agent reads is what the gateway of the GitHub tool hands it. The two can differ: the gateway also admits an author by the permission they hold on the repository, which the association does not always show, and some bots by name, and in a private repository it filters nothing. In a public repository of one owner both name the same comments.
+Where feedback is written:
 
-A plan run reads the comments of the issue, also those that stood there before the first plan run, and none of the pull request. A comment is content, as the text of the issue is: it changes the plan and nothing else. A comment holds against the text of the issue, and of two comments the later one holds.
+- **On the pull request,** where the review happens: as the text of a review, as a comment on a line of the diff, or as a comment in the conversation. A comment on the issue works as well.
+- **A review has to be submitted before the command is applied.** Until then only its author sees it: neither the count nor the run gets it.
+- **The command is a label of the issue.** A label on the pull request starts nothing.
+- **Feedback takes two commands,** `factory:plan` and then `factory:implement`. `factory:implement` reads no comment: applied to a finished plan while a comment is unread, it starts the closing run, which writes the description again from the same logs. The comment stays unread until `factory:plan` is applied.
+
+Which comments are unread is counted by `transition_start`, before an agent starts. It lists the comments of the issue and of its pull request through the API, reads the link and the author of each and never its text, of a review also whether it has a text and of a thread whether it is resolved, and only the number reaches another job. The count decides which run starts and how a run without a new commit ends, and nothing more: what the agent reads is what the gateway of the GitHub tool hands it. The two can differ: the gateway also admits an author by the permission they hold on the repository, which the association does not always show, and some bots by name, and in a private repository it filters nothing. In a public repository of one owner both name the same comments.
+
+A plan run reads the comments of the issue, also those that stood there before the first plan run, and from its second run on those of the pull request. A comment is content, as the text of the issue is: it changes the plan and nothing else. A comment holds against the text of the issue, and of two comments the later one holds.
+
+| Where on the pull request | What a plan run reads |
+|---|---|
+| The conversation | Every comment. |
+| A review | Its text. A review without a text is none: GitHub makes one for every reply and for comments on lines alone. |
+| A line of the diff | The comment with its file and its line, and every reply together with the comment it answers. The run gets no excerpt of the diff and reads the file. A thread that is outdated is read, with the line it stood on. A thread that is resolved is left out, with every comment in it. |
+
+A task that answers a comment on a line names that file and that line among its key locations. A comment, or a thread with its replies, becomes one task and one commit where the work allows it. The factory answers in no thread and resolves none: where a task answers a comment is read in the plan, under `## Comments read`, and in the description of the pull request.
 
 | Whose comment | What a plan run does with it |
 |---|---|
 | The owner, a member of its organization, a collaborator, or someone else with write access to the repository | Reads it. |
-| A bot, the factory included | Leaves it out. The agent tells a bot by the end `[bot]` of its login. |
+| A bot, the factory included | Leaves it out. The agent tells a bot by the end `[bot]` of its login. A comment on a line names its author without that end; there the agent goes by the login of the review the comment belongs to. gh-aw's comment after a push is one of the factory. |
 | Anyone else, in a public repository | Never gets it: the gateway of the GitHub tool withholds it from the agent. This was read in the source of the gateway and not seen in a run. A private repository has no such filter. |
 
 The plan is the memory of the plan runs:
@@ -117,7 +132,7 @@ A description holds what a human has to judge or to check and says where everyth
 |---|---|---|
 | What was done | What the application does now, by behavior and not by file | `Result` of the task logs |
 | How the parts work together | The diagrams of the task logs, each copied as it stands below a line that names its task and says whether it shows the flow `as built` or `as planned`. The part is left out when no log holds a diagram | The Mermaid block of `Result` of a task log, or the one of `Briefing` where `Result` holds none |
-| Decided in comments | What a human decided in a comment on the issue, each with the tasks that carry it and the link to the comment. The part is left out when the plan records no decision | `Decisions` of the plan |
+| Decided in comments | What a human decided in a comment on the issue or on the pull request, each with the tasks that carry it and the link to the comment. The part is left out when the plan records no decision | `Decisions` of the plan |
 | Decisions to confirm | The choices of the runs whose result a user of the application would notice, each with its reason and the link to its entry, and the open questions of the plan, each with the proposal its tasks were built on | `Own decisions` of the task logs; `Open questions` of the plan; `docs-plan-creation.md` for the choices of a plan run |
 | Not verified | How many acceptance criteria passed, of how many, and every criterion with another status, with its text and the reason of the log | `Acceptance Coverage` of the task logs; the line of the criterion in the plan |
 | Findings not fixed | Every finding of a review and of a quality check that is open, accepted, declined or registered, in this order, with its reason; the fixed ones as a count | `Review findings` and `Quality findings` of the task logs |
@@ -171,7 +186,7 @@ No label locks an issue. After a pull request was merged or closed, `factory-sta
 
 ## Starting and retrying
 
-Apply a command to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label; `factory:implement` also to one whose plan has tasks and none open, and `factory:plan` to one whose plan has no open task after a comment on the issue that asks for a change. On a blocked issue that is the retry: `factory:plan` after a plan run, `factory:implement` after any other run. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes. The comment that links the run comes together with `factory-status:running`.
+Apply a command to an issue without an open pull request, or to one whose pull request holds a plan with an open task, whatever its status label; `factory:implement` also to one whose plan has tasks and none open, and `factory:plan` to one whose plan has no open task after a comment on the issue or on its pull request that asks for a change. On a blocked issue that is the retry: `factory:plan` after a plan run, `factory:implement` after any other run. Once the run has passed the role check, it sets `factory-status:running` in place of any other status label. Until then the issue shows only that the command label is gone; when GitHub has no runner free, that can last minutes. The comment that links the run comes together with `factory-status:running`.
 
 Only actors with the role admin, maintainer or write start a run. A label event from anyone else starts nothing and leaves the labels as they are.
 
@@ -210,7 +225,7 @@ Every later command is ignored then, and its label stays on the issue. See that 
 ./.github/factory/live-check.sh <owner/repo> <issue|new> plan cancel       # cancel the first run once it is running
 ```
 
-Called for an issue whose pull request is open and holds no plan, it shows a rejected command; called with `implement` for one whose plan has no open task, it starts a closing run, and with `plan` it shows a rejected command there unless a comment on the issue is unread. Every call starts a real run, and a run that reaches the agent costs AI credits.
+Called for an issue whose pull request is open and holds no plan, it shows a rejected command; called with `implement` for one whose plan has no open task, it starts a closing run, and with `plan` it shows a rejected command there unless a comment on the issue or on its pull request is unread. Every call starts a real run, and a run that reaches the agent costs AI credits.
 
 A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the text of that issue, so the number of tasks in its plan is not fixed; check the chain with `fixture.sh`.
 

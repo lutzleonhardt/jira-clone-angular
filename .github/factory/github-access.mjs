@@ -1,7 +1,7 @@
-// Reads the facts of an issue, who commented on it, the page of its pull request and the bot's
-// comments on either from GitHub, writes its labels and comments and starts the next run of a
-// chain, all through `gh`. It also knows where the work of an issue lives: the work branch, the
-// plan on it and the logs of its tasks.
+// Reads the facts of an issue, who commented on it and on its pull request, the page of that pull
+// request and the bot's comments on either from GitHub, writes its labels and comments and starts
+// the next run of a chain, all through `gh`. It also knows where the work of an issue lives: the
+// work branch, the plan on it and the logs of its tasks.
 // The repository is always passed explicitly: in the clone of a fork, gh may resolve to the
 // upstream.
 
@@ -27,6 +27,34 @@ const BOT_COMMENT_BODIES = '[.[] | select(.user.login == "github-actions[bot]") 
 const COMMENT_AUTHORS =
   '[.[] | {url: .html_url, association: .author_association, ' +
   'userType: .user.type, login: .user.login}]';
+// Of the text of a review only whether it has one leaves `gh`.
+const REVIEW_AUTHORS =
+  '[.[] | {url: .html_url, association: .author_association, ' +
+  'userType: .user.type, login: .user.login, ' +
+  'submitted: (.state != "PENDING"), hasText: ((.body // "") != "")}]';
+// Whether a thread is resolved is no field of the REST API. A thread lists its first 100
+// comments.
+const REVIEW_THREADS_QUERY = `
+  query($owner: String!, $name: String!, $number: Int!, $endCursor: String) {
+    repository(owner: $owner, name: $name) {
+      pullRequest(number: $number) {
+        reviewThreads(first: 100, after: $endCursor) {
+          pageInfo { hasNextPage endCursor }
+          nodes {
+            isResolved
+            comments(first: 100) {
+              nodes { url authorAssociation author { login __typename } }
+            }
+          }
+        }
+      }
+    }
+  }`;
+const THREAD_COMMENT_AUTHOR =
+  '{url, association: .authorAssociation, userType: .author.__typename, login: .author.login}';
+const REVIEW_THREADS =
+  '[.data.repository.pullRequest.reviewThreads.nodes[] | ' +
+  `{resolved: .isResolved, comments: [.comments.nodes[] | ${THREAD_COMMENT_AUTHOR}]}]`;
 const AGAINST_DEFAULT_BRANCH = `againstDefaultBranch: (.baseRefName == "${DEFAULT_BRANCH}")`;
 const PULL_REQUEST_PAGE = `{title, body, draft: .isDraft, ${AGAINST_DEFAULT_BRANCH}}`;
 
@@ -67,6 +95,27 @@ const SERVER_ERROR = /HTTP 50[234]\b/;
  * @property {string} login
  */
 
+/**
+ * A review by its link and its author. A review without a text is what GitHub makes for a reply
+ * to a comment on a line.
+ * @typedef {AuthoredComment & { submitted: boolean, hasText: boolean }} AuthoredReview
+ */
+
+/**
+ * The comments on one line of a change: the first one and the replies to it.
+ * @typedef {object} ReviewThread
+ * @property {boolean} resolved a human closed the thread
+ * @property {AuthoredComment[]} comments oldest first
+ */
+
+/**
+ * Who wrote on a pull request, by the three places GitHub has for it.
+ * @typedef {object} PullRequestComments
+ * @property {AuthoredComment[]} conversation
+ * @property {AuthoredReview[]} reviews
+ * @property {ReviewThread[]} threads
+ */
+
 /** @param {string[]} args @returns {string} the standard output of `gh` */
 function runGh(args) {
   return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -90,6 +139,7 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
   const planPath = `docs/work/fq-${issue}/plan.md`;
   const taskLogDirectory = `docs/work/fq-${issue}/task-log/`;
   const inRepo = ['--repo', repo];
+  const [owner, name] = repo.split('/');
 
   // Only a read is tried again after a server error: a write whose answer was lost would be
   // done twice. Each repetition is a line of the job log.
@@ -147,6 +197,36 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
     return comparison === null ? { commits: [], files: [] } : JSON.parse(comparison);
   }
 
+  /**
+   * Every page, because an unread comment is among the newest. `gh` prints the answer of the
+   * filter once per page, each on a line of its own.
+   * @param {string[]} target what `gh api` is asked for
+   * @param {string} filter
+   */
+  function readPages(target, filter) {
+    return read(['api', ...target, '--paginate', '--jq', filter])
+      .split('\n')
+      .filter((line) => line !== '')
+      .flatMap((line) => JSON.parse(line));
+  }
+
+  /**
+   * @param {number} number of the issue or of a pull request
+   * @returns {AuthoredComment[]} every comment on the issue, or in the conversation of the pull
+   *   request, oldest first
+   */
+  function readCommentAuthors(number) {
+    return readPages([`repos/${repo}/issues/${number}/comments?per_page=100`], COMMENT_AUTHORS);
+  }
+
+  /** @param {number} pullRequest @returns {ReviewThread[]} */
+  function readReviewThreads(pullRequest) {
+    const query = ['-f', `query=${REVIEW_THREADS_QUERY}`];
+    // -F sends the number as one; -f keeps a name that reads like a number or a boolean a string.
+    const variables = ['-f', `owner=${owner}`, '-f', `name=${name}`, '-F', `number=${pullRequest}`];
+    return readPages(['graphql', ...query, ...variables], REVIEW_THREADS);
+  }
+
   // `task-<number>-<slug>.md`: the hyphen closes the number, so "task-1-" is no log of Task 10.
   function isTaskLog(path, task) {
     const start = `${taskLogDirectory}task-${task}-`;
@@ -199,16 +279,16 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
       return JSON.parse(read(['api', comments, '--jq', BOT_COMMENT_BODIES]));
     },
 
-    /** @returns {AuthoredComment[]} every comment on the issue, oldest first */
-    readCommentAuthors() {
-      // Every page, because an unread comment is among the newest. `gh` prints the answer of
-      // the filter once per page, each on a line of its own.
-      const comments = `repos/${repo}/issues/${issue}/comments?per_page=100`;
-      const pages = read(['api', comments, '--paginate', '--jq', COMMENT_AUTHORS]);
-      return pages
-        .split('\n')
-        .filter((line) => line !== '')
-        .flatMap((line) => JSON.parse(line));
+    readCommentAuthors,
+
+    /** @param {number} pullRequest @returns {PullRequestComments} */
+    readPullRequestComments(pullRequest) {
+      const reviews = `repos/${repo}/pulls/${pullRequest}/reviews?per_page=100`;
+      return {
+        conversation: readCommentAuthors(pullRequest),
+        reviews: readPages([reviews], REVIEW_AUTHORS),
+        threads: readReviewThreads(pullRequest)
+      };
     },
 
     /** @param {number} pullRequest @returns {PullRequestPage} */
