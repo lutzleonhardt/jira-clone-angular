@@ -14,3 +14,11 @@
 - Task 1: changed (no maxlength; validator, error message, counter); AC text changed: T1-AC-02, T1-AC-03; T1-AC-04 added, old T1-AC-03 replaced.
 - Task 2: changed (no cutting on blur; no save when too long; error and counter); AC text changed: T2-AC-01, T2-AC-02, T2-AC-03; T2-AC-04 added.
 - OQ-01 answered by PD-01 and removed from the open questions.
+
+## 2026-12-16: amended
+
+- Run: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49872186932
+- Own decisions: none
+- Not planned: nothing.
+- Task 1: changed (counter red above 100); AC text changed: none; T1-AC-05 added.
+- Task 2: changed (counter red above 100); AC text changed: none; T2-AC-05 added.

@@ -19,6 +19,7 @@ Scope: an issue title may not be longer than 100 characters, neither in the dial
 
 - **PD-01** — 2026-12-16 — A title longer than 100 characters is never cut silently: the field accepts the text and shows an error below it while the title is longer than 100 characters; the new-issue dialog cannot be submitted and the detail view does not save until the title fits. Tasks: 1, 2. Answers OQ-01. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780897349
 - **PD-02** — 2026-12-16 — Below the title field, in the dialog and in the detail view, a counter such as `87/100` shows once the title has 80 characters or more. Tasks: 1, 2. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780897349
+- **PD-03** — 2026-12-16 — The counter turns red once the title is longer than 100 characters, in the dialog and in the detail view; up to 100 it keeps its normal color. Tasks: 1, 2. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7781371793
 
 ## Open questions
 
@@ -31,13 +32,14 @@ none
 - Do not set a `maxlength` attribute on the title input: text longer than 100 characters is accepted and never cut.
 - The title form control gets a maximum-length validator with the limit, next to the existing no-whitespace validator. A form with a title longer than 100 characters is invalid, so the submit button is disabled and `submitForm` creates no issue.
 - Below the title input show an error message (for example "The title can have at most 100 characters.") while the title is longer than 100 characters.
-- Below the title input show a counter in the form `<length>/100` once the title has 80 characters or more, and not before. It stays visible above 100.
-- Add tests: 100 characters valid, 101 invalid and not submitted, the error message only above 100, the counter only from 80 characters.
+- Below the title input show a counter in the form `<length>/100` once the title has 80 characters or more, and not before. It stays visible above 100 and is shown in red (for example the Tailwind red text color) once the title is longer than 100 characters, in its normal color up to 100.
+- Add tests: 100 characters valid, 101 invalid and not submitted, the error message only above 100, the counter only from 80 characters, red only above 100.
 
 **Acceptance**
 - **T1-AC-01** — Given the new-issue dialog, when the title has 100 characters, then the form is valid and the issue can be created.
 - **T1-AC-02** — Given the new-issue dialog, when the title has 101 characters, then the text stays as typed, the form is invalid, an error is shown below the field and no issue is created.
 - **T1-AC-03** — Given the new-issue dialog, when the title has 79 characters, then no counter shows; at 80 characters it shows `80/100`; at 87 it shows `87/100`.
+- **T1-AC-05** — Given the new-issue dialog, when the title has 100 characters then the counter is not red, and at 101 characters it is red.
 - **T1-AC-04** — Given a title of 101 or more characters that is shortened to 100, then the error disappears and the issue can be created. Contributes to XC-01.
 
 **Quick functional check** — Run `npm test` for the add-issue-modal spec; the new cases pass.
@@ -61,13 +63,14 @@ none
 - Do not set a `maxlength` attribute on the title textarea: text longer than 100 characters is accepted and never cut.
 - The title control gets a maximum-length validator with `ProjectConst`'s title limit (added in Task 1).
 - On blur, when the control is invalid because the title is longer than 100 characters, `ProjectService.updateIssue` is not called; the text stays in the field. A title of 100 characters or fewer is saved as before.
-- Below the textarea show the same error message as in the dialog while the title is longer than 100 characters, and the counter `<length>/100` once the title has 80 characters or more, using the constant of Task 1.
-- Add tests for `onBlur` (100 characters saved, 101 not saved) and for the error and the counter.
+- Below the textarea show the same error message as in the dialog while the title is longer than 100 characters, and the counter `<length>/100` once the title has 80 characters or more, red once the title is longer than 100 characters, using the constant of Task 1.
+- Add tests for `onBlur` (100 characters saved, 101 not saved) and for the error, the counter and its red state.
 
 **Acceptance**
 - **T2-AC-01** — Given the detail view of an issue, when the title has more than 100 characters, then the text stays as typed and an error is shown below the field.
 - **T2-AC-02** — Given a title of more than 100 characters, when the field loses focus, then the issue is not saved.
 - **T2-AC-03** — Given a title of 100 characters or fewer, when the field loses focus, then the issue is saved with the title unchanged.
+- **T2-AC-05** — Given the detail view, when the title has 100 characters then the counter is not red, and at 101 characters it is red.
 - **T2-AC-04** — Given the detail view, when the title has 80 characters or more, then a counter `<length>/100` shows below the field, and below 80 it does not. Contributes to XC-01.
 
 **Quick functional check** — Run `npm test` for the issue-title spec; the new cases pass.
@@ -90,3 +93,4 @@ none
 
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780897349 — 2026-12-16 — PD-01, PD-02, Task 1, Task 2
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780898760 — 2026-12-16 — no change: approves the cut into two tasks
+- https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7781371793 — 2026-12-16 — PD-03, Task 1, Task 2
