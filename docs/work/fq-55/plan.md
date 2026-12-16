@@ -23,6 +23,9 @@ Facts shared by all tasks:
 ## Decisions
 
 - **PD-01** — 2026-12-16 — The field "Original estimate (hours)" behaves as the fields of the time tracking dialog on an invalid value: the value stays in the field, the field is marked invalid with the same hint text, and nothing is saved until the value is a whole number that is not negative, or empty. Tasks: 6. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/55#issuecomment-7787137663
+- **PD-02** — 2026-12-16 — The field "Original estimate (hours)" saves on blur only when the parsed value differs from the issue's stored estimate (an empty field and no stored estimate count as equal), so an unchanged value does not touch `updatedAt`. Tasks: 7. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222
+- **PD-03** — 2026-12-16 — An estimate of 0 counts as no estimate in the "Time tracking" section as well: the right text is empty when there is no remaining time, as on the board card. A remaining time still wins over it. Tasks: 8. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769
+- **PD-04** — 2026-12-16 — The Cancel button of the time tracking dialog gets the class `btn-empty` without quotes, as the Done button passes its class. Tasks: 9. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503
 
 ## Open questions
 
@@ -198,6 +201,66 @@ Update the existing spec: the case that expected the old value back now expects 
 - A number input reports non-numeric text as empty; the component already detects it through `input.validity.badInput` and treats it as invalid.
 - The `invalid` class is the one the dialog fields use.
 
+## Task 7: Save the estimate only when it changed
+
+**Instructions**
+
+In `IssueEstimateComponent.onBlur`, save through `ProjectService.updateIssue` only when the parsed value differs from the issue's stored estimate. Compare with the stored value treating undefined and null as the same "no estimate": an empty field on an issue without estimate saves nothing; a field emptied on an issue with an estimate saves an empty estimate; the same number as stored saves nothing. An invalid value keeps today's behavior (marked, not saved). Add spec cases for the unchanged number, the unchanged empty field, and the changed cases still saving.
+
+**Acceptance**
+
+- T7-AC-01 — Given an issue with estimate 5, when the field loses the focus still holding 5, the issue is not saved.
+- T7-AC-02 — Given an issue without estimate, when the empty field loses the focus, the issue is not saved.
+- T7-AC-03 — Given a changed valid value or a field emptied on an issue with an estimate, when the field loses the focus, the issue is saved with the new estimate or an empty one.
+
+**Quick functional check** — Run `npx vitest run src/app/project/components/issues/issue-estimate/issue-estimate.component.spec.ts`; all pass.
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-estimate/issue-estimate.component.ts` (`onBlur`) and `.spec.ts`
+
+**Key Discoveries**
+
+- `updateIssue` sets `updatedAt` on every call, so a needless save changes the issue.
+
+## Task 8: Treat an estimate of 0 as no estimate in the section
+
+**Instructions**
+
+Change `getTimeTracking` so that an estimate of 0 counts as no estimate: without a remaining time and with an estimate of 0 the right text is empty and the fill is 0. Estimates above 0 and a remaining time behave as before (a remaining time, also 0, still gives "(n)h remaining"). Extend `time-tracking.spec.ts` with the cases; leave the card as it is (it already shows nothing for 0).
+
+**Acceptance**
+
+- T8-AC-01 — Given no remaining time and an estimate of 0, the right text is empty and the fill is 0.
+- T8-AC-02 — Given an estimate above 0 and no remaining time, the right text reads "(n)h estimated" as before.
+- T8-AC-03 — Given a remaining time and an estimate of 0, the right text reads "(n)h remaining".
+
+**Quick functional check** — Run `npx vitest run src/app/interface/time-tracking.spec.ts`; all pass.
+
+**Key Locations**
+
+- `src/app/interface/time-tracking.ts` (`getTimeTracking`) and `time-tracking.spec.ts`
+
+**Key Discoveries**
+
+- The bar and both texts must keep coming from this one function.
+
+## Task 9: Fix the class of the Cancel button in the dialog
+
+**Instructions**
+
+In the template of the time tracking dialog the Cancel `j-button` passes `className="'btn-empty'"`, so the button gets the class `'btn-empty'` with quotes. Pass `className="btn-empty"`, as the Done button passes `btn-primary`. Add a spec case that the Cancel button carries the class `btn-empty`.
+
+**Acceptance**
+
+- T9-AC-01 — The Cancel button of the dialog has the class `btn-empty` and no class with quotes.
+
+**Quick functional check** — Run `npx vitest run src/app/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component.spec.ts`; all pass.
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component.html` (line 36, Cancel button) and `.spec.ts`
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — An estimate saved in the detail view appears as "(n)h" on the board card and drives the right text "(n)h estimated" of the section when no remaining time is set. **Touches:** T2, T3, T5.
@@ -206,3 +269,6 @@ Update the existing spec: the case that expected the old value back now expects 
 ## Comments read
 
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/55#issuecomment-7787137663 — 2026-12-16 — PD-01, Task 6
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222 — 2026-12-16 — PD-02, Task 7
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769 — 2026-12-16 — PD-03, Task 8
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503 — 2026-12-16 — PD-04, Task 9

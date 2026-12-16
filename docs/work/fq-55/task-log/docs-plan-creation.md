@@ -18,3 +18,14 @@
 - Task 1-5: kept as closed.
 - Task 6: added; it changes the estimate field so that an invalid value stays and is marked, as in the dialog (PD-01). Task 2 is closed and stays as it is.
 - Added the blocks `Decisions` and `Open questions` and the section `Comments read`. No AC text changed.
+
+## 2026-12-16: amended
+
+- Run: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49930146085
+- Own decisions: none
+- Not planned: the resolved thread on the card (estimate in bold) was left out as closed.
+- Task 1-6: kept as closed.
+- Task 7: added; saves the estimate only on change (PD-02).
+- Task 8: added; an estimate of 0 counts as no estimate in the section (PD-03).
+- Task 9: added; fixes the quoted class of the Cancel button (PD-04).
+- No AC text changed.
