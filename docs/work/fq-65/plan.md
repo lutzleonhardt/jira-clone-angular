@@ -23,7 +23,7 @@ Scope: an issue title may not be longer than 100 characters, neither in the dial
 
 ## Open questions
 
-none
+- **OQ-02** — What does the detail view show for an existing issue whose title is already longer than 100 characters? Proposal: it shows the full title unchanged, with the error and the red counter below the field, and does not save on blur until the title is 100 characters or fewer. Tasks: 2.
 
 ## Task 1: Limit the title in the new-issue dialog
 
@@ -64,13 +64,15 @@ none
 - The title control gets a maximum-length validator with `ProjectConst`'s title limit (added in Task 1).
 - On blur, when the control is invalid because the title is longer than 100 characters, `ProjectService.updateIssue` is not called; the text stays in the field. A title of 100 characters or fewer is saved as before.
 - Below the textarea show the same error message as in the dialog while the title is longer than 100 characters, and the counter `<length>/100` once the title has 80 characters or more, red once the title is longer than 100 characters, using the constant of Task 1.
-- Add tests for `onBlur` (100 characters saved, 101 not saved) and for the error, the counter and its red state.
+- An existing issue whose title is already longer than 100 characters keeps its full title: the control starts with the whole title, nothing is cut when the issue opens, and the error and the red counter show at once. Blur on such an unchanged title does not save, as for any title above 100 characters.
+- Add tests for `onBlur` (100 characters saved, 101 not saved), for the error, the counter and its red state, and for opening an issue with a 120-character title.
 
 **Acceptance**
 - **T2-AC-01** — Given the detail view of an issue, when the title has more than 100 characters, then the text stays as typed and an error is shown below the field.
 - **T2-AC-02** — Given a title of more than 100 characters, when the field loses focus, then the issue is not saved.
 - **T2-AC-03** — Given a title of 100 characters or fewer, when the field loses focus, then the issue is saved with the title unchanged.
 - **T2-AC-05** — Given the detail view, when the title has 100 characters then the counter is not red, and at 101 characters it is red.
+- **T2-AC-06** — Given an existing issue with a title of more than 100 characters, when its detail view opens, then the whole title is shown unchanged and the error shows below the field.
 - **T2-AC-04** — Given the detail view, when the title has 80 characters or more, then a counter `<length>/100` shows below the field, and below 80 it does not. Contributes to XC-01.
 
 **Quick functional check** — Run `npm test` for the issue-title spec; the new cases pass.
@@ -94,3 +96,4 @@ none
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780897349 — 2026-12-16 — PD-01, PD-02, Task 1, Task 2
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7780898760 — 2026-12-16 — no change: approves the cut into two tasks
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7781371793 — 2026-12-16 — PD-03, Task 1, Task 2
+- https://github.com/lutzleonhardt/jira-clone-angular/issues/65#issuecomment-7784638693 — 2026-12-16 — OQ-02, Task 2
