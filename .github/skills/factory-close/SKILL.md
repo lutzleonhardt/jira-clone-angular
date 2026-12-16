@@ -29,14 +29,15 @@ Three kinds of files in the work root, a value of the prompt and one command:
 |---|---|
 | `plan.md` | The text above the first `## Task` heading, and every `## Task` heading with its number and its title. Of the blocks of the tasks only the line of an acceptance criterion that "Not verified" lists. |
 | `task-log/docs-plan-creation.md` | Every entry: the choices of the plan runs, each with its reason. |
-| Every `task-log/task-*.md` | The front matter, and the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage`. |
+| Every `task-log/task-*.md` | The front matter, and the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage`. Of the section `Briefing` its Mermaid block alone, and only where `Result` holds none. |
 | The commits of the tasks in the prompt | The commit of each task, as `<task>=<hash>`. |
 | `git rev-parse HEAD` | The head of the work branch, for the links to files. |
 
 - The front matter of a task log holds `task`, the number of its task, and `gate`, the verdict line of the gate of its run. The value behind `status=` in that line is the status of the gate.
 - A log of an older run has no section `Review findings`: its change was not reviewed. One without a section `Quality findings` had no quality check.
 - Take no hash of a task from `git log`: the workspace holds the work branch at depth 1, so git shows the newest commit only.
-- A log has more sections. The description takes nothing from them; `Files Modified` is the account per file that the reader has in the diff.
+- A Mermaid block is a fenced block with the language `mermaid`: a diagram of how the parts of a task work together. Most logs hold none. `Briefing` holds the one that was drawn before the code was written; `Result` holds one only where the code came out differently.
+- A log has more sections. The description takes nothing from them, and of `Briefing` nothing but that block; `Files Modified` is the account per file that the reader has in the diff.
 - Read nothing else for the description: no code, no diff, and not the text of the issue.
 
 ## Title
@@ -47,7 +48,7 @@ The prefix is required. Nothing adds it, and a pull request whose title lost it 
 
 ## Body
 
-Two paragraphs, five parts under these headings, in this order, and a last line:
+Two paragraphs, six parts under these headings, in this order, and a last line. The part "How the parts work together" stands only where a log holds a diagram:
 
 ````markdown
 <what the work is for, in one sentence>. Not part of it: <what the plan leaves out>.
@@ -57,6 +58,20 @@ The factory built this pull request from a plan: one run and one commit per task
 ## What was done
 
 - <what the application does now> (Task <n>)
+
+## How the parts work together
+
+Task <n>: <the title of the task> (as built)
+
+```mermaid
+<the diagram of `Result`, copied>
+```
+
+Task <n>: <the title of the task> (as planned)
+
+```mermaid
+<the diagram of `Briefing`, copied>
+```
 
 ## Decisions to confirm
 
@@ -96,6 +111,11 @@ Fixes #<issue>
   - Where the plan says nothing on what the work is for, leave the paragraph out. Make up no goal from the headings of the tasks.
 - **The paragraph of fixed words.** Copy it as it stands. It tells a reader who does not know the factory how the pull request was built.
 - **What was done.** By behavior and not by file: what a user of the application or a caller of the code can see or do now. From the sections `Result`. At most one bullet per task; tasks that build one behavior share a bullet, which names each of them.
+- **How the parts work together.** The diagrams of the task logs: a first look at how the parts of the change call each other. You copy a diagram and never draw one, because the run reads no code.
+  - A task has at most one entry: the Mermaid block of `Result`, or, where `Result` holds none, the one of `Briefing`. A task whose log holds neither has no entry. The entries stand in the order of the tasks.
+  - The line above a diagram names its task, with the number and the title of its `## Task` heading, and says what the diagram shows: `(as built)` for one of `Result`, `(as planned)` for one of `Briefing`, which was drawn before the code.
+  - Copy the block as it stands, from its opening fence to its closing fence, character for character. Change no name, no arrow and no label, correct nothing and leave nothing out, also where a line looks wrong or holds a tag such as `<br/>`.
+  - When no log holds a Mermaid block, leave the part out, its heading included. Draw no diagram from the text of a log, and write no sentence in its place.
 - **Decisions to confirm.** From the sections `Own decisions`, and from the creation log for the choices of the plan runs. An entry belongs here when it holds a choice between valid implementations or a deviation from the plan, and a user of the application would notice its result.
   - The test: would a user of the application notice the difference between this choice and another one? What a field does with an invalid value passes it; an unrounded number that nothing shows does not.
   - A choice on where code lives, on a name, on a type or on the style of a test is no entry. It stays in its log, and the table counts it.
@@ -130,11 +150,11 @@ How to write it:
 
 - Count from the logs, entry by entry, and check the sums before the hand-over: the passed criteria of the rows add up to `<p>`, their criteria to `<q>`, and the fixed findings of the rows to `<a>` and `<b>`.
 - The order shows. A line of "Decisions to confirm" and of "Not verified" starts with its task, a line of "Findings not fixed" with its state. No part has a heading per task.
-- Every entry names its source: a bullet of "What was done" ends with its task in brackets, a line of "Decisions to confirm" with its link.
+- Every entry names its source: a bullet of "What was done" ends with its task in brackets, a line of "Decisions to confirm" with its link, and a diagram stands below the line of its task.
 - State nothing that no log holds. Where the logs are silent, the description is silent: no guess, and no look into the code to fill a gap.
 - No account per file: no list of files and of what changed in each.
-- Every entry is one line. What a log says at length stays in the log; the table links it.
-- Plain Markdown without HTML, and no link but those of the template: gh-aw rewrites HTML and removes a link to another host. It takes a word in angle brackets for a tag as well, so write a placeholder without them: "(n)h", not the same with angle brackets. A cell of the table holds no `|`.
+- Every entry is one line, and a diagram is the only block. What a log says at length stays in the log; the table links it.
+- Plain Markdown without HTML, and no link but those of the template: gh-aw rewrites HTML and removes a link to another host. It takes a word in angle brackets for a tag as well, so write a placeholder without them: "(n)h", not the same with angle brackets. A cell of the table holds no `|`. None of this holds inside a copied diagram: gh-aw leaves a tag in a fenced block alone, and the diagram stays as its log has it.
 
 The links:
 
