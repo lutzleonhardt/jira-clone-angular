@@ -1,4 +1,4 @@
-// Reads the facts of an issue, the page of its pull request and the bot's comments on it from
+// Reads the facts of an issue, the page of its pull request and the bot's comments on either from
 // GitHub, writes its labels and comments and starts the next run of a chain, all through `gh`. It
 // also knows where the work of an issue lives: the work branch, the plan on it and the logs of
 // its tasks.
@@ -174,10 +174,13 @@ export function createGitHubAccess({ repo, issue, gh = runGh, pause = sleep }) {
       return `${serverUrl}/${repo}/blob/${head}/${path}`;
     },
 
-    /** @param {number} pullRequest @returns {string[]} what the Actions bot commented on it */
-    readBotComments(pullRequest) {
-      // One page: the oldest 100 comments of the pull request.
-      const comments = `repos/${repo}/issues/${pullRequest}/comments?per_page=100`;
+    /**
+     * @param {number} number of the issue or of a pull request
+     * @returns {string[]} what the Actions bot commented on it
+     */
+    readBotComments(number) {
+      // One page: its oldest 100 comments.
+      const comments = `repos/${repo}/issues/${number}/comments?per_page=100`;
       return JSON.parse(read(['api', comments, '--jq', BOT_COMMENT_BODIES]));
     },
 

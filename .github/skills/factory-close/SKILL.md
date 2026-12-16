@@ -9,7 +9,7 @@ You write the title and the description of one pull request, unattended. Nobody 
 
 That reader has the diff and may not know the factory. The description holds what a human has to judge or to check, and it says where everything else is: what is done, green or as expected becomes a number, and only an exception gets a line. The plan and the task logs of the work branch are its sources, and the description is built from them alone.
 
-The prompt names the values of the run: the repository, the issue, the work branch, the work root, the pull request, the commits of the tasks and the link to the run.
+The prompt names the values of the run: the repository, the issue, the work branch, the work root, the pull request, the commits of the tasks, the cost of the earlier runs and the link to the run.
 
 ## Procedure
 
@@ -23,7 +23,7 @@ Follow the steps in their order.
 
 ## Sources
 
-Three kinds of files in the work root, a value of the prompt and one command:
+Three kinds of files in the work root, two values of the prompt and one command:
 
 | Source | What the description takes from it |
 |---|---|
@@ -31,6 +31,7 @@ Three kinds of files in the work root, a value of the prompt and one command:
 | `task-log/docs-plan-creation.md` | Every entry: the choices of the plan runs, each with its reason. |
 | Every `task-log/task-*.md` | The front matter, and the sections `Own decisions`, `Result`, `Review findings`, `Quality findings` and `Acceptance Coverage`. Of the section `Briefing` its Mermaid block alone, and only where `Result` holds none. |
 | The commits of the tasks in the prompt | The commit of each task, as `<task>=<hash>`. |
+| The cost of the earlier runs in the prompt | One sentence, which the start of the run counted from the comments on the issue. On some runs the prompt holds none. |
 | `git rev-parse HEAD` | The head of the work branch, for the links to files. |
 
 - The front matter of a task log holds `task`, the number of its task, and `gate`, the verdict line of the gate of its run. The value behind `status=` in that line is the status of the gate.
@@ -53,7 +54,7 @@ Two paragraphs, six parts under these headings, in this order, and a last line. 
 ````markdown
 <what the work is for, in one sentence>. Not part of it: <what the plan leaves out>.
 
-The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs.
+The factory built this pull request from a plan: one run and one commit per task, and every run left a log. The table at the end links the plan, the commits and the logs. <the cost of the earlier runs, the sentence of the prompt>
 
 ## What was done
 
@@ -110,6 +111,8 @@ Fixes #<issue>
   - A second sentence, `Not part of it: …`, follows only where the plan says what it leaves out, as short as the plan says it.
   - Where the plan says nothing on what the work is for, leave the paragraph out. Make up no goal from the headings of the tasks.
 - **The paragraph of fixed words.** Copy it as it stands. It tells a reader who does not know the factory how the pull request was built.
+  - The cost of the earlier runs follows as its third sentence: the sentence of the prompt, copied as it stands. Change no number and no word of it, and add no number of your own.
+  - Where the prompt holds no such sentence, the paragraph ends after its two sentences. Count no run and no AI credit yourself.
 - **What was done.** By behavior and not by file: what a user of the application or a caller of the code can see or do now. From the sections `Result`. At most one bullet per task; tasks that build one behavior share a bullet, which names each of them.
 - **How the parts work together.** The diagrams of the task logs: a first look at how the parts of the change call each other. You copy a diagram and never draw one, because the run reads no code.
   - A task has at most one entry: the Mermaid block of `Result`, or, where `Result` holds none, the one of `Briefing`. A task whose log holds neither has no entry. The entries stand in the order of the tasks.

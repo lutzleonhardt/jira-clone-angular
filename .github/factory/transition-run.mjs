@@ -1,8 +1,8 @@
 // Entry point of the start and the end job of a factory workflow. It reads the facts of the
 // issue, asks transitions.mjs for the decision, writes the labels it names and the comments
-// run-comments.mjs words; the end job also starts the next run of a chain. end-failed is the
-// last step of the end job after a failed end step: it reads no fact and marks the issue as
-// blocked.
+// run-comments.mjs words; the start job of a closing run also hands on what the earlier runs
+// cost, and the end job starts the next run of a chain. end-failed is the last step of the end
+// job after a failed end step: it reads no fact and marks the issue as blocked.
 // Usage: node transition-run.mjs <start|end|end-failed>
 // Environment: GITHUB_REPOSITORY, ISSUE, GITHUB_EVENT_NAME, GH_TOKEN, and for the link to the run
 // RUN_URL, GITHUB_WORKFLOW and GITHUB_RUN_NUMBER. start also reads COMMAND and GITHUB_OUTPUT.
@@ -15,6 +15,7 @@ import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createGitHubAccess } from './github-access.mjs';
+import { costOfEarlierRuns } from './run-costs.mjs';
 import {
   DISPATCH_FAILED_COMMENT,
   IGNORED_COMMENT,
@@ -77,6 +78,8 @@ const TITLE_PREFIX = '[factory] ';
  * @property {string} head the head of the work branch as the start found it, empty for none
  * @property {string} task_commits for a closing run `<task>=<sha>` for every task of the plan,
  *   joined by ', ', empty for every other run
+ * @property {string} run_costs for a closing run one sentence on the runs before it and their AI
+ *   credits, empty for every other run and when the comments of the issue name no run
  */
 
 /**
@@ -132,16 +135,33 @@ function planRunOf(decision, facts) {
   return facts.pullRequest === null ? 'first' : 'later';
 }
 
+function startsClosingRun(decision) {
+  return decision.action === 'run' && decision.kind === 'close';
+}
+
 // The agent of a closing run names the commit of every task, and its workspace holds the work
 // branch at depth 1, where git shows the newest commit only.
 function taskCommitsOf(decision, facts) {
-  if (decision.action !== 'run' || decision.kind !== 'close') {
+  if (!startsClosingRun(decision)) {
     return '';
   }
   const { tasks } = planProgress(facts.planText, subjectsOf(facts));
   // A closing run is decided only when every task has its commit. Of several, the newest counts.
   const commitOf = (task) => facts.commits.findLast(({ subject }) => isTaskCommit(subject, task));
   return tasks.map(({ number }) => `${number}=${commitOf(number).sha}`).join(', ');
+}
+
+// A read that fails costs the sentence and nothing else: the closing run still has to start.
+function runCostsOf(decision, readIssueComments, runUrl) {
+  if (!startsClosingRun(decision)) {
+    return '';
+  }
+  try {
+    return costOfEarlierRuns(readIssueComments(), runUrl);
+  } catch (error) {
+    console.error(`no cost of the earlier runs: ${error.stderr ?? error.message}`);
+    return '';
+  }
 }
 
 /** @param {IssueWriter} writer @param {string[]} add @param {string[]} remove */
@@ -224,11 +244,13 @@ function dispatchNextRun(decision, context, writer) {
 
 /**
  * @param {IssueFacts} facts
- * @param {{ trigger: string, command: string | null, runLink: string }} event
+ * @param {{ trigger: string, command: string | null, runLink: string, runUrl: string }} event
  * @param {IssueWriter} writer
+ * @param {() => string[]} readIssueComments reads what the Actions bot commented on the issue;
+ *   called for a closing run only
  * @returns {{ decision: import('./transitions.mjs').StartDecision, outputs: StartOutputs }}
  */
-export function startRun(facts, { trigger, command, runLink }, writer) {
+export function startRun(facts, { trigger, command, runLink, runUrl }, writer, readIssueComments) {
   const decision = decideStart({
     trigger,
     command,
@@ -262,7 +284,8 @@ export function startRun(facts, { trigger, command, runLink }, writer) {
     pr_number: String(facts.pullRequest ?? ''),
     plan_run: planRunOf(decision, facts),
     head: headOf(facts),
-    task_commits: taskCommitsOf(decision, facts)
+    task_commits: taskCommitsOf(decision, facts),
+    run_costs: runCostsOf(decision, readIssueComments, runUrl)
   };
   return { decision, outputs };
 }
@@ -458,9 +481,11 @@ function main() {
   const event = {
     trigger: triggerOf(requireEnv('GITHUB_EVENT_NAME')),
     command: process.env.COMMAND || null,
-    runLink
+    runLink,
+    runUrl
   };
-  const { decision, outputs } = startRun(facts, event, github);
+  const readIssueComments = () => github.readBotComments(Number(issue));
+  const { decision, outputs } = startRun(facts, event, github, readIssueComments);
   log('decision', decision);
   const lines = Object.entries(outputs).map(([name, value]) => `${name}=${value}\n`);
   appendFileSync(requireEnv('GITHUB_OUTPUT'), lines.join(''));

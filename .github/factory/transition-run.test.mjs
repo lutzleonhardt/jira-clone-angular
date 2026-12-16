@@ -77,9 +77,11 @@ function recorder() {
   };
 }
 
-function start(issueFacts, event = LABELED) {
+// The issue has no comment of an earlier run unless a test hands some in.
+function start(issueFacts, event = LABELED, readIssueComments = () => []) {
   const writer = recorder();
-  const { outputs } = startRun(issueFacts, { runLink: RUN_LINK, ...event }, writer);
+  const run = { runLink: RUN_LINK, runUrl: RUN_URL, ...event };
+  const { outputs } = startRun(issueFacts, run, writer, readIssueComments);
   return { outputs, writes: writer.writes };
 }
 
@@ -141,7 +143,8 @@ describe('start step', () => {
       pr_number: '',
       plan_run: '',
       head: '',
-      task_commits: ''
+      task_commits: '',
+      run_costs: ''
     });
   });
 
@@ -170,7 +173,8 @@ describe('start step', () => {
       pr_number: '11',
       plan_run: '',
       head: 'a1b2c3d',
-      task_commits: ''
+      task_commits: '',
+      run_costs: ''
     });
   });
 
@@ -225,7 +229,8 @@ describe('start step', () => {
       pr_number: '14',
       plan_run: '',
       head: 'e4f5a6b',
-      task_commits: ''
+      task_commits: '',
+      run_costs: ''
     });
   });
 
@@ -245,7 +250,8 @@ describe('start step of a closing run', () => {
     pr_number: '14',
     plan_run: '',
     head: 'c7d8e9f',
-    task_commits: '1=e4f5a6b, 2=c7d8e9f'
+    task_commits: '1=e4f5a6b, 2=c7d8e9f',
+    run_costs: ''
   };
   const STARTED = { comment: `Started the closing run.\n\nRun: ${RUN_LINK}` };
 
@@ -268,6 +274,39 @@ describe('start step of a closing run', () => {
     const { outputs } = start(chainFacts(again), DISPATCHED);
     assert.equal(outputs.task_commits, '1=f1a2b3c, 2=c7d8e9f');
   });
+
+  test('T28-AC-01: it hands on what the runs before it cost, without its own comment', () => {
+    const runLink = `[Factory implement #6](${RUN_URL}6)`;
+    const earlierRun = `Task 2 is done: c7d8e9f\n\nUsage: ${USAGE}\nRun: ${runLink}`;
+    const comments = [earlierRun, STARTED.comment];
+    const { outputs } = start(chainFacts(TASK_2_DONE), DISPATCHED, () => comments);
+    const ran = 'Before this description was written, the factory ran once on the issue';
+    assert.equal(outputs.run_costs, `${ran}, for about 17 AI credits.`);
+  });
+
+  test('T28-AC-03: comments that cannot be read cost the sentence, and the run starts', () => {
+    const forbidden = { stderr: 'gh: Forbidden (HTTP 403)\n' };
+    const unreadable = () => {
+      throw Object.assign(new Error('Command failed: gh'), forbidden);
+    };
+    const { outputs, writes } = start(chainFacts(TASK_2_DONE), DISPATCHED, unreadable);
+    assert.deepEqual(writes, [STARTED]);
+    assert.deepEqual(outputs, CLOSING_OUTPUTS);
+  });
+
+  test('no other run reads the comments of the issue', () => {
+    let reads = 0;
+    const counted = () => {
+      reads += 1;
+      return [];
+    };
+    start(facts({ labels: ['bug'] }), LABELED, counted);
+    start(facts({ labels: ['bug'] }), PLAN_LABELED, counted);
+    start(chainFacts(TASK_1_DONE), DISPATCHED, counted);
+    assert.equal(reads, 0);
+    start(chainFacts(TASK_2_DONE), DISPATCHED, counted);
+    assert.equal(reads, 1);
+  });
 });
 
 describe('start step of a plan run', () => {
@@ -283,7 +322,8 @@ describe('start step of a plan run', () => {
       pr_number: '',
       plan_run: 'first',
       head: '',
-      task_commits: ''
+      task_commits: '',
+      run_costs: ''
     });
   });
 
@@ -296,7 +336,8 @@ describe('start step of a plan run', () => {
       pr_number: '14',
       plan_run: 'later',
       head: 'e4f5a6b',
-      task_commits: ''
+      task_commits: '',
+      run_costs: ''
     });
   });
 

@@ -109,6 +109,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
 | [`run-comments.mjs`](run-comments.mjs) | The wording of the comments a run leaves on its issue. |
+| [`run-costs.mjs`](run-costs.mjs) | The sentence on the cost of the runs before a closing run: how many there were and the sum of their AI credits, read from the comments on the issue. |
 | [`bootstrap.sh`](bootstrap.sh) | Brings the GitHub configuration of a repository to the state the factory needs and prints it. |
 | [`compile.sh`](compile.sh) | Compiles the workflow sources. |
 | [`live-check.sh`](live-check.sh) | Applies a command, which starts a real run or a chain, and prints what happened; see [`labels.md`](labels.md). |

@@ -1,9 +1,9 @@
 # Plan: Playground, first, second, third and fourth slice
 
-Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file)
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
-Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the numbers of the work and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
+Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the cost of its runs and screenshots; a CI workflow runs the gate on pull requests. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28.5 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
 
 Third slice: a task run has a reviewer on another model read its change before the commit, and then a quality tool measure it; the run fixes what a fixed rule names and records the rest. After the last task a closing run writes the title and the description of the pull request from the task logs. A gate outside the agent, which Task 23 planned for that run, is not built: a repository runs its checks as CI on its pull requests. Tasks 15 to 20 come before the demo in the week of 2026-12-14, Tasks 21 to 24 after it.
 
@@ -1892,7 +1892,7 @@ Apply `factory:implement` to issue 55 and open pull request 57: "Decisions to co
 - The rules of the skill that stay: plain Markdown without HTML, one line per entry, nothing that no log holds, no account per file, the title, the stop without a task log, and one call of `update_pull_request`.
 - The sorting of the decisions stays the closing agent's. The logs do not tag a decision; the improvements register holds that as an entry of Task 27.
 - Asked by the user on 2026-12-15 and answered in the planning: a description does not follow the tasks as its top structure. What a human has to judge is short and partly spans tasks, such as the field of task 2 that resets an invalid value silently next to the dialog of task 4 that blocks the save. The table is the path of a review commit by commit.
-- Later tasks add to this body: Task 27.6 the diagrams of the logs and Task 28 a part "In numbers", both behind "What was done"; Task 29 the decisions of a human from the plan; Task 34 a part "Visual proof".
+- Later tasks add to this body: Task 27.6 the diagrams of the logs behind "What was done" and Task 28 a sentence on the cost of the runs behind the paragraph of fixed words; Task 29 the decisions of a human from the plan; Task 34 a part "Visual proof".
 - A closing run on issue 55 took 7.4 minutes and 25.7 AI credits on 2026-12-15. It replaces the body of pull request 57. The pull request of a single-task run keeps the five-part body of the first slice.
 
 ## Task 27.6: Show the diagram of a task log in the description
@@ -1939,55 +1939,56 @@ Apply `factory:implement` to issue 55 and open pull request 57: below "What was 
 - A long plan may hold many diagrams. Whether the part then helps or is noise is what the user's look in the live check is for; no cap is built before that.
 - A closing run on issue 55 took 7.4 minutes and 25.7 AI credits on 2026-12-15, and it replaces the body of pull request 57.
 
-## Task 28: Add the numbers of the work to the description
+## Task 28: Add the cost of the runs to the description
 
 **Depends on:** nothing.
 
 **Instructions**
 
-A reviewer cannot see from a description how large the work is. Pull request 57 adds 1,188 lines, of which 277 are code of the application. Give a description the numbers of its pull request, computed by the start step and copied by the agent, as the commits of the tasks are.
+A reviewer and a customer cannot see from a pull request what its work has cost: the usage of every run stands in a comment of its own on the issue, and nothing adds them up. Give a description one sentence with the number of the runs and the sum of their AI credits, computed by the start step and copied by the agent, as the commits of the tasks are. The lines, the commits and the tasks of a pull request are not part of it: its page shows them.
 
-1. **The numbers,** computed in the start step of a closing run from what the access layer reads:
-   - the lines the pull request adds and removes, in three classes: tests (a path that ends with `.spec.ts`), plan and logs (a path under the work root `docs/work/fq-<issue>/`), and every other file;
-   - the number of tasks of the plan and of commits on the work branch;
-   - the runs of the factory on the issue before this closing run and the sum of their AI credits, read from the usage lines of the comments the factory left on the issue.
-2. **One line of text,** built by the script from these numbers alone, as a new output of the start job next to `task_commits`. A number that could not be read is left out of the line; a failed read never stops the run.
-3. **Workflow.** The prompt section of a closing run names the line as a value of the run.
-4. **Stage skill `factory-close`.** A part "In numbers" behind "What was done" holds the line, copied as it stands. Without the value the part is left out.
-5. **Tests** without GitHub, with the stand-in for `gh` that `github-access.test.mjs` uses.
-6. **Documents.** `.github/factory/labels.md`, "The closing run".
-7. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55. Compare the line in the body of pull request 57 with the output of the start job and with `git diff --numstat origin/master...origin/factory/fq-55`.
+1. **The numbers,** computed in the start step of a closing run from the comments the Actions bot left on the issue:
+   - the runs of the factory on the issue before this closing run: every run that a comment links, without the closing run itself;
+   - the sum of their AI credits, those of the threat detection included, read from the line of a comment that names them: the usage line of an end comment, or the footer of gh-aw.
+2. **One sentence,** built by the script from these numbers alone, as a new output of the start job next to `task_commits`. A run whose comments show no figure that can be read counts as a run and not in the sum, and the sentence says how many runs state their cost. A failed read leaves the sentence out and never stops the run.
+3. **Workflow.** The prompt section of a closing run names the sentence as a value of the run.
+4. **Stage skill `factory-close`.** The sentence follows the paragraph of fixed words, copied as it stands. Without the value the paragraph ends after its two sentences.
+5. **Tests** without GitHub.
+6. **Documents.** `.github/factory/labels.md`, "The closing run"; `.github/factory/README.md`, the row of a new script.
+7. **Live check on the fork,** after the user's go-ahead: `factory:implement` on issue 55. Compare the sentence in the body of pull request 57 with the output of the start job and with the comments of issue 55.
 
 **Acceptance**
 
-- **T28-AC-01** — A description states the lines its pull request adds and removes, split into tests, plan and logs, and all other files, and the three sums equal those of the comparison of the work branch with the default branch.
-- **T28-AC-02** — A description states the number of tasks, of commits, and of runs of the factory on the issue before the closing run with the sum of their AI credits.
-- **T28-AC-03** — The numbers in the body are the ones the start step computed, unchanged.
-- **T28-AC-04** — A read that fails or a usage line that cannot be read leaves its number out, and the closing run still writes the description.
+- **T28-AC-01** — A description states how many runs of the factory worked on the issue before its closing run and the sum of their AI credits, those of the threat detection included.
+- **T28-AC-02** — The sentence in the body is the one the start step computed, unchanged.
+- **T28-AC-03** — A run whose figures cannot be read counts as a run and not in the sum, and the sentence says so. A read that fails leaves the sentence out, and the closing run still writes the description.
 
 Contributes to XC-24.
 
 **Quick functional check**
 
-Run `node --test .github/factory/*.test.mjs`: the tests of the numbers pass. After the live check the body of pull request 57 holds one line with the lines by class, the tasks, the runs and the AI credits.
+Run `node --test .github/factory/*.test.mjs`: the tests of the cost pass. After the live check the body of pull request 57 holds one sentence with the runs before that closing run and their AI credits.
 
 **Key Locations**
 
-- `.github/factory/github-access.mjs` — `COMPARISON`, `FILES`, `readComparison`, `readBotComments`; `.github/factory/github-access.test.mjs`
-- `.github/factory/transition-run.mjs` — `startRun`, `taskCommitsOf` as the model, `USAGE_TEXT`; `.github/factory/transition-run.test.mjs`
+- `.github/factory/run-costs.mjs` — new, with `.github/factory/run-costs.test.mjs`
+- `.github/factory/github-access.mjs` — `readBotComments`
+- `.github/factory/transition-run.mjs` — `startRun`, `taskCommitsOf` as the model; `.github/factory/transition-run.test.mjs`
 - `.github/workflows/factory-implement.md` — the outputs of `transition_start`, the section "Closing run"; `.github/workflows/factory-implement.lock.yml`
 - `.github/skills/factory-close/SKILL.md` — "Sources" and "Body"
-- `.github/factory/labels.md` — "The closing run"; `.github/factory/results.md` — the row of the live check
+- `.github/factory/labels.md` — "The closing run"; `.github/factory/README.md` — "Parts"; `.github/factory/results.md` — the row of the live check
 
 **Key Discoveries**
 
+- The task was cut on 2026-12-16, at its start: it had planned one line with the lines of the pull request by class, its tasks, its commits, the runs and their AI credits. The page of a pull request shows all but the cost, so the cost is what stays.
 - The model is `task_commits`: `taskCommitsOf` builds a string in the start step, the job hands it on as an output, the prompt names it, and `factory-close` copies it. No job gets a new permission for this task: the agent writes the body with its one update.
-- The line is built from numbers and fixed words only. No text of the work branch or of a comment goes into it, because the prompt takes the output as it is.
-- The comparison of the API lists at most 250 commits and 300 files; each file has `filename`, `status`, `additions` and `deletions`. `readComparison` keeps the names of the files that were not removed.
-- The usage line of an end comment reads `Usage: copilot · sonnet55 · ~90 AIC · ⌖ ~2 AIC · ⊞ 5.6K`: the first number is the AI credits of the agent with its helpers, the one behind `⌖` those of the threat detection. `readBotComments` reads one page, the oldest 100 comments of `github-actions[bot]`.
-- The closing run cannot know its own usage at its start, so the line says that it counts the runs before it.
-- The values to check against, for pull request 57 on 2026-12-14: 1,188 added lines, of which 619 are plan and logs, 292 tests and 277 other files; five tasks in six commits; 599.5 AI credits in seven runs, the closing run among them.
-- A single-task run has no closing run and gets no numbers.
+- The sentence is built from numbers and fixed words only. No text of the work branch or of a comment goes into it, because the prompt takes the output as it is.
+- The usage line of an end comment reads `Usage: copilot · sonnet55 · \~90 AIC · ⌖ \~2 AIC · ⊞ 5.6K`, with the backslash gh-aw puts before a tilde: the first number is the AI credits of the agent with its helpers, the one behind `⌖` those of the threat detection. `readBotComments` reads one page, the oldest 100 comments, and keeps those of `github-actions[bot]`.
+- The first plan run of an issue has no usage line: its end comment lists the tasks, and its figures stand in the footer of the comment gh-aw wrote on the issue for the new pull request, `> Generated by [Factory plan](<run>) · copilot · auto (Claude Sonnet 5.5) · \~40 AIC · ⌖ \~2 AIC · ⊞ 5.3K`.
+- The closing run cannot know its own usage at its start, so the sentence says that it counts the runs before it. The figures of the closing run stand in the footer gh-aw puts below the description.
+- `.github/factory/results.md` counts the credits of the agent alone, from `agent_usage.json`, and no detection. The sentence adds both figures of a comment, because it states a cost.
+- The values to check against, read from the comments of issue 55 on 2026-12-16: ten runs before the next closing run, one plan run, five task runs and four closing runs; 689 AI credits of their agents and 20 of the detection, 709 in all.
+- A single-task run has no closing run and gets no sentence.
 
 ## Task 28.5: Run the gate as CI on pull requests
 

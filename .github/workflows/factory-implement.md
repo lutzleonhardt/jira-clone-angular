@@ -177,6 +177,7 @@ jobs:
       task: ${{ steps.transition.outputs.task }}
       pr_number: ${{ steps.transition.outputs.pr_number }}
       task_commits: ${{ steps.transition.outputs.task_commits }}
+      run_costs: ${{ steps.transition.outputs.run_costs }}
     env:
       GH_TOKEN: ${{ github.token }}
       ISSUE: ${{ github.event.issue.number || inputs.item_number }}
@@ -368,4 +369,5 @@ Load the skill `factory-close` before anything else and follow it. It is the pro
 - Work root: `docs/work/fq-${{ github.event.issue.number }}/`
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
 - Commits of the tasks, as `<task>=<hash>`: ${{ needs.transition_start.outputs.task_commits }}
+- Cost of the earlier runs, one sentence or nothing: ${{ needs.transition_start.outputs.run_costs }}
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
