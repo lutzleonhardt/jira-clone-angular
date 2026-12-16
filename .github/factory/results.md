@@ -179,6 +179,18 @@ A fourth plan run on issue 65, on the workflow of `7a2ff96`: from that commit on
 |---|---|---|---|---|---|---|---|
 | 65 | plan | — | [49896667731](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49896667731) | 6.3 min | ~27 | plan changed after the fourth comment of the owner, commit `0cd3af0`: `Open questions` holds one question with its proposal, Task 2 is written on the proposal with one more criterion, and `Comments read` has a fourth line; the comment at the end of the run lists the two tasks, the three decisions of the plan, each with a link to its comment, and the question with its proposal on a line of its own, and it closes with the two ways on, an answer in a comment with `factory:plan` or `factory:implement` to accept the proposal; `factory-status:your-turn` | — |
 
+## Fourth slice, feedback on the finished pull request 57 of issue 55, 2026-12-16
+
+Duration: from the creation of the run to its last update. The credits are the rounded figure of the footer; the share of the reviewer was not read. Source: [`task-31-plan-run-on-finished-plan.md`](../../docs/work/master/task-log/task-31-plan-run-on-finished-plan.md).
+
+A plan run, a task run and a closing run on issue 55, on the workflow of `6572cc5`: from that commit on `factory:plan` starts a plan run on a plan without an open task when a comment on the issue is unread, and the start job counts those comments. The plan of the issue had five tasks, all done, and an older pin of the kit had written it without the blocks `Decisions` and `Open questions` and without the section `Comments read`. Before the plan run the owner wrote the first comment of a human on the issue: the estimate field of Task 2 puts back the old value after an invalid one without a sign, and should mark it as the dialog of Task 4 does. `factory:implement` then started the task run, which started the closing run. A second `factory:plan` after the chain, without a new comment, was rejected with a comment and started no agent: run [49920285307](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49920285307), 1.4 minutes, is no row.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 55 | plan | — | [49915426956](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49915426956) | 6.3 min | ~31 | plan changed after the comment of the owner, commit `906a286`, 44 lines added and none removed: Task 6 behind the five finished tasks, which are as before; the blocks `Decisions`, with one entry and the link of the comment, and `Open questions`, with `none`, and the section `Comments read` with the comment; the start job counted 1 unread comment; `factory-status:your-turn` | — |
+| 55 | task 6 | leaf | [49916800842](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49916800842) | 8.5 min | ~91 | commit `194b81f`, the last task of pull request 57; review: no findings; quality check: no findings; gate: `GREEN` by the verdict line of its log, the number of gate runs was not read; the closing run started by itself | 3,489 bytes |
+| 55 | closing | — | [49918411968](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49918411968) | 9.1 min | ~31 | title and description of pull request 57 from its six task logs: a sixth row in the table, "23 of 24 acceptance criteria passed", "the factory ran 13 times on the issue, for about 866 AI credits", and for the first time the part "Decided in comments", with the decision of the plan, its task and the link of the comment; `factory-status:review` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
