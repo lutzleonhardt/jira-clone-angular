@@ -61,17 +61,32 @@ concurrency:
 checkout:
   fetch: ["factory/fq-*"]
 
+# The browser of a closing run, which takes the screenshots of a description. The key takes no
+# condition: the compiler puts its setup, the Playwright CLI and Chromium, in front of the agent
+# of every run. Only a closing run starts the browser.
+tools:
+  playwright:
+
 network:
   allowed: [defaults, node]
 
-# The gate needs Node and node_modules. Both are set up before the agent starts, outside
-# its sandbox; install scripts stay off, as in the baseline the gate was verified with.
+# The gate needs Node and node_modules, and so does the build of a closing run that takes
+# screenshots. Both are set up before the agent starts, outside its sandbox; install scripts
+# stay off, as in the baseline the gate was verified with.
 # pre-agent-steps, not steps: the sandbox takes over the PATH of the job, and gh-aw's
 # installer of the Copilot CLI puts /usr/local/bin, where the runner's own Node lives, in
 # front of whatever was set up before it.
 # A step of its own, not runtimes.node: that key also opens the firewall of the detection
 # job to the node ecosystem.
 pre-agent-steps:
+  # The setup of tools.playwright appends a line to .gitignore and puts a skill folder into the
+  # workspace. A run switches to its work branch from this workspace, and git refuses to switch
+  # over a changed file. The status in the job log shows whatever else a setup leaves behind.
+  - name: Restore the workspace after the browser setup
+    run: |
+      git checkout -- .gitignore
+      rm -rf .claude/skills/playwright-cli
+      git status --short
   - name: Set up Node
     uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
     with:
@@ -269,14 +284,21 @@ safe-outputs:
     required-title-prefix: "[factory] "
     max: 1
     fallback-as-pull-request: false
-  # The only way a closing run writes: one update of the title and the body of a pull request.
-  # The call names the pull request, as for the push, and the required title prefix limits the
-  # update to pull requests the factory opened. The tool answers "success" for an update that
-  # is skipped afterwards, so transition_end reads the outcome from the pull request.
+  # What a closing run writes: one update of the title and the body of a pull request, and the
+  # screenshots below. The call names the pull request, as for the push, and the required title
+  # prefix limits the update to pull requests the factory opened. The tool answers "success"
+  # for an update that is skipped afterwards, so transition_end reads the outcome from the pull
+  # request.
   update-pull-request:
     target: "*"
     required-title-prefix: "[factory] "
     max: 1
+  # The screenshots of a description: a job of its own pushes each file to this orphan branch,
+  # and the body shows it by the address the tool answers. That job does not wait for the
+  # threat detection, and nothing removes a file again. max is the cap of the stage skill.
+  upload-asset:
+    branch: assets/factory
+    max: 8
   # For the report of a run that stopped without a pull request, its push or its update.
   add-comment:
     max: 1
@@ -364,11 +386,11 @@ Load the skill `factory-task` before anything else and follow it. It is the proc
 
 ## Closing run
 
-Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue on the branch `factory/fq-${{ github.event.issue.number }}`, and its plan has no open task. This run replaces the title and the description of that pull request and changes nothing else.
+Pull request #${{ needs.transition_start.outputs.pr_number }} holds the work of this issue on the branch `factory/fq-${{ github.event.issue.number }}`, and its plan has no open task. This run replaces the title and the description of that pull request; where the plan names a visual check, the description shows screenshots of the application. The run changes nothing else.
 
 ### Procedure
 
-Load the skill `factory-close` before anything else and follow it. It is the procedure of this run: how to reach the work branch, what to read there, how the title and the description are built from the plan and the task logs, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
+Load the skill `factory-close` before anything else and follow it. It is the procedure of this run: how to reach the work branch, what to read there, how the screenshots are taken, how the title and the description are built from the plan and the task logs, when to stop and how to hand over. If the skill is not available, do not work from memory: report that with the `add_comment` tool and end the run.
 
 ### The values of this run
 
@@ -379,6 +401,9 @@ Load the skill `factory-close` before anything else and follow it. It is the pro
 - Pull request: ${{ needs.transition_start.outputs.pr_number }}
 - Commits of the tasks, as `<task>=<hash>`: ${{ needs.transition_start.outputs.task_commits }}
 - Cost of the earlier runs, one sentence or nothing: ${{ needs.transition_start.outputs.run_costs }}
+- Build command of the application: `npx --no-install ng build --configuration production`
+- Server command of the application: `npx --no-install vite preview --outDir dist/browser --host 127.0.0.1 --port 4300 --strictPort`
+- Address of the application: `http://127.0.0.1:4300`
 - Link to the run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
 ## Feedback run

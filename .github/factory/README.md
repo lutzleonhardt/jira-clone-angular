@@ -35,11 +35,11 @@ When the pull request of an issue is open and its branch holds the plan `docs/wo
 
 - **It starts with a feedback run** while a comment on the issue or on its pull request is unread: that run works the comments into the plan first, and the task runs follow by themselves.
 - **It continues by itself** while a run ends with the commit of its task and the plan has another open task.
-- **It ends** with the closing run: after the last task one more run starts by itself and writes the title and the description of the pull request from the plan and the task logs. The issue keeps `factory-status:running` until that run has ended and then gets `factory-status:review`.
+- **It ends** with the closing run: after the last task one more run starts by itself and writes the title and the description of the pull request from the plan and the task logs, with a screenshot of the application for every visual check the plan names. The issue keeps `factory-status:running` until that run has ended and then gets `factory-status:review`.
 - **It stops** with `factory-status:blocked` when a feedback run ends without a commit that changes the plan, a task run without the commit of its task or the closing run without its description on the pull request, and with `factory-status:your-turn` after the tenth task run of one command. When the agent stopped by itself, for example after the second gate verdict that was not `GREEN`, a comment of the agent says why.
 - **To continue,** apply `factory:implement` again: the chain goes on with the first open task, or with the closing run when no task is open, behind a feedback run when a comment is unread by then. The commits of finished tasks stay.
 
-Start the review at the description of the pull request. Its first lines say what the work is for and how the pull request was built. Then it says what was done and lists what is yours to judge: the decisions of the runs that a user of the application would notice, the acceptance criteria that did not pass next to the number of those that did, and the findings of the reviews and the quality checks that were not fixed. Its last part is a table with one row per task. A row links the log and the commit of its task, and each of its counts opens the section of the log it counts. The description is written from the logs and not from the diff, so it states nothing a log does not.
+Start the review at the description of the pull request. Its first lines say what the work is for and how the pull request was built. Then it says what was done, shows the changed application in screenshots where the plan names a visual check, and lists what is yours to judge: the decisions of the runs that a user of the application would notice, the acceptance criteria that did not pass next to the number of those that did, and the findings of the reviews and the quality checks that were not fixed. Its last part is a table with one row per task. A row links the log and the commit of its task, and each of its counts opens the section of the log it counts. The description is written from the logs and not from the diff, so it states nothing a log does not; the screenshots are the one part the closing run saw for itself.
 
 Then go on through that table, one task after the other: read the log of a task, `docs/work/fq-<number>/task-log/task-<n>-<slug>.md`, next to the diff of its commit. Its front matter links the run and quotes the verdict line of the gate. "Own decisions" follows the briefing: read it first, because the gate cannot judge a choice between two valid implementations. "Review findings" lists what the reviewer found, each finding as fixed, as declined with its reason, or as open. No run reads an open finding again: it waits for a human. "Quality result" holds the last answers of the quality tool word for word, one line per file, and "Quality findings" lists each finding as fixed, as accepted with its reason, or as registered. The description of the pull request lists the findings of both sections that were not fixed and counts the fixed ones; the answers of the tool are read in the log alone.
 
@@ -110,6 +110,18 @@ The check needs the secret `CS_ACCESS_TOKEN` of the repository, a personal acces
 
 A repository with another quality tool changes these three parts and no other: the tool with its secret and the step that installs what it runs, a quality skill that calls that tool and writes the quality file in the format `task-run` reads, and the name of that skill as the value of the prompt. The stage skill `factory-task` and `task-run` name no tool and stay as they are.
 
+## The screenshots
+
+A closing run shows a change of the UI in the description of the pull request: one screenshot for every task whose block in the plan names a visual check. Three parts of [`factory-implement.md`](../workflows/factory-implement.md) make that up:
+
+- **The browser,** `tools.playwright`. gh-aw installs it before the agent of every run, and the step "Restore the workspace after the browser setup" takes back what that setup leaves in the workspace.
+- **The upload,** `upload-asset` under `safe-outputs`. A job of its own pushes each image to the orphan branch `assets/factory`, and the description shows it from there.
+- **Three values in the prompt of a closing run:** the build command, the server command and the address of the application.
+
+The stage skill `factory-close` says how a check is opened, when it counts as not shown and how the part "Visual proof" is written; it names no command of this application. A repository with another application changes the three values and nothing else. Its application has to start from its build alone, inside the sandbox of the agent: a host outside `network.allowed` is not reachable from there, and what a page loads from one is missing in the image.
+
+A state is reached as a user would reach it, by clicks and input. Where the data of the application does not hold what a check needs and no input produces it, the check is listed as not shown; say in the issue or in a comment which data a feature is to bring. [`labels.md`](labels.md) has the details.
+
 ## Every clone: point `gh` at the fork
 
 In a fresh clone `gh` treats the upstream `trungvose/jira-clone-angular` as the default repository. Set the fork once per clone:
@@ -124,12 +136,12 @@ The scripts in this directory take the repository as an argument for the same re
 
 | Part | Purpose |
 |---|---|
-| [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs, the tool of the quality check and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
+| [`../workflows/factory-implement.md`](../workflows/factory-implement.md) | Workflow source of `factory:implement`: trigger, limits, jobs, the tool of the quality check, the browser and the upload of the screenshots, and the prompt. Compiled to `factory-implement.lock.yml`, which GitHub runs. |
 | [`../workflows/factory-plan.md`](../workflows/factory-plan.md) | Workflow source of `factory:plan`, built the same way and compiled to `factory-plan.lock.yml`. |
 | [`../skills/factory-implement/SKILL.md`](../skills/factory-implement/SKILL.md) | The procedure the agent of a single-task run follows: smallest change, a test, the gate, the format of the result. |
 | [`../skills/factory-plan/SKILL.md`](../skills/factory-plan/SKILL.md) | The procedure the agent of a plan run and of a feedback run follows: reach the work branch, read the comments of the issue and of its pull request, plan with `plan-run`, commit the plan with its creation log, hand over. |
 | [`../skills/factory-task/SKILL.md`](../skills/factory-task/SKILL.md) | The procedure the agent of a task run follows: reach the work branch, have `task-run` brief and implement the task, run the gate, have `task-run` write the log, start the reviewer and run the gate again after the fixes of the review, start the helper of the quality check and run the gate again after its fixes, have `task-run` commit, hand over. |
-| [`../skills/factory-close/SKILL.md`](../skills/factory-close/SKILL.md) | The procedure the agent of a closing run follows: reach the work branch, read the plan and the task logs, write the title and the description of the pull request from them, hand over with one update. |
+| [`../skills/factory-close/SKILL.md`](../skills/factory-close/SKILL.md) | The procedure the agent of a closing run follows: reach the work branch, read the plan and the task logs, take a screenshot of the application for every visual check of the plan, write the title and the description of the pull request, hand over with one update. |
 | [`casefile-cli.sh`](casefile-cli.sh) | Installs the casefile CLI in a run, at the commit of the kit that the workflow of the run pins its skill to. |
 | [`codescene-cli.sh`](codescene-cli.sh) | Installs the CodeScene CLI `cs` in a task run, one build by its URL and the checksum of its archive. The tool `code-health` of `factory-implement` calls it on the host, with the token of the secret `CS_ACCESS_TOKEN`. |
 | [`token-search.sh`](token-search.sh) | Fetches the job logs and the artifacts of a run and searches them for the token of the quality tool. Whoever holds the token runs it. |
