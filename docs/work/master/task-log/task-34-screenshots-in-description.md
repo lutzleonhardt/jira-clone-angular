@@ -8,11 +8,11 @@ Have the closing run take one screenshot of the application for every visual che
 
 DONE
 
-The instructions 2 to 5 of the block are done and in the working tree: the workflow source with its lock file, the stage skill `factory-close` and the documents. Instruction 1, the pin of the kit, needed nothing: Task 33.2 moved both workflows to `8d5f4c4`. Nothing is committed and nothing is pushed.
+All six instructions of the block are done. The workflow part, the skill and the documents landed as `ad296ad`, and a correction of the skill after the second run of the live check as `3444651`; both are on `origin/master`.
 
-Instruction 6, the live check on the fork, has not run. It needs this commit on `origin/master` and the user's go-ahead, and its record with the rows of `results.md` is a second commit, as for the Tasks 27 to 33.2. Until then no run of `factory-implement` has installed the browser, no agent has followed the section "Screenshots" of the skill, no image has reached the branch `assets/factory`, and no description holds the part "Visual proof". Every acceptance criterion waits for that check.
+The live check of instruction 6 ran on the fork on 2026-12-17, three closing runs: one on issue 56, whose plan names no visual check, and two on issue 55, whose Task 10 names one. The run on issue 56 built nothing, started no browser and wrote its description without the part. The first run on issue 55 built the application, opened the board, found no card with a time remaining and listed the check as not shown without trying an input: it read a rule of the skill against changed data as a rule against an input. After that rule was reworded, the second run on issue 55 entered the values through the detail view of an issue and its dialog and took the screenshot. The description of pull request 57 shows it under "Visual proof", from the new branch `assets/factory`.
 
-The block was built without the rewrite its first line asks for; see Key Decisions. No independent review has been performed.
+One criterion was not shown by a run, T34-AC-03: no run had an application that did not build or a browser that did not open. Not shown either: more than one check in a run, a check beyond a cap, a state that no input of the application produces, a failed upload, and a task run, a feedback run or a single-task run on the workflow with the browser. The rows of `results.md` and this record are in the working tree and not committed. The block was built without the rewrite its first line asks for; see Key Decisions. No independent review has been performed.
 
 ### Runtime model
 
@@ -58,10 +58,11 @@ sequenceDiagram
 
 - `.github/workflows/factory-implement.md` (modified) — `tools.playwright`; a first step under `pre-agent-steps`, "Restore the workspace after the browser setup"; `upload-asset` under `safe-outputs`, with the branch `assets/factory` and `max: 8`; in the section "Closing run" of the prompt its first sentence, the sentence on the skill and three new values, the build command, the server command and the address of the application; the comments on the browser, on the restore step, on Node and on `update-pull-request`
 - `.github/workflows/factory-implement.lock.yml` (modified) — compiled: three steps of the Playwright setup and the restore step in the job `agent`, the browser path, two prompt parts of gh-aw, two more hosts in the firewall of the agent and a list of these two for the detection, the tool `upload_asset(max:8)`, the artifact `safe-outputs-assets`, the job `upload_assets` with `contents: write`, which `conclusion` now needs, and the hashes of the metadata
-- `.github/skills/factory-close/SKILL.md` (modified) — step 4 "Take the screenshots" and the new section "Screenshots"; the line `**Visual check**` as a source; the part "Visual proof" in the template of the body, with its rules; four rules that named the logs as the only source or a diagram as the only block; the description and the head of the skill
-- `.github/factory/labels.md` (modified) — "The closing run": its second paragraph, the row "Visual proof" of the table, and four new paragraphs on the visual check, on how a state is reached, on where an image lives and on the browser in every run
+- `.github/skills/factory-close/SKILL.md` (modified) — step 4 "Take the screenshots" and the new section "Screenshots"; the line `**Visual check**` as a source; the part "Visual proof" in the template of the body, with its rules; four rules that named the logs as the only source or a diagram as the only block; the description and the head of the skill; with `3444651` three sentences of the section on an input through the application
+- `.github/factory/labels.md` (modified) — "The closing run": its second paragraph, the row "Visual proof" of the table, and four new paragraphs on the visual check, on how a state is reached, on where an image lives and on the browser in every run; with `3444651` the sentences on an input and the measured time of the browser setup; with the record the duration of a closing run in "Live checks"
 - `.github/factory/README.md` (modified) — the new section "The screenshots"; one clause each in "A plan and its chain of task runs", twice in its paragraph on the review; two rows of "Parts"
-- `docs/improvements.md` (modified) — the entry on screenshots is closed; three new entries; the entry of Task 33.2 on Node in a closing run got a note
+- `docs/improvements.md` (modified) — the entry on screenshots is closed; four new entries, the fourth with the record; the entry of Task 33.2 on Node in a closing run got a note
+- `.github/factory/results.md` (modified) — a section of the fourth slice with the three runs of the live check; a row in "A run next to its limits"
 - `docs/work/master/task-log/task-34-screenshots-in-description.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -73,6 +74,11 @@ sequenceDiagram
 - The kit, local clone `~/projects/skill-kit-agentic-workflow`, at `8d5f4c4`: of `unattended/plan-run/SKILL.md` the rule "Visual check"; of `unattended/task-run/SKILL.md` the rule on a line `Visual check` and the phase Commit
 - gh-aw at the tag `v1.2.2`, through the API without a login: `.claude/skills/playwright-cli/SKILL.md`, `actions/setup/md/playwright_prompt.md` and `actions/setup/md/playwright_awf_prompt.md`
 - On the fork, through the API without a login: `src/assets/data/project.json` at the head of `factory/fq-55`, whose local copy is stale, at the commit of its Task 5; the open pull requests, and for the issues 32, 35, 41, 55, 56 and 65 the plan, the subjects of the commits, the labels and the authors of the comments; the branches `master` and `assets/factory`
+
+- `.github/factory/results.md` — "How to read a row", the two sections of Task 33.2 and "A run next to its limits"; of `live-check.sh` the head
+- The kit, for the question of the pin: the newest commits of the local clone and, without a login, the heads of the branches `unattended-skills` and `main` of its repository
+- On the fork, for the live check, through the API without a login: the descriptions of the pull requests 59 and 57, stored and rendered; the branch `assets/factory` with its commit and its tree; the heads of `master`, `factory/fq-55` and `factory/fq-56`; the three runs and their jobs with the times of the steps; the image, fetched by its address
+- With a login: the log of the job `agent` of run 50049709924, and from `gh aw audit` of the three runs `agent-session.jsonl`, `agent_usage.json`, `detection/detection_usage.json`, `pre-agent-audit.txt` and `safe-output-outcomes.jsonl`
 
 ### Key Decisions
 
@@ -110,38 +116,57 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing that had been built.
 
+— session 2026-12-17, after the commit `ad296ad`
+
+Decided by the user:
+
+- **Commit, push and both live checks with one go-ahead,** given on the commit plan, which showed the two commands and what they change on the fork. No comment was posted for these checks: `live-check.sh` applies the label under the login of the user.
+- **No new pin of the kit before the live check.** The user asked whether the changes of the kit had to come first. They did not: a closing run follows `factory-close`, which has no skill of the kit behind it, the line `Visual check` exists at the pin `8d5f4c4`, and the kit's branch on GitHub is at that commit. A pin in the same commit would also leave a failed check with two possible causes.
+- **The correction, its push and a third run,** with a go-ahead of its own, after the session had shown the cause and the reworded rule.
+
+Made while recording:
+
+- Correction: live check, run 50051141229 — the skill said "Never make a state. Change no file of the application and none of its data", and the agent took an input in a dialog of the application for changed data: it listed the check of Task 10 as not shown without trying an input, although the briefing and the user had agreed that a run reaches a state as a user would — the sentence meant files and scripts — reworded in `3444651`: the rule names files and scripts, says that an input through the application is allowed, and data the application does not start with is no reason for "Not shown" while an input can enter it; `labels.md` says the same — `no check: a script cannot tell how an agent reads a sentence of a skill; the third run is the evidence`
+- **The cheaper check ran first,** the one on issue 56: it shows the browser setup and the restore step in a run that needs neither, before a run that starts the browser.
+- **The correction is a commit of its own,** between the commit of the task and the record, so that each of the three runs names the commit it ran on.
+- **`labels.md` states what the runs measured:** the browser setup took 40, 22 and 40 seconds, where the probe of Task 26 had 16, and a closing run with a screenshot took up to ten minutes.
+- **The rule "every command as a shell command of its own" stays as written.** Both runs on issue 55 sent several browser commands in one shell command, one after another, and none failed. What the rule guards against is commands at the same time, which neither run did.
+- **The cap of ten browser commands per check stays,** although the one check with an input took exactly ten before its screenshot. The register has the entry.
+- **The session looked at the image.** It shows the board at 1440 by 900 with the first card of the backlog, "Angular Spotify", and below its title the key, "8 h" and "5 h remaining". Whether that is how the card should look is the reader's to judge: in the font of the runner the row of that card breaks into two lines.
+- **A closing run with a visual check got a row of its own in "A run next to its limits"** of `results.md`: it takes more than twice the time and the credits of one without.
+
 ### Review Focus
 
-- **Behavior claims** — none is shown by a run yet:
-  - A closing run on a plan with a visual check builds the application at the head of the work branch, takes one screenshot per check and shows each under "Visual proof", below the sentence of its check.
-  - A check whose state the run cannot reach as a user would is a line "Not shown" with its reason, and a run whose build, server or browser fails still writes the description.
-  - Every run of `factory-implement` installs the browser and reaches its agent with a workspace that holds neither the changed `.gitignore` nor the skill folder of the setup; a plan without a visual check gets no build, no browser and no part.
+- **Behavior claims:**
+  - A closing run on a plan with a visual check builds the application at the head of the work branch, reaches the state of the check through the application and shows a screenshot of it under "Visual proof": run 50056100782 on issue 55, pull request 57.
+  - A plan without a visual check gets no build, no browser and no part, and the browser setup with its restore step leaves such a run as it was: run 50049709924 on issue 56.
+  - A check that is not reached is a line "Not shown" with its reason, and no image stands for it: run 50051141229 on issue 55, where the run did not try the input.
 - **Plan deviations:**
   - The first line, "rewrite this block first when it ended with 'changed'" → the block is unchanged → one sentence of it is wrong and the rest is silence; user.
   - Instruction 1, the pin → nothing → Task 33.2 moved both workflows to `8d5f4c4`.
   - Instruction 3, "the browser and the upload … for a closing run" → the browser is installed in every run, and a restore step the block does not name follows its setup → `tools.playwright` takes no condition, as Task 26 found; user.
   - Instruction 4, "build and serve the application with the commands of Task 26" → the commands are values of the prompt, and the skill names none; the wait is `python3` and not `curl` → the skill is loaded before the branch changes, and the Copilot CLI refuses `curl`; user.
   - Instruction 4, "follow each check" → as a user would, within ten commands per check, fifty per run and eight screenshots; a check beyond a cap is listed as not shown → the turns of a run; the cap of fifty is the session's.
-  - Instruction 5, the documents → the README got a section of its own, and the register three entries and a note on an older one.
-  - Instruction 6, "a planned issue with a task that changes the UI" → proposed: a closing run on issue 55 → its plan names a visual check since Task 33.2, so the example of the block for a plan without one no longer fits; decided with the commit plan.
-  - Key Locations → `results.md` is untouched until the record of the live check.
-  - Size: the briefing named about 8 files → 6 and this log; `results.md` comes with the record.
+  - Instruction 5, the documents → the README got a section of its own, and the register four entries and a note on an older one.
+  - Instruction 6, "a planned issue with a task that changes the UI … then a closing run on a plan without a visual check, for example on issue 55" → closing runs on issue 55, whose plan names a visual check since Task 33.2, and on issue 56 for the plan without one; no issue was planned for the check → cost; user.
+  - Instruction 6, one round → a third run after a correction of the skill; user.
+  - T34-AC-03 → not shown by a run.
+  - Size: the briefing named about 8 files → 7 and this log, in three commits.
 - **Assumptions / choices:**
-  - The setup of `tools.playwright` leaves the two changes the log of Task 26 names, a line in `.gitignore` and the folder `.claude/skills/playwright-cli`, and nothing else.
-  - The agent of a closing run needs no skill of the Playwright CLI: the commands of the skill are those of gh-aw's skill file at `v1.2.2`.
-  - Ten browser commands reach a state behind one dialog.
-  - `upload_asset` answers with the address before the file is on the branch, as in the probe, so the body can name it.
-  - The compile ran with `api.github.com` and `github.com` allowed for the command; its output shows no refused call. Earlier logs compiled without the API and got the same lock files.
+  - An input through a form or a dialog of the application is "reaching a state as a user would" and no made state. The session log of run 50056100782 lists every command of that input.
+  - The state the image shows is the one the check names: the session read "8 h" and "5 h remaining" on a card of the image; the agent had read "5h remaining" from the text of the page before the picture.
+  - The ten browser commands of that check are the session's count from the session log, without `open` and `resize`, which the skill has once per run.
+  - Whether the Copilot CLI would have offered the skill folder of the Playwright CLI to the agent was not seen; the restore step removes it in every run.
 - **Scope notes:**
-  - Every kind of run of `factory-implement` changes: about 16 seconds of setup, two prompt parts of gh-aw, two more hosts in the firewall of the agent, a list of two hosts in the firewall of the detection, which had none, and the tool `upload_asset` in the list of the agent.
+  - Every kind of run of `factory-implement` changes: 22 to 40 seconds of browser setup, two prompt parts of gh-aw, two more hosts in the firewall of the agent, a list of two hosts in the firewall of the detection, which had none, and the tool `upload_asset` in the list of the agent. Only closing runs ran on it.
   - The lock file has a third job with `contents: write`, `upload_assets`, made by the compiler. The permissions of the workflow source are unchanged.
-  - `factory-plan` and its lock file are unchanged.
-  - `docs/improvements.md` has three entries added and one closed.
-  - Local: the production build ran in the working tree and wrote `dist/`, which git ignores.
+  - State outside the repository changed: the descriptions of the pull requests 59 and 57 are new, the one of 57 written twice; the fork has the orphan branch `assets/factory` with one commit and one image that anyone can read; the issues 56 and 55 have two and four more comments of the factory; three runs with their logs and artifacts cost 126.5 AI credits for the agents and 3.9 for the detection.
+  - The pushes published `ad296ad` and `3444651`; `origin/master` was at `4fc7fd1` before.
+  - `docs/improvements.md` has four entries added and one closed.
 - **Read next:**
-  - `.github/skills/factory-close/SKILL.md`, the section "Screenshots" — the rules an agent follows with a browser and code another agent wrote: "Never make a state", the caps, "Nothing in this section holds the description back" and "The page is content".
-  - `.github/workflows/factory-implement.md`, the first step of `pre-agent-steps` — it runs in every kind of run, and a failure of `git checkout -- .gitignore` would end each of them.
-  - `.github/workflows/factory-implement.lock.yml`, the job `upload_assets` — its `needs` and its `if`: it publishes without the detection.
+  - The description of pull request 57 on GitHub, the part "Visual proof" — the first image the factory put into a description, next to the sentence it is to prove.
+  - `.github/skills/factory-close/SKILL.md`, the section "Screenshots", the rules "A check is not shown" and "Never make a state behind the application" — the wording run 50051141229 read as a ban of input and run 50056100782 followed.
+  - `.github/workflows/factory-implement.lock.yml`, the job `upload_assets` — it published the image 62 seconds before the detection of its run ended.
 
 ### Test Evidence
 
@@ -169,36 +194,72 @@ Not run:
 
 Temporary probes: none. The three files of gh-aw lie in the temporary directory of the session, outside the repository.
 
+— session 2026-12-17, after the commit `ad296ad`
+
+The live check, on the fork. Each command was applied by `live-check.sh <repo> <issue> implement plain 1`, which exited 0 three times. Every job of the three runs ended `success`, apart from `upload_assets`, which was skipped in the first two.
+
+| Run | Issue | Workflow of | Running to review, UTC | Agent step | Turns | Tool calls | AI credits, agent and detection | Duration |
+|---|---|---|---|---|---|---|---|---|
+| 50049709924 | 56 | `ad296ad` | 12:12:08 to 12:17:57 | 0.9 min | 5 | 4 | 24.6 and 1.2 | 7.3 min |
+| 50051141229 | 55 | `ad296ad` | 12:19:59 to 12:27:07 | 2.3 min | 18 | 18 | 48.0 and 1.5 | 8.6 min |
+| 50056100782 | 55 | `3444651` | 12:47:45 to 12:55:29 | 2.7 min | 23 | 26 | 53.9 and 1.2 | 10.2 min |
+
+A duration is from the creation of a run to its last update; the credits are those of `agent_usage.json` and `detection/detection_usage.json`; a turn is an event `assistant.turn_start` of the session log.
+
+- **The browser setup and the restore step,** from the log of the job `agent` of run 50049709924 and the step times of all three:
+  - "Install Playwright CLI", "Install Playwright browsers" and "Install Playwright CLI skills" took 40, 22 and 40 seconds together.
+  - The step of the skills printed "Workspace initialized", "Added `.playwright-cli/` to `.gitignore`" and "Skill installed to `.claude/skills/playwright-cli`".
+  - The restore step then printed, as its `git status --short`, four modified files `.github/skills/factory-*/SKILL.md` and the four untracked folders of the kit's skills, and no other line. `pre-agent-audit.txt` lists `.claude/skills` as an empty folder.
+- **Run 50049709924, a plan without a visual check.** The agent called the skill, two shell commands, the switch to `factory/fq-56` and a read of the logs, and `update_pull_request`. The description of pull request 59 has the parts "What was done", "Decisions to confirm", "Not verified", "Findings not fixed" and "Where to find the rest", no image, and the footer of this run. No branch `assets/factory` existed after it.
+- **Run 50051141229, the check that was not tried.** The agent built the application, started `vite preview` in the background with its process id in a file, waited with the command of the skill, opened the address, and in one shell command ran `resize`, `goto` for `/project/board` and an `eval` that counted the cards with "h remaining": 0 of 16. It then closed the browser and stopped the server. The part of the description: "Not shown, Task 10: `/project/board`: a card of an issue with a time remaining shows "(n)h remaining" next to its issue key and estimate. The board shows 16 cards and none has a time remaining, so the state cannot be reached without changing data." Its last message: "I could not reach that state without changing data." No paragraph of fixed words stands above the line, as the skill says for a part without an image.
+- **Run 50056100782, the image.**
+  - The commands of the agent, from the session log: the build; the server in the background; `playwright-cli open` on `/project/board`; `resize`; `click` on a card; `fill` of the estimate with 8, `press Tab`, `click` on the time tracking section; `fill` of the time spent with 3 and of the time remaining with 5, `click` on "Done", `snapshot`; `press Escape`, an `eval` that returned whether the text of the page includes "5h remaining", and the `screenshot` to `/tmp/gh-aw/agent/visual-10.png`; then `upload_asset`, `close` and the kill of the server. 18 calls of `playwright-cli` in 6 shell commands; ten of them lie between `resize` and the screenshot.
+  - The part of the description: the paragraph of fixed words, the line "Task 10: `/project/board`: a card of an issue with a time remaining shows "(n)h remaining" next to its issue key and estimate.", and the image `![Screenshot of Task 10](https://github.com/lutzleonhardt/jira-clone-angular/blob/assets/factory/0a2f3443fb02cc71e3255d5cae18b32730da050b23d67b26a9e0400bb09f2af5.png?raw=true)`. No line "Not shown". The rendered body holds one `<img>` with that address.
+  - The branch `assets/factory`: one commit, `b5bb568`, "[skip-ci] Add 1 asset(s)", by `github-actions[bot]`, without a parent; its tree is the one file, 169,547 bytes. The job `upload_assets` ran from 12:53:17 to 12:53:31, the detection ended at 12:54:33, and `safe_outputs` wrote the body by 12:54:58. `safe-output-outcomes.jsonl` has `upload_asset` as `delegated` and `update_pull_request` as `success`.
+  - The address, fetched without a login: 200, `image/png`, 169,547 bytes after two redirects, 1440 by 900; its SHA-256 is the name of the file.
+  - The image, looked at by the session: the board with its four columns; the first card of the backlog, "Angular Spotify", shows "STORY-2021", "8 h" and "5 h remaining" in two lines; no avatar on any card; the texts stand in a serif font with wide gaps.
+  - The rest of the description: "33 of 34 acceptance criteria passed", "the factory ran 23 times on the issue, for about 1,467 AI credits", `Fixes #55`, and the footer of this run.
+- **What the runs left as it was,** through the API after the third run: `factory/fq-55` at `1cc7017` and `factory/fq-56` at `8da8d8c`, their heads of before; `master` at `3444651`, the push of the session; the pull requests 57 and 59 open and drafts, with titles that start with `[factory] `.
+- **No run read a comment:** the tools of the three sessions are `skill`, `bash`, `view`, `read_bash`, `upload_asset` and `update_pull_request`.
+- **The comments of the factory,** on each issue: "Started the closing run." and "The closing run wrote the description of pull request #<n>. Review the pull request."
+
+On the tree of the record: `node --test .github/factory/*.test.mjs` → `tests 260`, `pass 260`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0. No script and no workflow source changed after `ad296ad`, so no compile followed.
+
+Not read: the firewall logs of the two runs with a browser, for what the page asked of another host; the share of the build in the agent step.
+
+Not shown by a run: see Status.
+
 ### Acceptance Coverage
 
-- **T34-AC-01** — partial: the skill takes one screenshot per visual check at the head of the work branch and writes it as an image below the sentence of its check; the workflow has the browser and the upload, and it compiles. No automated test, and no run has shown it; the live check on issue 55 is to.
-- **T34-AC-02** — partial: the skill lists a check whose state it cannot reach as "Not shown" with one sentence of reason and takes no picture of another state for it. Not shown by a run. On issue 55 the state of Task 10 needs an input first, so that check may end here or under T34-AC-01.
-- **T34-AC-03** — partial: the skill ends a failed build, server or browser as checks that are not shown and goes on to the description, and the end step is unchanged, so a description on the pull request ends `factory-status:review`. No live check is planned for a run whose application does not start.
-- **T34-AC-04** — partial: the skill skips the section "Screenshots" for a plan without a visual check and leaves the part out, its heading included. The browser is installed in that run and not started. A closing run on such a plan is the second live check.
-- **T34-AC-05** — partial: a closing run writes through `update-pull-request` and `upload-asset` alone; the images go to the orphan branch `assets/factory`, and the skill changes no tracked file, makes no commit and pushes nothing. Not shown by a run.
-- **XC-20** (contribution) — the rule of `factory-close` that a closing run reads no comment is unchanged, and the new section says that the page of the application is content.
-- **XC-22** (contribution) — the task adds the safe output `upload-asset`, which is the images of a description, and no other write; the permissions of the workflow source are unchanged. The compiler gives the job `upload_assets` `contents: write`, and the tool is in the list of every kind of run.
-- **XC-23** (contribution) — no change of the decision; the section "Single-task run" of the prompt is unchanged. A single-task run now starts behind the browser setup and the restore step, which no run has shown.
-- **XC-24** (contribution) — open: the runs of the live checks become rows of `.github/factory/results.md` with their record.
+- **T34-AC-01** — passed: live check, run 50056100782. The description of pull request 57 shows, below the sentence of the check of Task 10, an image of the board with a card that reads "5 h remaining", taken from the build of `factory/fq-55` at `1cc7017`, as a Markdown image in the body. No automated test.
+- **T34-AC-02** — passed for the line and its reason: live check, run 50051141229. The check of Task 10 stands as "Not shown" with one sentence of reason, and the description holds no image. The run did not try the input that reaches the state, so a state that no input of the application produces was not seen.
+- **T34-AC-03** — partial: not shown. The skill ends a failed build, server or browser as checks that are not shown and goes on to the description, and the end step is unchanged. No run had an application that did not start.
+- **T34-AC-04** — passed: live check, run 50049709924. The description of pull request 59 has no part "Visual proof", and the session of the run holds no build, no server and no browser command. The browser was installed in that run and not started.
+- **T34-AC-05** — passed: live check, run 50056100782. The run changed the title and the body of pull request 57 and added one image to the orphan branch `assets/factory`; the heads of `factory/fq-55` and of `master` are those of before the run.
+- **XC-20** (contribution) — none of the three closing runs called a tool that reads a comment; see Test Evidence.
+- **XC-22** (contribution) — the pull requests 57 and 59 are drafts and not merged after the runs. The one new write is the image on `assets/factory`; the permissions of the workflow source are unchanged, and the compiler gives the job `upload_assets` `contents: write`. The tool is in the list of every kind of run.
+- **XC-23** (contribution) — no change of the decision; the section "Single-task run" of the prompt is unchanged. No single-task run ran on the workflow with the browser.
+- **XC-24** (contribution) — the three runs are rows of `.github/factory/results.md`, in a section of the fourth slice.
 
 ### Open Issues
 
-- The live checks of instruction 6 and their rows in `results.md`: a closing run on issue 55 and one on issue 56, whose plan names no visual check (→ this task, after its commit is on `origin/master`)
 - T34-AC-03 has no live check: a closing run whose application does not build or whose browser does not open (→ Task 35, the validation of the fourth slice)
-- For the kit: `plan-run` writes the line `Visual check` without asking whether its state can be reached with the data of the repository or by an input of the application. The user's view is that a plan run names such a check as an open question with a proposal, so that the answer comes in a comment before the tasks start. On issue 55 a feedback run wrote the check of Task 10 for a state no issue of the mock data has (→ the user, for the kit's session)
+- No task run, feedback run or single-task run has run on the workflow with the browser setup and the restore step (→ Task 35, the validation of the fourth slice)
+- For the kit: `plan-run` writes the line `Visual check` without asking whether its state can be reached with the data of the repository or by an input of the application. The user's view is that a plan run names such a check as an open question with a proposal, so that the answer comes in a comment before the tasks start. On issue 55 a feedback run wrote the check of Task 10 for a state no issue of the mock data has; the closing run reached it through an input (→ the user, for the kit's session)
 - A block for the visual check in a task run is to be proposed to the user (→ the user, after this task)
 - Promoted: a task run looks at its own visual check before its commit (→ improvements register)
 - Promoted: nothing removes an image of a description from the branch `assets/factory` (→ improvements register)
 - Promoted: the end of a closing run does not see a failed upload of its screenshots (→ improvements register)
+- Promoted: the caps of a visual check, after a check with an input that took ten browser commands (→ improvements register)
 
-Closed by this task: the entry of the register on screenshots in the description, open since Task 20, and the five points the log of Task 26 handed to this task.
+Closed by the live check: the check itself with its rows in `results.md`, and the browser setup, the restore step, the upload and the part "Visual proof" in a run. Closed by this task: the entry of the register on screenshots in the description, open since Task 20, and the five points the log of Task 26 handed to this task.
 
 ### Context for Next Task
 
 What a later task builds on:
 
 - The prompt of a closing run holds three values of the application: `Build command of the application`, `Server command of the application` and `Address of the application`. Nothing else in the factory names how the application is built and served.
-- `factory-close` has six steps; step 4 is "Take the screenshots", and the section "Screenshots" holds the caps: ten browser commands per check, fifty per run, eight screenshots per run. The part "Visual proof" stands behind "What was done", and a body has eight parts.
+- `factory-close` has six steps; step 4 is "Take the screenshots", and the section "Screenshots" holds the caps: ten browser commands per check, fifty per run, eight screenshots per run. A run may enter a value through a form or a dialog of the application; it changes no file and runs no script that changes the page. The part "Visual proof" stands behind "What was done", and a body has eight parts.
 - A task has a visual check when its block holds a line `**Visual check**` that does not say `none`. A block from before the pin `8d5f4c4` has no such line.
 - `safe-outputs.upload-asset` of `factory-implement` names the branch `assets/factory` and `max: 8`. The job `upload_assets` exists in every run and runs only after a call of the tool.
 - Every run of `factory-implement` has `playwright-cli` and Chromium. The first step under `pre-agent-steps` restores `.gitignore` and removes `.claude/skills/playwright-cli`.
@@ -206,45 +267,50 @@ What a later task builds on:
 
 State:
 
-- `origin/master` is at `4fc7fd1`; the change of this task is local and not committed.
-- Issue 55 carries `factory-status:review`; its draft pull request 57 holds a plan of ten tasks, all done, and no comment is unread, so `factory:implement` starts a closing run there. Task 10 is the one block of that plan with a visual check, for `/project/board`; the mock data of the branch has no issue with a time remaining.
-- Issue 56 carries `factory-status:review`; its draft pull request 59 holds a plan of two tasks, both done, without a line `Visual check`, and neither the issue nor the pull request holds a comment of a human. `factory:implement` starts a closing run there as well.
-- The branch `assets/factory` does not exist on the fork.
+- `origin/master` is at `3444651`; the record of the live check is local and not committed.
+- The fork has the branch `assets/factory`, one commit `b5bb568` with one image, `0a2f3443…2af5.png`.
+- Issue 55 carries `factory-status:review`. The description of its draft pull request 57 is the one of run 50056100782, with the image of Task 10; `factory/fq-55` is at `1cc7017`. The mock data of that branch still has no issue with a time remaining: the image shows a state the run entered.
+- Issue 56 carries `factory-status:review`. The description of its draft pull request 59 is the one of run 50049709924, in the form of this skill; before, it was the one of Task 24.
+- The kit's branch `unattended-skills` is at the pin `8d5f4c4` on GitHub. The local clone has one commit more, `bb1c51e`, whose subject names its spec and its plan.
+
+Facts:
+
+- A closing run with a visual check took 8.6 and 10.2 minutes, 2.3 and 2.7 of them the agent step, 18 and 23 turns and 48.0 and 53.9 AI credits; one without took 7.3 minutes, 0.9 for the agent step, and 24.6 credits.
+- The browser setup took 22 to 40 seconds of the agent job, most of it the download of Chromium.
+- The agent of both runs with a browser sent several `playwright-cli` commands in one shell command, one after another, and read the page from the newest file under `.playwright-cli/`.
+- `upload_assets` took 14 seconds and ended 62 seconds before the detection.
 
 Gotchas:
 
 - A command of the session sandbox has its own process ids, and a server started in it ends with it. `pgrep -f` with a pattern that is part of the own command line finds the shell that runs it.
 - The compiler reaches the GitHub API from the sandbox when the command names `api.github.com` and `github.com` as hosts it needs.
+- The session sandbox hides the SSH key: `git push`, `live-check.sh`, `gh run view --log` and `gh aw audit` ran outside it. Reads of the public fork through `gh api` work inside it.
+- The session shell is zsh, which does not split a variable into words: a loop over pairs such as `set -- $pair` needs `bash`.
 - `playwright-cli` writes the page it prints to a file under `.playwright-cli/` of the working directory and prints the path. After the restore step that folder is not ignored by git on a work branch; a closing run commits nothing.
 - `git checkout -- .gitignore` fails in a repository that tracks no `.gitignore`, and a failed step under `pre-agent-steps` ends the run.
 
 ### Git State
 
-`git diff --stat`:
+`git diff --stat`, before the commit of the record:
 
 ```
- .github/factory/README.md                    |  20 ++-
- .github/factory/labels.md                    |  11 +-
- .github/skills/factory-close/SKILL.md        |  99 ++++++++++++--
- .github/workflows/factory-implement.lock.yml | 186 ++++++++++++++++++++++++---
- .github/workflows/factory-implement.md       |  41 ++++--
- docs/improvements.md                         |   7 +-
- 6 files changed, 314 insertions(+), 50 deletions(-)
+ .github/factory/labels.md                          |   2 +-
+ .github/factory/results.md                         |  13 ++
+ docs/improvements.md                               |   1 +
+ .../task-log/task-34-screenshots-in-description.md | 157 +++++++++++++++------
+ 4 files changed, 129 insertions(+), 44 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
  M .github/factory/labels.md
- M .github/skills/factory-close/SKILL.md
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
+ M .github/factory/results.md
  M docs/improvements.md
-?? docs/work/master/task-log/task-34-screenshots-in-description.md
+ M docs/work/master/task-log/task-34-screenshots-in-description.md
 ```
 
-HEAD is `4fc7fd1`, "task-33.2: record the live check", level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `3444651`, "task-34: let a closing run enter the state of a check through the application", level with `origin/master`; below it stands `ad296ad`, "task-34: show screenshots of the change in the description". Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
