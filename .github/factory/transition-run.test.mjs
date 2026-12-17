@@ -58,6 +58,13 @@ const FIRST_RUN = {
 const NINTH_RUN = { ...FIRST_RUN, factory_task_run: '9' };
 const TENTH_RUN = { ...FIRST_RUN, factory_task_run: '10' };
 
+// The work branch after a feedback run on the finished plan: one more commit, the changed plan.
+const FEEDBACK_COMMITTED = [
+  ...TASK_2_DONE,
+  { sha: 'b0c1d2e', subject: 'plan: change the plan of issue 7' }
+];
+const PLAN_WITH_TASK_3 = `${PLAN_TEXT}\n## Task 3: Fix the label\n`;
+
 // The start step also has the count of unread comments; the end step does not read it.
 function facts(overrides = {}) {
   const none = { labels: [], pullRequest: null, planText: null, commits: [], unreadComments: 0 };
@@ -318,6 +325,71 @@ describe('start step of a closing run', () => {
   });
 });
 
+describe('start step of a feedback run', () => {
+  const STARTED = {
+    comment:
+      'Started the feedback run, which works the unread comments into the plan.\n\n' +
+      `Run: ${RUN_LINK}`
+  };
+  const unread = (issueFacts, unreadComments = 2) => ({ ...issueFacts, unreadComments });
+
+  test('T33.1-AC-01: the command with an unread comment starts it, with a task open', () => {
+    const { outputs, writes } = start(unread(chainFacts(TASK_1_DONE, [YOUR_TURN])));
+    assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [YOUR_TURN] } }, STARTED]);
+    assert.deepEqual(outputs, {
+      kind: 'feedback',
+      task: '',
+      pr_number: '14',
+      plan_run: '',
+      head: 'e4f5a6b',
+      task_commits: '',
+      run_costs: '',
+      unread_comments: '2'
+    });
+  });
+
+  test('T33.1-AC-01: on a plan whose tasks are done it starts in place of the closing run', () => {
+    for (const status of [REVIEW, BLOCKED]) {
+      const { outputs, writes } = start(unread(chainFacts(TASK_2_DONE, [status])));
+      assert.deepEqual(writes, [{ labels: { add: [RUNNING], remove: [status] } }, STARTED], status);
+      assert.equal(outputs.kind, 'feedback', status);
+      assert.equal(outputs.task_commits, '', status);
+    }
+  });
+
+  test('T33.1-AC-01: without an unread comment the command starts what it started before', () => {
+    assert.equal(start(chainFacts(TASK_1_DONE, [YOUR_TURN])).outputs.kind, 'task');
+    assert.equal(start(chainFacts(TASK_2_DONE, [REVIEW])).outputs.kind, 'close');
+  });
+
+  test('T33.1-AC-01: a dispatched run reads past an unread comment', () => {
+    const next = start(unread(chainFacts(TASK_1_DONE)), DISPATCHED);
+    assert.deepEqual(next.writes, [{ comment: `Started task 2.\n\nRun: ${RUN_LINK}` }]);
+    assert.equal(next.outputs.kind, 'task');
+    const last = start(unread(chainFacts(TASK_2_DONE)), DISPATCHED);
+    assert.equal(last.outputs.kind, 'close');
+  });
+
+  test('XC-23: without a pull request the command starts a single-task run as before', () => {
+    const { outputs, writes } = start(unread(facts({ labels: ['bug'] })));
+    assert.deepEqual(writes, [
+      { labels: { add: [RUNNING], remove: [] } },
+      { comment: `Started a single-task run.\n\nRun: ${RUN_LINK}` }
+    ]);
+    assert.equal(outputs.kind, 'single-task');
+  });
+
+  test('it reads no comment of the issue for the cost of the earlier runs', () => {
+    let reads = 0;
+    const counted = () => {
+      reads += 1;
+      return [];
+    };
+    start(unread(chainFacts(TASK_2_DONE, [REVIEW])), LABELED, counted);
+    assert.equal(reads, 0);
+  });
+});
+
 describe('start step of a plan run', () => {
   test('T12.1-AC-01: the command on an issue without a pull request starts a first plan', () => {
     const { outputs, writes } = start(facts({ labels: ['bug'] }), PLAN_LABELED);
@@ -436,7 +508,8 @@ describe('end step', () => {
   });
 
   test('XC-06: a run that did not reach its result never leaves factory-status:running', () => {
-    for (const kind of ['plan', 'single-task', 'task', 'close', 'no kind of the vocabulary']) {
+    const kinds = ['plan', 'single-task', 'task', 'close', 'feedback', 'no kind of the vocabulary'];
+    for (const kind of kinds) {
       for (const pullRequest of [null, 12]) {
         const [first] = end(facts({ labels: [RUNNING], pullRequest }), { kind, task: '1' });
         const message = `${kind}, pull request ${pullRequest}`;
@@ -901,6 +974,122 @@ describe('end step of a task run', () => {
     const again = [...TASK_1_DONE, { sha: '0f1e2d3', subject: 'task-1: add the model again' }];
     const [, { comment }] = end(chainFacts(again), { kind: 'task', task: '1' });
     assert.match(comment, /^Task 1 is done: 0f1e2d3\n/);
+  });
+});
+
+describe('end step of a feedback run', () => {
+  const CHANGED = `The feedback run worked the unread comments into ${PLAN_LINK}.`;
+  const NEXT_TASK_RUN = 'The next task run starts by itself.';
+  const CLOSING_RUN_NEXT =
+    'The plan has no open task left. The closing run starts by itself and writes the ' +
+    'description of the pull request.';
+  const NOT_STARTED =
+    'The chain stopped: its next run could not be started. Apply `factory:implement` to continue.';
+  const run = (overrides = {}) => ({ kind: 'feedback', headBefore: 'c7d8e9f', ...overrides });
+  // The run appended Task 3 to the finished plan, or changed the plan without a new task.
+  const withOpenTask = () => ({ ...chainFacts(FEEDBACK_COMMITTED), planText: PLAN_WITH_TASK_3 });
+  const withoutOpenTask = () => chainFacts(FEEDBACK_COMMITTED);
+
+  test('T33.1-AC-02: with an open task it starts the first task run and stays running', () => {
+    const writes = end(withOpenTask(), run());
+    assert.deepEqual(writes, [
+      { dispatch: { ...FIRST_RUN, factory_task_run: '1' } },
+      { comment: `${CHANGED}\n\n${NEXT_TASK_RUN}\n\nRun: ${RUN_LINK}` }
+    ]);
+  });
+
+  test('T33.1-AC-02: without an open task it starts the closing run and stays running', () => {
+    const writes = end(withoutOpenTask(), run());
+    assert.deepEqual(writes, [
+      { dispatch: FIRST_RUN },
+      { comment: `${CHANGED}\n\n${CLOSING_RUN_NEXT}\n\nRun: ${RUN_LINK}` }
+    ]);
+  });
+
+  test('T33.1-AC-03: without a new commit it ends blocked and starts no run', () => {
+    const unchanged = chainFacts(TASK_2_DONE);
+    const writes = end(unchanged, run());
+    assert.deepEqual(writes, [
+      { labels: { add: [BLOCKED], remove: [RUNNING] } },
+      {
+        comment:
+          'The feedback run ended without a new commit that changes the plan on the branch of ' +
+          'an open pull request, so the issue is now `factory-status:blocked`. Apply ' +
+          `\`factory:implement\` to retry.\n\nRun: ${RUN_LINK}`
+      }
+    ]);
+  });
+
+  test('T33.1-AC-03: without its pull request or its plan it ends blocked the same way', () => {
+    const lost = [
+      { ...withOpenTask(), pullRequest: null },
+      { ...withOpenTask(), planText: null }
+    ];
+    for (const issueFacts of lost) {
+      const writes = end(issueFacts, run());
+      assert.equal(writes.length, 2);
+      assert.deepEqual(writes[0], { labels: { add: [BLOCKED], remove: [RUNNING] } });
+      assert.match(writes[1].comment, /^The feedback run ended without a new commit/);
+    }
+  });
+
+  test('T33.1-AC-04: a next run that cannot be started ends the chain as blocked', () => {
+    for (const issueFacts of [withOpenTask(), withoutOpenTask()]) {
+      const writer = recorder();
+      writer.dispatchRun = () => {
+        throw new Error('HTTP 403');
+      };
+      const writes = end(issueFacts, run(), writer);
+      assert.deepEqual(writes, [
+        { labels: { add: [BLOCKED], remove: [RUNNING] } },
+        { comment: `${CHANGED}\n\n${NOT_STARTED}\n\nRun: ${RUN_LINK}` }
+      ]);
+    }
+  });
+
+  test('XC-21: without the context of its chain it starts no run and ends blocked', () => {
+    for (const issueFacts of [withOpenTask(), withoutOpenTask()]) {
+      const writes = end(issueFacts, run({ context: {} }));
+      assert.deepEqual(writes, [
+        { labels: { add: [BLOCKED], remove: [RUNNING] } },
+        { comment: `${CHANGED}\n\n${NOT_STARTED}\n\nRun: ${RUN_LINK}` }
+      ]);
+    }
+  });
+
+  test('T33.1-AC-05: the task run it starts is the first of ten, and the tenth is the last', () => {
+    const [{ dispatch }] = end(withOpenTask(), run());
+    assert.equal(dispatch.factory_task_run, '1');
+    const taskRun = (count) => ({
+      kind: 'task',
+      task: '1',
+      context: { ...dispatch, factory_task_run: count }
+    });
+    const [afterNinth] = end(chainFacts(TASK_1_DONE), taskRun('9'));
+    assert.deepEqual(afterNinth, { dispatch: { ...FIRST_RUN, factory_task_run: '10' } });
+    const [afterTenth] = end(chainFacts(TASK_1_DONE), taskRun('10'));
+    assert.deepEqual(afterTenth, { labels: { add: [YOUR_TURN], remove: [RUNNING] } });
+  });
+
+  test('T33.1-AC-06: the usage of the run stands in its comment, above the link', () => {
+    const [, { comment }] = end(withOpenTask(), run({ usage: USAGE }));
+    assert.equal(comment, `${CHANGED}\n\n${NEXT_TASK_RUN}\n\nUsage: ${USAGE}\nRun: ${RUN_LINK}`);
+  });
+
+  test('the command label of the run goes, and the chain goes on', () => {
+    const issueFacts = { ...withOpenTask(), labels: [RUNNING, 'factory:implement'] };
+    const writes = end(issueFacts, run());
+    assert.deepEqual(Object.keys(writes[0]), ['dispatch']);
+    assert.deepEqual(writes[1], { labels: { add: [], remove: ['factory:implement'] } });
+  });
+
+  test('on a plan that names no task it ends as review and starts no run', () => {
+    const noTask = { ...chainFacts(FEEDBACK_COMMITTED), planText: '# Plan\n' };
+    const done = 'The chain ended: this issue has no open task left. Review the pull request.';
+    assert.deepEqual(end(noTask, run()), [
+      { labels: { add: [REVIEW], remove: [RUNNING] } },
+      { comment: `${CHANGED}\n\n${done}\n\nRun: ${RUN_LINK}` }
+    ]);
   });
 });
 

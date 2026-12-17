@@ -56,6 +56,9 @@ function startedWhat({ kind, task }) {
   if (kind === 'task') {
     return `task ${task.number}`;
   }
+  if (kind === 'feedback') {
+    return 'the feedback run, which works the unread comments into the plan';
+  }
   return kind === 'close' ? 'the closing run' : `a ${kind} run`;
 }
 
@@ -74,24 +77,38 @@ function missingResult(kind, task) {
   if (kind === 'close') {
     return 'its description on the open pull request of this issue';
   }
+  if (kind === 'feedback') {
+    return 'a new commit that changes the plan on the branch of an open pull request';
+  }
   return kind === 'task' && task !== null ? `the commit of task ${task}` : 'its result';
 }
 
 function blockedText({ kind, task }) {
   const retry = kind === 'plan' ? 'factory:plan' : 'factory:implement';
+  const run = kind === 'feedback' ? 'The feedback run' : 'This run';
   return (
-    `This run ended without ${missingResult(kind, task)}, so the issue is now \`${BLOCKED}\`. ` +
+    `${run} ended without ${missingResult(kind, task)}, so the issue is now \`${BLOCKED}\`. ` +
     `Apply \`${retry}\` to retry.`
   );
 }
 
-/** @param {EndDecision} decision */
-function afterFinishedTask(decision) {
+/** @param {EndDecision} decision @returns {string} what follows a run that continues a chain */
+function whatFollows(decision) {
   if (decision.nextRun !== null) {
     return decision.nextRun.kind === 'close' ? CLOSING_RUN_NEXT_COMMENT : NEXT_RUN_COMMENT;
   }
   // An end without a next run names its cause, except the one without a count of task runs.
   return decision.comment ?? NO_COUNT_COMMENT;
+}
+
+/** @param {EndDecision} decision @param {EndedRun} run */
+function feedbackRunText(decision, run) {
+  // A blocked end that names no cause of its own is the run that did not change the plan.
+  if (decision.status === BLOCKED && decision.comment === null) {
+    return blockedText(run);
+  }
+  const changed = `The feedback run worked the unread comments into ${run.planLink}.`;
+  return `${changed}\n\n${whatFollows(decision)}`;
 }
 
 /** @param {EndDecision} decision @param {EndedRun} run @param {IssueFacts} facts */
@@ -190,13 +207,16 @@ function outcomeText(decision, run, facts) {
   if (run.kind === 'close') {
     return closingRunText(decision, run, facts);
   }
+  if (run.kind === 'feedback') {
+    return feedbackRunText(decision, run);
+  }
   const commit =
     run.kind === 'task'
       ? facts.commits.findLast(({ subject }) => isTaskCommit(subject, run.task))
       : undefined;
   if (commit !== undefined) {
     const done = `Task ${run.task} is done: ${commit.sha}\n${taskLogLine(run)}`;
-    return `${done}\n\n${afterFinishedTask(decision)}`;
+    return `${done}\n\n${whatFollows(decision)}`;
   }
   return decision.status === BLOCKED ? blockedText(run) : null;
 }

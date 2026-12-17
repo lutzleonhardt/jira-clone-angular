@@ -40,7 +40,7 @@ import { countUnread, inputComments } from './unread-comments.mjs';
 const STEPS = ['start', 'end', 'end-failed'];
 
 // The factory's own key in the context of a run: which task run of its command the run is,
-// counted from 1.
+// counted from 1. A feedback run is none, and the task run it starts is the first.
 const TASK_RUN_KEY = 'factory_task_run';
 
 // The footer gh-aw writes below a comment and below a description of a run:
@@ -56,6 +56,12 @@ const USAGE_TEXT = /^[A-Za-z0-9 .()~\\·⌖⊞-]+$/;
 
 // The prefix the workflow sets on a pull request it opens and requires for every later write.
 const TITLE_PREFIX = '[factory] ';
+
+// The kinds of run whose end may start the next run of a chain.
+const CHAIN_KINDS = ['task', 'feedback'];
+// The kinds of run that push to the work branch of an open pull request, which gh-aw comments
+// there with the usage of the run.
+const PUSHING_KINDS = ['task', 'plan', 'feedback'];
 
 /** @typedef {import('./github-access.mjs').IssueFacts} IssueFacts */
 /** @typedef {import('./github-access.mjs').PullRequestPage} PullRequestPage */
@@ -243,6 +249,13 @@ function dispatchNextRun(decision, context, writer) {
   if (nextRun === null) {
     return decision;
   }
+  const notStarted = { status: BLOCKED, nextRun: null, comment: DISPATCH_FAILED_COMMENT };
+  // A run dispatched without the context of its chain fails gh-aw's role check, and no job marks
+  // the issue after that.
+  if (Object.keys(context).length === 0) {
+    console.error('dispatch of the next run failed: this run has no context of its chain');
+    return notStarted;
+  }
   // A closing run is no task run: it receives the count of the run that dispatches it.
   const nextContext =
     nextRun.kind === 'task' ? { ...context, [TASK_RUN_KEY]: String(nextRun.taskRun) } : context;
@@ -251,7 +264,7 @@ function dispatchNextRun(decision, context, writer) {
     return decision;
   } catch (error) {
     console.error(`dispatch of the next run failed: ${error.stderr ?? error.message}`);
-    return { status: BLOCKED, nextRun: null, comment: DISPATCH_FAILED_COMMENT };
+    return notStarted;
   }
 }
 
@@ -396,10 +409,10 @@ function chainContextOrEmpty(env) {
   }
 }
 
-// gh-aw comments a push on the pull request, and a task run and a later plan run push. A read
-// that fails costs the usage line and nothing else: the end step still has to settle the labels.
+// A read that fails costs the usage line and nothing else: the end step still has to settle the
+// labels.
 function usageOfRun(github, { kind, pullRequest, runUrl }) {
-  if ((kind !== 'task' && kind !== 'plan') || pullRequest === null) {
+  if (!PUSHING_KINDS.includes(kind) || pullRequest === null) {
     return null;
   }
   try {
@@ -465,8 +478,7 @@ function endedRunOf(github, facts, { runLink, runUrl }) {
       page === null
         ? usageOfRun(github, { kind, pullRequest: facts.pullRequest, runUrl })
         : usageOf([page.body], runUrl),
-    // Only a task run continues a chain.
-    context: kind === 'task' ? chainContextOrEmpty(process.env) : {}
+    context: CHAIN_KINDS.includes(kind) ? chainContextOrEmpty(process.env) : {}
   };
 }
 

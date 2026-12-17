@@ -51,11 +51,13 @@ const PLAN_RUN = { action: 'run', kind: 'plan' };
 const SINGLE_TASK_RUN = { action: 'run', kind: 'single-task' };
 const TASK_RUN = { action: 'run', kind: 'task', task: TASK_2 };
 const CLOSING_RUN = { action: 'run', kind: 'close' };
+const FEEDBACK_RUN = { action: 'run', kind: 'feedback' };
 const NO_TASK_HEADING = '# Plan\n\nNothing cut into tasks yet.\n';
 const IGNORED = { action: 'ignore' };
 
 // What a command label starts at each station; 'reject' stands for a rejection with a comment.
-// An unread comment changes one cell: `factory:plan` on a plan whose tasks are all done.
+// An unread comment changes three cells: `factory:plan` on a plan whose tasks are all done, and
+// `factory:implement` on every pull request with a plan.
 const TABLE = [
   ['no open pull request', 'factory:plan', PLAN_RUN],
   ['no open pull request', 'factory:implement', SINGLE_TASK_RUN],
@@ -68,11 +70,11 @@ const TABLE = [
   [`no open pull request${UNREAD}`, 'factory:plan', PLAN_RUN],
   [`no open pull request${UNREAD}`, 'factory:implement', SINGLE_TASK_RUN],
   [`open task${UNREAD}`, 'factory:plan', PLAN_RUN],
-  [`open task${UNREAD}`, 'factory:implement', TASK_RUN],
+  [`open task${UNREAD}`, 'factory:implement', FEEDBACK_RUN],
   [`no plan${UNREAD}`, 'factory:plan', 'reject'],
   [`no plan${UNREAD}`, 'factory:implement', 'reject'],
   [`every task done${UNREAD}`, 'factory:plan', PLAN_RUN],
-  [`every task done${UNREAD}`, 'factory:implement', CLOSING_RUN]
+  [`every task done${UNREAD}`, 'factory:implement', FEEDBACK_RUN]
 ];
 
 // Every combination of one value per key.
@@ -163,7 +165,56 @@ describe('start decision for a command label', () => {
       unreadComments: 1
     };
     assert.deepEqual(decideStart({ ...noTask, command: 'factory:plan' }), PLAN_RUN);
-    assertRejected(decideStart({ ...noTask, command: 'factory:implement' }));
+  });
+
+  test('T33.1-AC-01: an unread comment starts the feedback run, with a task open or none', () => {
+    for (const { station, unreadComments, status } of combinations({
+      station: ['open task', 'every task done'],
+      unreadComments: [1, 2, 150],
+      status: NOT_RUNNING
+    })) {
+      const decision = decideStart({
+        trigger: 'label',
+        command: 'factory:implement',
+        status,
+        ...WORK[station],
+        unreadComments
+      });
+      assert.deepEqual(decision, FEEDBACK_RUN, `${unreadComments} at "${station}", ${status}`);
+    }
+  });
+
+  test('T33.1-AC-01: on a plan that names no task an unread comment starts it as well', () => {
+    const decision = decideStart({
+      trigger: 'label',
+      command: 'factory:implement',
+      status: YOUR_TURN,
+      pullRequestOpen: true,
+      planText: NO_TASK_HEADING,
+      commitSubjects: [],
+      unreadComments: 1
+    });
+    assert.deepEqual(decision, FEEDBACK_RUN);
+  });
+
+  test('T33.1-AC-01: without an unread comment factory:implement decides as before', () => {
+    const implement = { trigger: 'label', command: 'factory:implement', status: REVIEW };
+    assert.deepEqual(decideStart({ ...implement, ...STATIONS['open task'] }), TASK_RUN);
+    assert.deepEqual(decideStart({ ...implement, ...STATIONS['every task done'] }), CLOSING_RUN);
+  });
+
+  test('XC-23: without a pull request or a plan an unread comment starts no feedback run', () => {
+    const implement = { trigger: 'label', command: 'factory:implement', status: null };
+    for (const unreadComments of [1, 150]) {
+      assert.deepEqual(
+        decideStart({ ...implement, ...WORK['no open pull request'], unreadComments }),
+        SINGLE_TASK_RUN
+      );
+      const leftover = { pullRequestOpen: false, planText: PLAN_TEXT, commitSubjects: ALL_DONE };
+      assert.deepEqual(decideStart({ ...implement, ...leftover, unreadComments }), SINGLE_TASK_RUN);
+      const { comment } = decideStart({ ...implement, ...WORK['no plan'], unreadComments });
+      assert.match(comment, /has no plan/);
+    }
   });
 
   test('T31-AC-01: any number of unread comments starts the plan run, none does not', () => {
@@ -251,6 +302,14 @@ describe('start decision for a dispatched run', () => {
         ...STATIONS['every task done']
       });
       assert.deepEqual(decision, CLOSING_RUN, `command ${command}`);
+    }
+  });
+
+  test('T33.1-AC-01: a dispatched run is never a feedback run, whatever is unread', () => {
+    for (const unreadComments of [1, 150]) {
+      const dispatched = { trigger: 'dispatch', command: null, status: RUNNING, unreadComments };
+      assert.deepEqual(decideStart({ ...dispatched, ...WORK['open task'] }), TASK_RUN);
+      assert.deepEqual(decideStart({ ...dispatched, ...WORK['every task done'] }), CLOSING_RUN);
     }
   });
 
@@ -602,6 +661,62 @@ describe('end decision of a closing run', () => {
   });
 });
 
+describe('end decision of a feedback run', () => {
+  const PLAN_COMMITTED = ['docs: add the plan'];
+
+  test('T33.1-AC-02: with a moved branch and an open task it starts the first task run', () => {
+    for (const commitSubjects of [PLAN_COMMITTED, TASK_1_DONE, TASK_2_DONE]) {
+      assert.deepEqual(endOf('feedback', { commitSubjects }), nextTaskRun(1));
+    }
+  });
+
+  test('T33.1-AC-02: with a moved branch and no open task it starts the closing run', () => {
+    assert.deepEqual(endOf('feedback', { commitSubjects: ALL_DONE }), CLOSING_RUN_NEXT);
+  });
+
+  test('T33.1-AC-03: without a moved branch it ends blocked and names no run', () => {
+    for (const commitSubjects of [PLAN_COMMITTED, TASK_1_DONE, ALL_DONE]) {
+      const decision = endOf('feedback', { branchMoved: false, commitSubjects });
+      assert.deepEqual(decision, settled(BLOCKED), JSON.stringify(commitSubjects));
+    }
+  });
+
+  test('T33.1-AC-03: without a pull request or a plan it ends blocked and names no run', () => {
+    assert.deepEqual(endOf('feedback', { pullRequestOpen: false }), settled(BLOCKED));
+    assert.deepEqual(endOf('feedback', { planText: null }), settled(BLOCKED));
+  });
+
+  test('T33.1-AC-05: the first task run counts as 1, whatever count the feedback run has', () => {
+    for (const taskRun of [1, 9, 10, 11, NaN, undefined]) {
+      assert.deepEqual(endOf('feedback', { taskRun }), nextTaskRun(1), `count ${taskRun}`);
+      assert.deepEqual(
+        endOf('feedback', { taskRun, commitSubjects: ALL_DONE }),
+        CLOSING_RUN_NEXT,
+        `count ${taskRun}, no open task`
+      );
+    }
+  });
+
+  test('T33.1-AC-05: after a feedback run a chain makes ten task runs', () => {
+    const counts = [];
+    let { nextRun } = endOf('feedback', {});
+    while (nextRun?.kind === 'task') {
+      counts.push(nextRun.taskRun);
+      ({ nextRun } = endOfTaskRun({ taskRun: nextRun.taskRun }));
+    }
+    assert.deepEqual(counts, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    assert.equal(nextRun, null);
+  });
+
+  test('on a plan that names no task it ends as review and starts no run', () => {
+    assert.deepEqual(endOf('feedback', { planText: NO_TASK_HEADING, commitSubjects: [] }), {
+      status: REVIEW,
+      nextRun: null,
+      comment: 'The chain ended: this issue has no open task left. Review the pull request.'
+    });
+  });
+});
+
 describe('cap of a chain', () => {
   test('the cap is ten task runs', () => {
     assert.equal(MAX_TASK_RUNS, 10);
@@ -652,7 +767,7 @@ describe('cap of a chain', () => {
 
 describe('status labels across every end decision', () => {
   const everyEnd = combinations({
-    kind: ['none', 'plan', 'single-task', 'task', 'close', 'review'],
+    kind: ['none', 'plan', 'single-task', 'task', 'close', 'feedback', 'review'],
     task: ['2', '3', null],
     taskRun: [1, 9, 10, 11, NaN],
     pullRequestOpen: [true, false],
@@ -682,9 +797,9 @@ describe('status labels across every end decision', () => {
     }
   });
 
-  test('T19.1-AC-03: only a task run dispatches, so a closing run starts no further run', () => {
+  test('T19.1-AC-03: only a task run and a feedback run dispatch, a closing run does not', () => {
     for (const facts of everyEnd) {
-      if (facts.kind !== 'task') {
+      if (facts.kind !== 'task' && facts.kind !== 'feedback') {
         assert.equal(decideEnd(facts).nextRun, null, JSON.stringify(facts));
       }
     }
@@ -694,6 +809,16 @@ describe('status labels across every end decision', () => {
     for (const facts of everyEnd.filter(({ kind }) => kind === 'plan')) {
       const { status } = decideEnd(facts);
       assert.ok([YOUR_TURN, BLOCKED, REVIEW].includes(status), JSON.stringify(facts));
+    }
+  });
+
+  test('XC-21: a feedback run leaves factory-status:running only with a run to start', () => {
+    for (const facts of everyEnd.filter(({ kind }) => kind === 'feedback')) {
+      const { status, nextRun } = decideEnd(facts);
+      assert.equal(status === RUNNING, nextRun !== null, JSON.stringify(facts));
+      if (!facts.branchMoved) {
+        assert.equal(status, BLOCKED, JSON.stringify(facts));
+      }
     }
   });
 

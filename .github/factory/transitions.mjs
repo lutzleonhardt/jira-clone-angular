@@ -3,7 +3,10 @@
 // writes the labels and comments a decision names.
 // Tested by: node --test .github/factory/transitions.test.mjs
 
-/** One `factory:implement` starts at most this many task runs, the labeled run included. */
+/**
+ * One `factory:implement` starts at most this many task runs, the labeled run included. A
+ * feedback run is no task run.
+ */
 export const MAX_TASK_RUNS = 10;
 
 const PLAN_COMMAND = 'factory:plan';
@@ -80,7 +83,7 @@ const CAP_COMMENT =
 /**
  * 'settle' starts no agent and still sets a status label; 'ignore' and 'reject' change no label.
  * Only 'ignore' carries no comment for the issue.
- * @typedef {{ action: 'run', kind: 'plan' | 'single-task' | 'close' }
+ * @typedef {{ action: 'run', kind: 'plan' | 'single-task' | 'close' | 'feedback' }
  *   | { action: 'run', kind: 'task', task: Task }
  *   | { action: 'ignore' }
  *   | { action: 'reject', comment: string }
@@ -90,8 +93,8 @@ const CAP_COMMENT =
 /**
  * What the caller found when a run has ended.
  * @typedef {object} EndFacts
- * @property {'plan' | 'single-task' | 'task' | 'close' | 'none'} kind 'none' when the start ran
- *   no agent
+ * @property {'plan' | 'single-task' | 'task' | 'close' | 'feedback' | 'none'} kind 'none' when
+ *   the start ran no agent
  * @property {string | null} task the number of the task of a task run
  * @property {number} taskRun which task run of its command this is, counted from 1
  * @property {boolean} pullRequestOpen an open pull request from the work branch exists
@@ -107,7 +110,8 @@ const CAP_COMMENT =
  */
 
 /**
- * The run an end step dispatches. A closing run takes no count: it is no task run.
+ * The run an end step dispatches, with the count a task run starts with. A closing run takes no
+ * count: it is no task run.
  * @typedef {{ kind: 'task', taskRun: number } | { kind: 'close' }} NextRun
  */
 
@@ -166,30 +170,41 @@ function reject(comment) {
 
 // The station is read from the pull request and the plan, never from the status label.
 /** @param {StartFacts} facts @returns {StartDecision} */
-function decideCommand({ command, pullRequestOpen, planText, commitSubjects, unreadComments }) {
-  if (!pullRequestOpen) {
-    return { action: 'run', kind: command === PLAN_COMMAND ? 'plan' : 'single-task' };
-  }
-  const { tasks, nextTask } = planProgress(planText, commitSubjects);
-  if (nextTask !== null) {
-    return command === PLAN_COMMAND
-      ? { action: 'run', kind: 'plan' }
-      : { action: 'run', kind: 'task', task: nextTask };
+function decidePlanCommand({ pullRequestOpen, planText, commitSubjects, unreadComments }) {
+  if (!pullRequestOpen || planProgress(planText, commitSubjects).nextTask !== null) {
+    return { action: 'run', kind: 'plan' };
   }
   if (planText === null) {
     return reject(NO_PLAN_COMMENT);
   }
   // Feedback on finished work: the plan run appends tasks for what a comment asks for. Without
   // such a comment it would have nothing to plan from.
-  if (command === PLAN_COMMAND) {
-    return unreadComments > 0 ? { action: 'run', kind: 'plan' } : reject(NO_UNREAD_COMMENT_COMMENT);
+  return unreadComments > 0 ? { action: 'run', kind: 'plan' } : reject(NO_UNREAD_COMMENT_COMMENT);
+}
+
+/** @param {StartFacts} facts @returns {StartDecision} */
+function decideImplementCommand({ pullRequestOpen, planText, commitSubjects, unreadComments }) {
+  if (!pullRequestOpen) {
+    return { action: 'run', kind: 'single-task' };
+  }
+  if (planText === null) {
+    return reject(NO_PLAN_COMMENT);
+  }
+  // A comment reaches the plan before the chain goes on, with a task open or with none.
+  if (unreadComments > 0) {
+    return { action: 'run', kind: 'feedback' };
+  }
+  const { tasks, nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask !== null) {
+    return { action: 'run', kind: 'task', task: nextTask };
   }
   // A plan that names no task has no last task a closing run could follow.
   return tasks.length > 0 ? { action: 'run', kind: 'close' } : reject(NO_OPEN_TASK_COMMENT);
 }
 
 // A chain keeps `factory-status:running` between two of its runs, so a dispatched run without that
-// label continues nothing.
+// label continues nothing. It is never a feedback run: a comment written while a chain runs waits
+// for the next command.
 /** @param {StartFacts} facts @returns {StartDecision} */
 function decideDispatchedStart({ status, pullRequestOpen, planText, commitSubjects }) {
   if (status !== RUNNING) {
@@ -228,7 +243,7 @@ export function decideStart(facts) {
   if (status === RUNNING) {
     return { action: 'ignore' };
   }
-  return decideCommand(facts);
+  return command === PLAN_COMMAND ? decidePlanCommand(facts) : decideImplementCommand(facts);
 }
 
 /** @returns {EndDecision} */
@@ -276,6 +291,25 @@ function decidePlanRunEnd(facts) {
     : endWith(YOUR_TURN, UNCHANGED_WITH_OPEN_TASK_COMMENT);
 }
 
+// A feedback run that worked moved the work branch: even a comment that asks for nothing gets its
+// link into the plan. What follows is read from the plan as the run left it.
+/** @param {EndFacts} facts @returns {EndDecision} */
+function decideFeedbackRunEnd({ pullRequestOpen, branchMoved, planText, commitSubjects }) {
+  if (!pullRequestOpen || planText === null || !branchMoved) {
+    return endWith(BLOCKED);
+  }
+  const { tasks, nextTask } = planProgress(planText, commitSubjects);
+  if (nextTask !== null) {
+    // The feedback run is no task run, so its chain counts from 1.
+    return { status: RUNNING, nextRun: { kind: 'task', taskRun: 1 }, comment: null };
+  }
+  // A plan that names no task has no last task a closing run could follow.
+  if (tasks.length === 0) {
+    return endWith(REVIEW, CHAIN_DONE_COMMENT);
+  }
+  return { status: RUNNING, nextRun: { kind: 'close' }, comment: null };
+}
+
 // The outcome is read from the pull request: the tool answers an agent "success" for an update
 // that is skipped afterwards.
 /** @param {EndFacts} facts @returns {EndDecision} */
@@ -307,6 +341,8 @@ export function decideEnd(facts) {
       return decideTaskRunEnd(facts);
     case 'close':
       return decideClosingRunEnd(facts);
+    case 'feedback':
+      return decideFeedbackRunEnd(facts);
     default:
       // The run is over, so an unknown kind must not leave `factory-status:running` behind.
       return endWith(BLOCKED);
