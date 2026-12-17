@@ -8,11 +8,11 @@ A plan run reads what a human wrote on the pull request of its issue as it reads
 
 DONE
 
-The instructions 1 to 6 of the block are done and in the working tree: the stage skill, the count with its tests, the wording of two comments, the prompt with its lock file and the documents. Nothing is committed.
+All seven instructions of the block are done. The stage skill, the count with its tests, the wording of two comments, the prompt with its lock file and the documents landed as `a5857bc`, which was pushed on the user's go-ahead.
 
-Instruction 7, the live check on issue 55 with pull request 57, has not run. It needs the commit on `origin/master` and the user's go-ahead, and its record is a second commit, as for the Tasks 27 to 31. Until then no agent has read a comment of a pull request by this skill, and no start job has counted one on GitHub with the token of a job.
+On that commit the live check ran on the fork on 2026-12-16, on issue 55 with pull request 57. The owner's review with a text, one comment on a line and one comment in the conversation started a plan run on the plan of six finished tasks, with no new comment on the issue: the start job counted 3. The run appended the Tasks 7, 8 and 9, one per comment, named each comment by its link, and the task for the comment on the line names its file and line 36. A second comment on a line, whose thread was resolved before the command, was counted by no job, left out by the agent and is in no line of the plan. `factory:implement` then ran the three tasks and the closing run, which wrote the description again.
 
-No independent review has been performed.
+Not shown by a run: a reply in a thread, an outdated thread under a plan run, a comment of a bot on a line, a `first` plan run next to these reads, and a comment of anyone but the owner. The rows of `results.md`, one closed entry of the register and the record of the live check in this log are in the working tree and not committed. No independent review has been performed.
 
 ### Runtime model
 
@@ -71,7 +71,8 @@ The start job and the agent read apart, as before. The start job reads with `gh`
 - `.github/factory/labels.md` (modified) — "What a command starts": the four kinds that count; "The plan run": where feedback is written, the table of what a run reads on a pull request, how a bot is told on a line, and that feedback takes two commands; one clause each in "The closing run", "Starting and retrying" and "Live checks"
 - `.github/factory/README.md` (modified) — "Planning an issue"; "Asking for a change on a finished pull request", rewritten; one clause each in "Labels" and "The casefile kit"; two rows of "Parts"
 - `.github/skills/factory-close/SKILL.md` (modified) — one clause: a decision comes from a comment on the issue or on the pull request
-- `docs/improvements.md` (modified) — one new entry: a comment of a bot on a line was never seen in a run
+- `docs/improvements.md` (modified) — one new entry: a comment of a bot on a line was never seen in a run; after the live check, the entry on three findings of a reading of pull request 57 is closed
+- `.github/factory/results.md` (modified) — a section of the fourth slice with the plan run, the three task runs and the closing run of the live check
 - `docs/work/master/task-log/task-32-plan-run-reads-pull-request-comments.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -84,6 +85,11 @@ The start job and the agent read apart, as before. The start job reads with `gh`
 - The kit, local clone `~/projects/skill-kit-agentic-workflow`: `unattended/plan-run/SKILL.md` at `863a85a0258b230203439d129a9f00c7053afd66`, the inputs and the section "Amending"
 - github-mcp-server at the tag `v2.1.0`: `pkg/github/minimal_types.go` (`MinimalPullRequestReview`, `MinimalReviewComment`, `MinimalReviewThread`, `MinimalReviewThreadsResponse`, `MinimalPageInfo`, and where `Author` of a comment on a line is filled) and `pkg/github/pullrequests.go` (`reviewThreadsQuery`)
 - On the fork: through the API without a login the comments on lines and the reviews of pull request 62 and the number of comments of pull request 57; with a login the threads of pull request 62 through GraphQL, and issue 61 with pull request 62 through the changed access layer
+
+- `.github/factory/live-check.sh` — its head; of `.github/factory/results.md` "How to read a row", the sections of the fourth slice and "A run next to its limits"; of `docs/improvements.md` the entry on the three findings of a reading of pull request 57
+- On the work branch `factory/fq-55`, for the texts of the live check: the template of the time tracking dialog, the template and the class of the board card, `time-tracking.ts` and the template of the section
+- On the fork, for the live check, through the API: the plan of `factory/fq-55` before and after the plan run with its creation log, the commits `517fac7`, `d09e49b`, `b09ec4e` and `ab87006`, the logs of the Tasks 7, 8 and 9, the five runs with their jobs, the new comments of issue 55 and the description of pull request 57
+- With a login: the logs of the jobs `transition_start` and `transition_end` of the five runs, and from `gh aw audit` of the plan run `agent-session.jsonl`, `agent_usage.json`, `detection/detection_usage.json`, `aw_info.json`, `aw-prompts/prompt.txt` and `mcp-logs/mcp-gateway.log`
 
 ### Key Decisions
 
@@ -115,12 +121,31 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing that had been built. The user's question on `factory:implement` added a paragraph to two documents.
 
+— session 2026-12-17, after the commit `a5857bc`
+
+Decided by the user:
+
+- **Commit, push, the comments of the live check and both commands with one go-ahead,** given on the commit plan, which showed the four texts and the steps.
+- **The session posts the feedback under the login of the user,** as in Tasks 29 to 31. The three texts that stay open are the three findings of the user's reading of the diff of pull request 57 on 2026-12-16, which the register held as an open entry: an estimate of 0 in the section, the class of the Cancel button, a save on every blur. The fourth, "Show the estimate in bold on the card.", was written for the check and its thread resolved before the command.
+
+Made while recording:
+
+- **One review holds the text and both comments on lines,** as one request to the API. So the list of the reviews has one review, with a text; no review without a text came up in this check.
+- **What the agent got is read in its session log,** and that the calls went through the gateway in the log of the gateway, as in Task 29.
+- **The credits of the plan run are those of `agent_usage.json`, those of the four other runs the rounded figures of their footers.** This task changed nothing an agent of `factory-implement` reads, so their session logs were not fetched, and the share of the reviewer and the number of gate runs are not read.
+- **"A run next to its limits" of `results.md` is not touched:** it counts runs whose session was read.
+- **The register entry on the three findings is closed.** It said they could be the comment of a human that the fourth slice works into a plan; they were.
+- **Issue 55 and pull request 57 stay open,** at `factory-status:review` with nine finished tasks. The thread on line 36 stays unresolved on GitHub: the factory answers in no thread and resolves none, as the block says.
+- **The record is a commit of its own,** as for the Tasks 27 to 31; it waits for the user's confirmation.
+
+No correction is recorded for this part either.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - `factory:plan` on an open pull request whose plan has no open task starts a plan run when a comment in the conversation, a submitted review with a text or a comment on a line of an unresolved thread is unread, and is rejected otherwise with a comment that says where to write feedback. Shown by tests and by the start step against a stand-in for `gh`, not on GitHub.
-  - The start job reads link and author of what was written on a pull request, of a review also whether it is submitted and has a text, of a thread whether it is resolved, and no text. The filters and the query are compared in `github-access.test.mjs`.
-  - The agent of a `later` plan run is told to read the three kinds through the GitHub tool, to leave out bots, reviews without a text and resolved threads, and to hand a comment on a line over with its path and line and a reply with the link of the comment it answers. Text of a skill; no run has followed it.
+  - `factory:plan` on an open pull request whose plan has no open task starts a plan run when a comment in the conversation, a submitted review with a text or a comment on a line of an unresolved thread is unread, and is rejected otherwise with a comment that says where to write feedback. The start shown on issue 55: run 49930146085 with the count 3 and no new comment on the issue. The rejection with the new text is shown against a stand-in for `gh` alone.
+  - The start job reads link and author of what was written on a pull request, of a review also whether it is submitted and has a text, of a thread whether it is resolved, and no text. The filters and the query are compared in `github-access.test.mjs`; the logs of the five start jobs of the live check hold the number and no word of the feedback.
+  - The agent of a `later` plan run reads the three kinds through the GitHub tool, leaves out bots and resolved threads, and the plan it writes names every other comment by its link and, for a comment on a line, the file and the line in the task that answers it. Shown by run 49930146085 for the owner, the bot of the factory and one resolved thread.
 - **Plan deviations:**
   - Instruction 1, "with its path, its line and its excerpt of the diff" → path and line, no excerpt → the tool returns none; user.
   - Key Discoveries, the comments on lines at `repos/<repo>/pulls/<pr>/comments` → GraphQL `reviewThreads` → only it has the state of a thread, which instruction 2 and T32-AC-05 need for the count; user.
@@ -129,21 +154,23 @@ No correction is recorded: no review ran, and the user corrected nothing that ha
   - Key Locations, `tools:` of `factory-plan.md` "if Task 25 asks for it" → the prompt alone → Task 25 asks for nothing.
   - Instruction 5, "The plan run" and "The closing run" of `labels.md` and "A plan and its chain of task runs" of the README → also "What a command starts", "Starting and retrying" and "Live checks"; of the README "Planning an issue", "Asking for a change on a finished pull request", "Labels", "The casefile kit" and "Parts", and not "A plan and its chain of task runs" → each changed place said what this task made false or incomplete, and the named section of the README says nothing on comments.
   - Instruction 5 → also that feedback takes two commands until Tasks 33.1 and 33.2 → user.
-  - Instruction 7, the live check → not run yet; planned with a resolved thread beyond the block, and with the session posting the comments → user.
-  - Accepted size: 14 files → 14, and the register and this log.
+  - Instruction 7, "the user submits a review … and writes one comment" → the session posted them under the login of the user → user.
+  - Instruction 7, one comment on a line → two, one of them in a thread that was resolved before the command → T32-AC-05 in the same run; user.
+  - Accepted size: 14 files → 14, and the register, `results.md` and this log.
 - **Assumptions / choices:**
-  - `gh api graphql` answers `reviewThreads` with the token of a job that has `pull-requests: read`. Task 25 saw it in a step before the agent; `transition_start` of both workflows has the permission. This task saw it with the login of the user alone.
-  - A bot that comments on a line has a review in the list of `get_reviews` whose `user.login` is its GraphQL login plus `[bot]`.
+  - A bot that comments on a line has a review in the list of `get_reviews` whose `user.login` is its GraphQL login plus `[bot]`. Read, not seen.
   - The gateway rates a comment on a line by its author as it rates the other kinds. Read in Task 25, seen for the owner alone.
   - A member and a collaborator have the same association strings in the GraphQL API as in the REST API. Only `OWNER` was seen.
   - A list of more than one page reads as one list, for the reviews and for the threads. Tested against a stand-in; the fork has no such list.
+  - A comment written through the API is taken as equal to one written in the browser, as in Tasks 25 and 29.
 - **Scope notes:**
-  - The start step of `factory-implement` reads the three kinds as well, three more reads per start of every run of a chain. Nothing decides by the count there before Task 33.1.
+  - The start step of `factory-implement` reads the three kinds as well: the start jobs of the three task runs and of the closing run logged `unread comments: 0`. Nothing decides by the count there before Task 33.1.
   - `readCommentAuthors` changed its signature; its one caller and its four tests pass the number.
-  - `docs/improvements.md` has one entry added.
-  - Outside the repository nothing changed: the session read the fork and wrote nothing to it.
+  - `docs/improvements.md` has one entry added and one closed.
+  - State outside the repository changed: pull request 57 has a review, two comments on lines and one comment in the conversation under the name of the user, one resolved thread, four more commits on `factory/fq-55` and four more comments of gh-aw, and its description was written again; issue 55 has ten more comments of the factory; five runs with their logs and artifacts cost about 343 AI credits for the agents and about 9 for the detection.
+  - The push published `a5857bc` alone; `origin/master` was at `2fcacfd` before it.
 - **Read next:**
-  - `.github/skills/factory-plan/SKILL.md`, "The comments of the pull request" — what an agent reads, leaves out and hands over; the rule on a bot on a line is the part no source of the block foresaw.
+  - `.github/skills/factory-plan/SKILL.md`, "The comments of the pull request" — what an agent reads, leaves out and hands over; the rule on a bot on a line is the part no run has followed.
   - `.github/factory/unread-comments.mjs`, `inputComments` — a wrong rule here starts a plan run for something the agent leaves out, or rejects the command after a review.
   - `.github/factory/github-access.mjs`, `REVIEW_AUTHORS`, `REVIEW_THREADS_QUERY` and `REVIEW_THREADS` — the three places where a job outside the agent touches what a human wrote on a pull request; XC-16 rests on what they select.
 
@@ -173,25 +200,98 @@ Probes, all outside the repository or without a file:
 
 Not tested: everything with an agent, and everything on GitHub with the token of a job. No plan run has read a comment of a pull request, handed over a comment on a line or a reply, or left out a resolved thread; no plan names a link of a pull request; no start job has counted with `github.token`. Not seen at all: a comment of a bot on a line, a review of the kind `APPROVED` or `CHANGES_REQUESTED`, a comment on a range of lines or on a file, a list of more than one page on GitHub, a thread with more than 100 comments.
 
+— session 2026-12-17, after the commit `a5857bc`
+
+The live check, on the fork, on 2026-12-16. Times are UTC. The push, the feedback, the two watches, the reads of the job logs and the download of the artifacts ran outside the session sandbox. All five runs have the head `a5857bc`; the plan run ran with gh-aw `v1.2.2`, Copilot CLI `1.0.103` and the firewall `v0.29.11`, on the model `auto`.
+
+| Check | Run | Event | Kind | Duration | AI credits | Status at the end |
+|---|---|---|---|---|---|---|
+| `55 plan` | [49930146085](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49930146085) | `issues` | plan, `later` | 6.5 min | 31.4 | `factory-status:your-turn` |
+| `55 implement` | [49931420121](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49931420121) | `issues` | task 7 | 8.4 min | ~86 | `factory-status:running` |
+| | [49932745361](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49932745361) | `workflow_dispatch` | task 8 | 9.9 min | ~93 | `factory-status:running` |
+| | [49934291740](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49934291740) | `workflow_dispatch` | task 9 | 9.6 min | ~97 | `factory-status:running` |
+| | [49935782049](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49935782049) | `workflow_dispatch` | closing | 7.8 min | ~36 | `factory-status:review` |
+
+"Duration" is the time from the creation of a run to its last update: 23:18:42 to 23:25:13, 23:25:58 to 23:34:19, 23:33:45 to 23:43:39, 23:43:02 to 23:52:37 and 23:52:14 to 23:59:59. The credits of the plan run are `agent_usage.json`, 31.36221, with 0.992706 for the detection. Those of the other runs are the footers of their comments: `copilot · sonnet55 · \~86 AIC · ⌖ \~2 AIC · ⊞ 5.6K`, and the same with `\~93`, `\~97` and `\~36`. All eight jobs of each run succeeded.
+
+- The push: `2fcacfd..a5857bc  master -> master`. Inside the sandbox it ended with "Permission denied (publickey)".
+- The feedback, written through the API with the login of the user, on the head `194b81f` of pull request 57:
+  - the review [6382149769](https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769), `COMMENTED`, 23:18:08: "An estimate of 0 is shown in two ways. The section "Time tracking" in the issue detail says "0h estimated", and the board card shows nothing. Treat an estimate of 0 as no estimate in the section as well: it shows no text on the right then, as for an issue without an estimate.";
+  - in that review the comment [4954719503](https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503) on line 36 of `issue-time-tracking-modal.component.html`: "The class name is passed with its quotes: `className="'btn-empty'"` gives the button the class `'btn-empty'`, so Cancel does not get the style of an empty button. It should be `className="btn-empty"`, as the Done button above passes its class.";
+  - in that review the comment [4954719512](https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719512) on line 24 of `issue-card.component.html`: "Show the estimate in bold on the card." Its thread `PRRT_kwDOV8GUVs7FSwrL` was resolved with the mutation `resolveReviewThread` before the command;
+  - the comment in the conversation [7788976222](https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222), 23:18:09: "The estimate field saves on every blur, also when the value has not changed, and each save sets `updatedAt`. Save only when the value differs from the stored one."
+- The count with the scripts of the working copy and the login of the user, before the command: 31 comments on the issue, 8 in the conversation, one review that is submitted and has a text, two threads, one resolved; `unread: 3`. After the chain: `unread: 0`.
+
+Step 1, `live-check.sh lutzleonhardt/jira-clone-angular 55 plan` → exit 0:
+
+- The labels: `factory:plan` applied at 23:18:40, `factory-status:running` at 23:20:07, `factory-status:your-turn` at 23:24:34.
+- The log of `transition_start`: `facts: {"labels":["factory-status:review"],"pullRequest":57,"plan":true,"commits":8}`, `unread comments: 3`, `decision: {"action":"run","kind":"plan"}`. It is the first count on GitHub with the token of a job, so `gh api graphql` answers `reviewThreads` there. The log of `transition_end`: `UNREAD_COMMENTS: 3` and `HEAD_BEFORE: 194b81f…` in its environment, `decision: {"status":"factory-status:your-turn","nextRun":null,"comment":null}`.
+- What the agent read, from `agent-session.jsonl`. It made four calls of the GitHub tool, with the arguments of the stage skill: `issue_read` with `get_comments`, `issue_number` 55, `perPage` 100 and `page` 1, and `pull_request_read` with `get_comments`, `get_reviews` and `get_review_comments`, each with `pullNumber` 57 and `perPage` 100.
+  - `get_comments` of the pull request: eight comments, seven of `github-actions[bot]` with the association `NONE` and the one of the owner.
+  - `get_reviews`: one review, `COMMENTED`, of the owner, with a `body`.
+  - `get_review_comments`: `totalCount` 2, `pageInfo.hasNextPage` false; the thread on line 36 with `is_resolved` false and the thread on line 24 with `is_resolved` true, both with `is_outdated` false and one comment of the `author` `lutzleonhardt`. A comment has the keys `author`, `body`, `created_at`, `html_url`, `line`, `original_line`, `path` and `updated_at`.
+  - `issue_read`: 21.4 KB, which the Copilot CLI saved to a file in place of showing it. The agent read the file with a script that leaves out every login that ends with `[bot]`; one comment was left, the one the plan names since Task 31.
+  - Its thoughts after the calls: "a className quotes fix is in a review thread, while one resolved thread gets skipped. I'm leaving out bot comments". Its last message: "The resolved review thread (estimate in bold on the card) was left out as closed. Tasks 1–6 are unchanged."
+- The gateway, `mcp-gateway.log`: `Guard policy: {"allow-only":{"min-integrity":"approved","repos":"public"}}`, lines for `issue_read` and `pull_request_read`, and no `DIFC_FILTERED` event. `aw-prompts/prompt.txt` holds no word of the four texts.
+- The plan after the run, commit `517fac7` on `factory/fq-55`, "plan: change the plan of issue 55", with two files: `plan.md` with 66 lines added and none removed, and `docs-plan-creation.md` with 11 added. `diff` of the plan before and after has three hunks, all additions: three entries of `## Decisions`, the Tasks 7, 8 and 9 behind Task 6, and three lines of `## Comments read`.
+- The entries: PD-02, "The field "Original estimate (hours)" saves on blur only when the parsed value differs from the issue's stored estimate …", `Tasks: 7.`, `From:` the comment in the conversation; PD-03, "An estimate of 0 counts as no estimate in the "Time tracking" section as well …", `Tasks: 8.`, `From:` the review; PD-04, "The Cancel button of the time tracking dialog gets the class `btn-empty` without quotes …", `Tasks: 9.`, `From:` the comment on the line. Under `## Comments read`: "- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222 — 2026-12-16 — PD-02, Task 7", "- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769 — 2026-12-16 — PD-03, Task 8" and "- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503 — 2026-12-16 — PD-04, Task 9".
+- The task for the comment on the line, `## Task 9: Fix the class of the Cancel button in the dialog`, has under Key Locations: "`src/app/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component.html` (line 36, Cancel button) and `.spec.ts`". Its block holds no link and no quoted passage of the comment.
+- The resolved thread: `grep -c -i 'bold\|4954719512'` on the plan → 0. The creation log has it in its entry of the run, `## 2026-12-16: amended`: "Not planned: the resolved thread on the card (estimate in bold) was left out as closed.", next to "Task 1-6: kept as closed." and one line per added task.
+- No comment of the factory in the plan: its links to comments are the one of the issue from Task 31 and the three above, each twice.
+- The comment at the end of the run, [7789116608](https://github.com/lutzleonhardt/jira-clone-angular/issues/55#issuecomment-7789116608): "The plan of this issue has 9 tasks:", the nine tasks, and "Decisions the plan records:" with PD-01 to PD-04, each with a link "comment" that the script built: to the issue, to the conversation, to the review and to the comment on the line.
+
+Step 2, `live-check.sh lutzleonhardt/jira-clone-angular 55 implement plain 4` → exit 0:
+
+- The labels: `factory:implement` applied at 23:25:56, `factory-status:running` at 23:27:49, `factory-status:review` at 23:59:33.
+- The log of each of the four start jobs has `unread comments: 0`: the plan names the three comments, and the resolved thread counts as none. The decisions: task 7, task 8, task 9 and `{"action":"run","kind":"close"}`.
+- The task runs, by their commits and logs on `factory/fq-55`:
+  - `d09e49b`, "task-7: Save the estimate only when it changed": `issue-estimate.component.ts` with 3 lines added, its spec with 19, and the log, 2,540 bytes; `Review findings` and `Quality findings` both `none`; three criteria passed.
+  - `b09ec4e`, "task-8: Treat an estimate of 0 as no estimate in the section": `time-tracking.ts` with 17 lines added and 17 removed, its spec with 10 added, and the log, 2,480 bytes; `Review findings` `none`; one quality finding, fixed: "Complex Method in `getTimeTracking`: cc = 9, introduced", after which the fill and the right text are functions of their own; three criteria passed.
+  - `ab87006`, "task-9: Fix the class of the Cancel button in the dialog": the template with one line added and one removed, its spec with 8 added, and the log, 2,674 bytes; both findings sections `none`; one criterion passed.
+  - Each log has the gate line `status=GREEN passed=3 failed=0`.
+- The closing run: the description of pull request 57 has nine rows in its table, "30 of 31 acceptance criteria passed", "Before this description was written, the factory ran 18 times on the issue, for about 1,214 AI credits.", and "Decided in comments" with four lines, each with a link "comment of 2026-12-16": to the comment of the issue for Task 6, to the comment in the conversation for Task 7, to the review for Task 8 and to the comment on the line for Task 9.
+- After the chain the thread on line 36 is still unresolved, by the GraphQL API.
+
+No text of the feedback outside the agent: `grep -c -i` for "btn-empty", "every blur", "shown in two ways" and "bold" finds 0 lines in the log of the start job of the plan run.
+
+**What the plan run shows, for the kit**
+
+- **The sorting of the comments.** `plan-run` has the run execute `grep -cwF '<link>'` on the plan for each comment. The run executed none: it read the plan with `cat` and sorted by what it had read. The result was right; the comment of the issue that the plan names was not acted on again.
+- **The line that closes the phase Draft.** The run wrote no `End of this run: …`, as in Task 29.
+- **A resolved thread in the creation log.** The stage skill left the thread out, and the run still named it under "Not planned", with what it had asked for. The plan holds nothing of it.
+- **One comment, one task.** Three comments became three tasks and three decisions, each task with one commit, as `plan-run` asks where the work allows it.
+- **Key Locations of a comment on a line.** The run wrote the path and, in brackets, "line 36, Cancel button".
+
+What the stage skill adds, as the run followed it: the three calls of `pull_request_read` with the arguments as written; a review with a `body` as a comment; the first entry of a thread with its `path` and `line`; the resolved thread left out; the bot left out by its login. The agent called the GitHub tool as the tool of the MCP server `github` and not as the shell command `github` the skill writes; the calls are in the log of the gateway either way.
+
+On the final state of the tree, which differs from `a5857bc` in `results.md`, in one line of `docs/improvements.md` and in this log: `node --test .github/factory/*.test.mjs` → `tests 231`, `pass 231`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0.
+
+Temporary files: the review as it was sent, the output of the two watches, the two states of the plan with the creation log, the logs of the Tasks 7 to 9, the description, the job logs and the artifacts of the plan run lie in the scratchpad of the session under `t32/live/`, with three scripts that read the session log under `t32/tools/`, outside the repository. `gh aw audit 49930146085 --repo lutzleonhardt/jira-clone-angular -o <directory>` fetches the artifacts again while GitHub retains them.
+
+Not tested, after the live check: a reply in a thread and with it the link of the comment it answers; an outdated thread under a plan run; a review without a text next to one with a text; a comment of a bot on a line; a comment of a member, a collaborator or anyone without a role; a `first` plan run with these reads in the skill; the rejection of `factory:plan` with the new text on GitHub; a list of more than one page; a thread that is resolved after the plan named its comment; the exact credits, the share of the reviewer and the gate runs of the three task runs.
+
 ### Acceptance Coverage
 
-- **T32-AC-01** — partial: the stage skill gives the three calls of `pull_request_read` word for word and forbids every other way; no automated test, and no run has followed it. The live check is to show it in the session log of its plan run.
-- **T32-AC-02** — partial: the skill hands a comment on a line over with `path` and `line`, and `plan-run` at the pin names both among the Key Locations of the task that answers it. Not shown by a run.
-- **T32-AC-03** — passed for the count and the decision: `unread-comments.test.mjs` "T32-AC-03: a comment of each of the three kinds counts, a reply as one of its own" and "a review counts when it is submitted and has a text"; `github-access.test.mjs` "T32-AC-03: the conversation, the reviews and the threads on lines are read"; the decision by the count is the test of Task 31, "T31-AC-01: on a plan without an open task an unread comment starts a later plan". The start step against the stand-in started a `later` plan run with the count 2. Not seen on GitHub.
-- **T32-AC-04** — partial: for the count passed, `unread-comments.test.mjs` "T32-AC-04: a comment of the factory on the pull request does not count"; for the agent the rule of the skill, which no run has followed. Pull request 57 holds seven comments of gh-aw for the live check.
-- **T32-AC-05** — partial: for the count passed, `unread-comments.test.mjs` "T32-AC-05: a resolved thread counts nothing, whoever wrote in it", and the start step against the stand-in rejected the command with a resolved thread alone; for the agent the rule of the skill. Task 25 showed that a run can tell a resolved thread. The live check is to hold one.
-- **XC-16** (contribution) — `github-access.test.mjs`, the two tests with the ID: the filter of the reviews is compared as a whole, and the query of the threads names no `body`. The start step logs and hands on a number.
-- **XC-17** (contribution) — the skill keeps its rule that a comment is content and no command, and tells a bot for every kind; the count leaves out a bot by the type of its account or its login.
-- **XC-18** (contribution) — `unread-comments.test.mjs` "XC-18: what the plan names by its link counts as read, kind by kind", with a reply that stays unread until the plan names its own link.
-- **XC-19** (contribution) — no change of this task; the rule is `plan-run`'s and the skill's, as in Task 31.
-- **XC-20** (contribution) — no change of this task: a task run and a closing run read no comment, and `labels.md` and the README now say so of `factory:implement` on a finished plan.
-- **XC-24** (contribution) — open: the runs of the live check become rows of `.github/factory/results.md` with its record.
+- **T32-AC-01** — partial: verified live, no automated test. The session log of run 49930146085 holds the three calls of `pull_request_read`, with `get_comments`, `get_reviews` and `get_review_comments`, and their answers; the log of the gateway holds the calls, and the prompt holds no comment.
+- **T32-AC-02** — partial: verified live. Task 9 of the plan on `factory/fq-55`, which answers the comment on line 36 of the dialog template, names that file and "line 36" under Key Locations.
+- **T32-AC-03** — passed: `unread-comments.test.mjs` "T32-AC-03: a comment of each of the three kinds counts, a reply as one of its own" and "a review counts when it is submitted and has a text"; `github-access.test.mjs` "T32-AC-03: the conversation, the reviews and the threads on lines are read"; the decision by the count is the test of Task 31, "T31-AC-01: on a plan without an open task an unread comment starts a later plan". Verified live: run 49930146085 started on the plan of six finished tasks with the count 3, one comment of each kind and none on the issue.
+- **T32-AC-04** — passed for the count: `unread-comments.test.mjs` "T32-AC-04: a comment of the factory on the pull request does not count". Verified live: the tool returned seven comments of `github-actions[bot]` in the conversation, the start job counted 3 and not 10, and the plan holds the link of none.
+- **T32-AC-05** — passed for the count: `unread-comments.test.mjs` "T32-AC-05: a resolved thread counts nothing, whoever wrote in it". Verified live: the thread on line 24 was resolved, the count was 3 and not 4, the agent got the thread with `is_resolved` true and left it out, and the plan has no task and no line for it. That a resolved thread alone starts no plan run is shown against a stand-in for `gh`, not on GitHub.
+- **XC-16** (contribution) — `github-access.test.mjs`, the two tests with the ID: the filter of the reviews is compared as a whole, and the query of the threads names no `body`. The logs of the five start jobs hold a number and no word of the feedback.
+- **XC-17** (contribution) — no comment started a run: the feedback stood on the pull request from 23:18:08, and the plan run started with the label of 23:18:40. The agent left out the seven comments of the factory in the conversation.
+- **XC-18** (contribution) — `unread-comments.test.mjs` "XC-18: what the plan names by its link counts as read, kind by kind". Verified live: the plan names the three comments under `## Comments read`, and the four start jobs after the plan run counted 0.
+- **XC-19** (contribution) — verified live: the diff of the plan of issue 55 has additions alone, the Tasks 7 to 9 stand behind the six finished ones, and the creation log says "Task 1-6: kept as closed."
+- **XC-20** (contribution) — no change of this task: a task run and a closing run read no comment. The description of the closing run links the three comments from the plan.
+- **XC-24** (contribution) — the plan run, the three task runs and the closing run of the live check are rows of `.github/factory/results.md`.
 
 ### Open Issues
 
-- The live check of instruction 7 on issue 55 with pull request 57, with a review, two comments on lines, one of them in a resolved thread, and a comment in the conversation; its rows in `results.md` (→ this task, after the commit is on `origin/master`)
 - `factory:implement` on a finished plan starts the closing run while a comment is unread, and on a plan with an open task the next task run (→ Tasks 33.1 and 33.2)
+- A reply in a thread, an outdated thread and a review without a text next to one with a text were in no run (→ Task 35)
+- The record for the kit goes to the kit's session: "What the plan run shows, for the kit" in Test Evidence (→ the user)
 - Promoted: a comment of a bot on a line was never seen in a run, neither for the rule of the skill nor for the count (→ improvements register)
+
+Closed by the live check: the check itself, its rows in `results.md`, the count with the token of a job, and the register entry on the three findings of a reading of pull request 57.
 
 ### Context for Next Task
 
@@ -205,8 +305,11 @@ What a later task builds on:
 
 State:
 
-- `origin/master` is at `2fcacfd`; the change of this task is in the working tree.
-- Issue 55 carries `factory-status:review`. Its draft pull request 57 holds a plan of six tasks, all done, and seven comments, all of `github-actions[bot]`; it has no review and no comment on a line. With this change and without a new comment, `factory:plan` is rejected there.
+- `origin/master` is at `a5857bc`; the record of the live check is local and not committed.
+- Issue 55 carries `factory-status:review`. Its draft pull request 57, "[factory] Time tracking for issues", holds a plan of nine tasks, all done, in twelve commits on `factory/fq-55`, head `ab87006`. The plan has four decisions, no open question, and `## Comments read` with four comments: one of the issue and three of the pull request.
+- Pull request 57 has one review of the owner with a text and two comments on lines: the thread on line 36 of the dialog template is unresolved, and line 36 has changed since; the thread on line 24 of the card template is resolved. Its conversation has twelve comments, one of the owner.
+- A check that needs an unread comment on issue 55 needs a new one: a reply in the open thread would be the first reply in a run. Without one `factory:plan` is rejected there, and `factory:implement` starts a closing run.
+- The description of pull request 57 is the one of the closing run 49935782049, with four lines under "Decided in comments".
 - Issue 61 and pull request 62, closed, still hold the fixture of Task 25: one comment each of the owner on the issue and in the conversation, a review with a text, an open thread with a reply and a resolved thread. They serve as a read-only check of the access layer.
 
 Facts:
@@ -214,58 +317,39 @@ Facts:
 - The GraphQL API returns the login of a bot without `[bot]`, the REST API with it. `__typename` of the author is `Bot` there.
 - `url` of a comment on a line in the GraphQL API equals `html_url` in the REST API and in the answer of the tool.
 - `gh api graphql --paginate` needs `$endCursor` as a variable of the query and `pageInfo { hasNextPage endCursor }` in its answer; with `--jq` it prints one answer per page, as for a REST list.
+- `gh api graphql` answers `reviewThreads` with the token of a job that has `pull-requests: read`, in `transition_start` of both workflows.
+- A plan run that appended three tasks took 6.5 minutes and 31.4 AI credits; its three task runs 8.4 to 9.9 minutes and about 86 to 97 credits each; the closing run on nine task logs 7.8 minutes and about 36.
+- The answer of `issue_read` for the 31 comments of issue 55 has 21.4 KB. The Copilot CLI saves an answer of that size to a file and tells the agent its path; the agent of the live check read it with a script.
+- The agent of a plan run may call the GitHub tool as the tool of the MCP server `github` in place of the shell command `github`; both pass the gateway.
 
 Gotchas:
 
 - The GraphQL API takes no call without a login: inside the session sandbox it answers HTTP 403 with a text on a rate limit. A REST list of a public repository reads there.
 - A lock file changes with the prompt alone: the `body_hash` of its metadata.
 - A stand-in for `gh` for the start step now has to answer three more reads: a path with `/reviews`, a second path with `/comments`, and `graphql`.
+- A review with its comments on lines is one request, `POST repos/<repo>/pulls/<n>/reviews` with `--input` and a JSON file; a thread is found by its `path` in `reviewThreads` and resolved with `resolveReviewThread`. Both need a login.
+- A shell variable named `path` is the search path of zsh: a `read -r size path` in a loop takes `gh` away from the rest of the command.
 
 ### Git State
 
 `git diff --stat`:
 
 ```
- .github/factory/README.md                |  23 +++---
- .github/factory/github-access.mjs        | 108 ++++++++++++++++++++++----
- .github/factory/github-access.test.mjs   | 125 +++++++++++++++++++++++++++++--
- .github/factory/labels.md                |  41 ++++++----
- .github/factory/transition-run.mjs       |  21 +++---
- .github/factory/transition-run.test.mjs  |  12 +--
- .github/factory/transitions.mjs          |  18 +++--
- .github/factory/transitions.test.mjs     |  12 +--
- .github/factory/unread-comments.mjs      |  28 ++++++-
- .github/factory/unread-comments.test.mjs |  95 ++++++++++++++++++++++-
- .github/skills/factory-close/SKILL.md    |   2 +-
- .github/skills/factory-plan/SKILL.md     |  57 +++++++++-----
- .github/workflows/factory-plan.lock.yml  |   2 +-
- .github/workflows/factory-plan.md        |   4 +-
- docs/improvements.md                     |   1 +
- 15 files changed, 452 insertions(+), 97 deletions(-)
+ .github/factory/results.md                         |  14 ++
+ docs/improvements.md                               |   2 +-
+ ...task-32-plan-run-reads-pull-request-comments.md | 167 +++++++++++++++++----
+ 3 files changed, 153 insertions(+), 30 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
- M .github/factory/github-access.mjs
- M .github/factory/github-access.test.mjs
- M .github/factory/labels.md
- M .github/factory/transition-run.mjs
- M .github/factory/transition-run.test.mjs
- M .github/factory/transitions.mjs
- M .github/factory/transitions.test.mjs
- M .github/factory/unread-comments.mjs
- M .github/factory/unread-comments.test.mjs
- M .github/skills/factory-close/SKILL.md
- M .github/skills/factory-plan/SKILL.md
- M .github/workflows/factory-plan.lock.yml
- M .github/workflows/factory-plan.md
+ M .github/factory/results.md
  M docs/improvements.md
-?? docs/work/master/task-log/task-32-plan-run-reads-pull-request-comments.md
+ M docs/work/master/task-log/task-32-plan-run-reads-pull-request-comments.md
 ```
 
-HEAD is `2fcacfd`, level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `a5857bc`, level with `origin/master`. Nothing is staged. The numbers of the log in the first block are those before this section was rewritten. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
