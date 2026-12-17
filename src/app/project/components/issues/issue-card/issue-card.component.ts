@@ -28,7 +28,7 @@ export class IssueCardComponent implements OnChanges, OnInit {
   constructor(private _projectQuery: ProjectQuery, private _modalService: NzModalService) {}
 
   get showStar(): boolean {
-    return !!this.issue.starred && this.issue.status !== IssueStatus.DONE;
+    return this.issue.starred === true && this.issue.status !== IssueStatus.DONE;
   }
 
   ngOnInit(): void {

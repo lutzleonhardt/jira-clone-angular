@@ -42,7 +42,7 @@ export class IssueDetailComponent{
   }
 
   get isStarred() {
-    return !!this.issue.starred;
+    return this.issue.starred === true;
   }
 
   toggleStar() {
