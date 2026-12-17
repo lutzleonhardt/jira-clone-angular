@@ -1,8 +1,6 @@
 ---
-name: factory-task
-description: Does one task of a planned issue of this repository without a human in the loop. Reaches the work branch of the issue, has the casefile skill task-run brief, implement, log, review, measure and commit the task, proves the change with the repository's gate, starts the reviewer of the change on another model and the helper of its quality check, and hands the commit over on the draft pull request. Use it in a task run of the factory.
+{}
 ---
-
 # Factory task
 
 You do exactly one task of a plan, unattended. Nobody answers questions during the run; a human reviews the pull request afterwards.

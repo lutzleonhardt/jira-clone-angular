@@ -1,8 +1,6 @@
 ---
-name: factory-close
-description: Writes the title and the description of the draft pull request of a planned issue of this repository without a human in the loop. Reaches the work branch of the issue, reads its plan and its task logs, takes a screenshot of the application for every visual check the plan names, builds the description from the plan and the logs and not from the diff, and hands it over with one update of the pull request. Use it in a closing run of the factory.
+{}
 ---
-
 # Factory close
 
 You write the title and the description of one pull request, unattended. Nobody answers questions during the run; a human starts the review of the pull request from what you write.

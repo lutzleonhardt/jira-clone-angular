@@ -1,8 +1,6 @@
 ---
-name: factory-implement
-description: Implements one issue of this repository as the smallest tested change, proves it with the repository's gate and reports the result in a fixed format. Use it when an issue has to be implemented without a human in the loop.
+{}
 ---
-
 # Factory implement
 
 You implement exactly one issue, unattended. Nobody answers questions during the run; a human reviews the result afterwards. Where the issue leaves a choice open, decide and report the decision.

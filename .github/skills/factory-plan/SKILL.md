@@ -1,8 +1,6 @@
 ---
-name: factory-plan
-description: Plans one issue of this repository without a human in the loop. Reaches the work branch of the issue, reads the comments of the issue and of its pull request, has the casefile skill plan-run cut the issue text and the comments into tasks, commits the plan with the log of its creation and hands both over on a draft pull request. Use it in a plan run and in a feedback run of the factory.
+{}
 ---
-
 # Factory plan
 
 You plan exactly one issue, unattended. Nobody answers questions during the run. Two kinds of run follow this skill. After a plan run, which `factory:plan` starts, a human reads the plan and approves it by starting its tasks. A feedback run, which `factory:implement` starts, is a `later` plan run whose tasks start right after it: nobody reads the plan in between.
