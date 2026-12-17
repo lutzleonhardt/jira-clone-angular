@@ -12,7 +12,9 @@
 #   cancel     cancel the first run as soon as factory-status:running is set
 #   runs       how many runs the command is expected to start: 1 by default, for
 #              factory:implement on an issue with a plan one more than its open tasks,
-#              because the closing run follows the last task run
+#              because the closing run follows the last task run, and one more again while a
+#              comment is unread, because a feedback run comes first; count the tasks that
+#              run will append among the open ones
 
 set -euo pipefail
 

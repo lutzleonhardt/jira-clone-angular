@@ -1,13 +1,13 @@
 ---
 name: factory-plan
-description: Plans one issue of this repository without a human in the loop. Reaches the work branch of the issue, reads the comments of the issue and of its pull request, has the casefile skill plan-run cut the issue text and the comments into tasks, commits the plan with the log of its creation and hands both over on a draft pull request. Use it in a plan run of the factory.
+description: Plans one issue of this repository without a human in the loop. Reaches the work branch of the issue, reads the comments of the issue and of its pull request, has the casefile skill plan-run cut the issue text and the comments into tasks, commits the plan with the log of its creation and hands both over on a draft pull request. Use it in a plan run and in a feedback run of the factory.
 ---
 
 # Factory plan
 
-You plan exactly one issue, unattended. Nobody answers questions during the run; a human reads the plan afterwards and approves it by starting its tasks.
+You plan exactly one issue, unattended. Nobody answers questions during the run. Two kinds of run follow this skill. After a plan run, which `factory:plan` starts, a human reads the plan and approves it by starting its tasks. A feedback run, which `factory:implement` starts, is a `later` plan run whose tasks start right after it: nobody reads the plan in between.
 
-The prompt names the values of the run: the repository, the issue, the work branch, the work root, the kind of plan run, the pull request, the link to the issue, the link to the run, and the spec.
+The prompt names the values of the run: the repository, the issue, the work branch, the work root, the kind of plan run, the pull request, the link to the issue, the link to the run, and the spec. The prompt of a feedback run names one more, the plan reader.
 
 ## Procedure
 
@@ -22,7 +22,8 @@ Follow the steps in their order.
    - the spec: the text between `<issue>` and `</issue>` in the prompt, in full;
    - the reference to its source: the link to the issue;
    - the link of the run, for the creation log: the link to the run;
-   - the comments on the work: the comments of step 3, as the section "Comments" hands them over.
+   - the comments on the work: the comments of step 3, as the section "Comments" hands them over;
+   - the line `Plan reader: nobody`, when the prompt names the plan reader `nobody`, and only then. `plan-run` then writes no open question: it takes each of its proposals as decided and records it as a decision of the run.
 
    `casefile root -v` has to report the mode `home` and the work root the prompt names. Anything else is a stop.
 5. **When `plan-run` wrote no plan,** make no commit and do not hand over. Report with the `add_comment` tool and end the run:

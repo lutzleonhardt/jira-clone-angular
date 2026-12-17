@@ -5,7 +5,7 @@ A maintainer gives the factory a command by applying a label to an issue. The fa
 | Label | Kind | Meaning |
 |---|---|---|
 | `factory:plan` | command | Starts a plan run, which puts a plan into a draft pull request. The run removes the label again. |
-| `factory:implement` | command | Starts a single-task run, or the task runs of a plan one after the other and the closing run after the last. The first run removes the label again. |
+| `factory:implement` | command | Starts a single-task run, or the task runs of a plan one after the other and the closing run after the last, with a feedback run before them while a comment is unread. The first run removes the label again. |
 | `factory-status:running` | status | A run is active, or the next run of a chain is about to start. |
 | `factory-status:your-turn` | status | The factory has stopped and waits for the next command. |
 | `factory-status:blocked` | status | The last run did not reach its result. A comment on the issue links the run log. |
@@ -20,12 +20,12 @@ A status label reports and authorizes nothing. What a command starts is read fro
 | Where the issue stands | `factory:plan` | `factory:implement` |
 |---|---|---|
 | No open pull request | plan run | single-task run |
-| Open pull request, plan with an open task | plan run | task run for the first open task |
-| Open pull request, plan whose tasks are all done | plan run when a comment is unread, else rejected | closing run |
-| Open pull request, plan that names no task | plan run when a comment is unread, else rejected | rejected |
+| Open pull request, plan with an open task | plan run | feedback run when a comment is unread, else task run for the first open task |
+| Open pull request, plan whose tasks are all done | plan run when a comment is unread, else rejected | feedback run when a comment is unread, else closing run |
+| Open pull request, plan that names no task | plan run when a comment is unread, else rejected | feedback run when a comment is unread, else rejected |
 | Open pull request without a plan | rejected | rejected |
 
-A comment is unread while the plan does not name it by its link. It counts when its author is the owner, a member or a collaborator of the repository and no bot. Four kinds of comment count: a comment on the issue and, on its pull request, a comment in the conversation, a submitted review with a text, and a comment on a line of the diff whose thread is not resolved. `factory:implement` does not go by this count.
+A comment is unread while the plan does not name it by its link. It counts when its author is the owner, a member or a collaborator of the repository and no bot. Four kinds of comment count: a comment on the issue and, on its pull request, a comment in the conversation, a submitted review with a text, and a comment on a line of the diff whose thread is not resolved. Without a pull request or without a plan nothing goes by this count.
 
 While the issue carries `factory-status:running`, every command is ignored, wherever the issue stands. A rejected command changes no label; a comment on the issue names the cause and what can be done.
 
@@ -45,14 +45,14 @@ Applying `factory:implement` is the approval of a plan: it starts the chain of t
 
 To steer a plan, comment on the issue or on its pull request and apply `factory:plan` to the issue again. Editing the text of the issue still works, and so does editing `plan.md` on the work branch.
 
-A plan whose tasks are all done takes `factory:plan` as well: that is how feedback on a finished pull request reaches the plan. Say in a comment what should change and apply the command. The plan run appends tasks behind the finished ones, leaves those as they are and ends `factory-status:your-turn`. `factory:implement` then runs the new tasks, and the closing run writes the description again. Without an unread comment the command is rejected there with a comment that says how to ask for a change, and no agent starts: a changed text of the issue alone starts no run on a finished plan.
+A plan whose tasks are all done takes `factory:plan` as well: that is the way of feedback on a finished pull request on which you read the changed plan before its tasks start. Say in a comment what should change and apply the command. The plan run appends tasks behind the finished ones, leaves those as they are and ends `factory-status:your-turn`. `factory:implement` then runs the new tasks, and the closing run writes the description again. Without an unread comment the command is rejected there with a comment that says how to ask for a change, and no agent starts: a changed text of the issue alone starts no run on a finished plan.
 
 Where feedback is written:
 
 - **On the pull request,** where the review happens: as the text of a review, as a comment on a line of the diff, or as a comment in the conversation. A comment on the issue works as well.
 - **A review has to be submitted before the command is applied.** Until then only its author sees it: neither the count nor the run gets it.
 - **The command is a label of the issue.** A label on the pull request starts nothing.
-- **Feedback takes two commands,** `factory:plan` and then `factory:implement`. `factory:implement` reads no comment: applied to a finished plan while a comment is unread, it starts the closing run, which writes the description again from the same logs. The comment stays unread until `factory:plan` is applied.
+- **The command decides who reads the plan first.** `factory:plan` appends the tasks and waits: read the changed plan, then apply `factory:implement`. `factory:implement` alone appends them and runs through, with the feedback run of the next section.
 
 Which comments are unread is counted by `transition_start`, before an agent starts. It lists the comments of the issue and of its pull request through the API, reads the link and the author of each and never its text, of a review also whether it has a text and of a thread whether it is resolved, and only the number reaches another job. The count decides which run starts and how a run without a new commit ends, and nothing more: what the agent reads is what the gateway of the GitHub tool hands it. The two can differ: the gateway also admits an author by the permission they hold on the repository, which the association does not always show, and some bots by name, and in a private repository it filters nothing. In a public repository of one owner both name the same comments.
 
@@ -74,7 +74,7 @@ A task that answers a comment on a line names that file and that line among its 
 
 The plan is the memory of the plan runs:
 
-- **`## Decisions`,** above the first task: one line per decision a comment made, with its date, the tasks that carry it and the link of the comment.
+- **`## Decisions`,** above the first task: one line per decision a comment made, with its date, the tasks that carry it and the link of the comment. A decision that a feedback run made ends with `From: run` in place of a link.
 - **`## Open questions`,** below it: every question on behavior that the issue and the comments leave open, each with the answer the run proposes. The tasks are written on the proposals, so `factory:implement` accepts them. To answer a question, comment and apply `factory:plan`: the question leaves the block and becomes a decision.
 - **`## Comments read`,** the last section: every comment a plan run read, by its link, also one that changed nothing.
 
@@ -82,7 +82,7 @@ A run acts on a comment once: the next run leaves out what `## Comments read` na
 
 The comment at the end of a plan run shows the first two blocks below its list of tasks, so that what a human has to decide stands on the issue:
 
-- **Every decision that holds,** with a link to its comment. A decision that a later one replaced has no line.
+- **Every decision that holds,** with a link to its comment; a decision of a feedback run has none and ends with `From: run`. A decision that a later one replaced has no line.
 - **Every open question,** with its proposal. The comment then closes with the two ways on: answer a question in a comment on the issue and apply `factory:plan`, or apply `factory:implement` to accept the proposals and start the tasks.
 
 A plan without an entry in either block gets the comment without them. Text of a plan stands in that comment as code, so it mentions nobody and forms no link. The link to the comment of a decision is built by the script, and only when the plan names a comment of this repository; any other link stays text. Each block lists its first 20 entries and each entry its first 400 characters, a question and its proposal counted apart; the plan holds the rest.
@@ -93,9 +93,34 @@ A changed plan leaves every finished task as it is. The run finds the finished t
 
 Skill and CLI of a plan run come from the casefile kit at one pinned commit; the [README](README.md) says how to move the pin.
 
+## The feedback run
+
+`factory:implement` on an issue whose pull request holds a plan starts a feedback run first while a comment is unread: with a task open, with every task done, and on a plan that names no task. It is the short way of feedback. The command means "go on", so the run works the comments into the plan, and the tasks start by themselves.
+
+For its agent a feedback run is a later plan run: the stage skill `factory-plan`, the same reads of the issue and of the pull request, `plan-run` of the kit, and one commit `plan: change the plan of issue <number>` with the plan and its creation log on the pull request. Two things differ:
+
+- **It is a run of `factory-implement`,** as the closing run is: on the model that workflow names, where a plan run takes `auto`, and with the limits of that workflow. The issue carries `factory-status:running` from its start to the end of the chain behind it.
+- **Nobody reads the plan before its tasks start.** The prompt says so with the value `Plan reader: nobody`, which the stage skill hands to `plan-run`. The run then writes no open question: the answer it would have proposed becomes an entry of `## Decisions` that ends with `From: run`, and so does every question an earlier plan run left open. A comment that answers a question stays a decision of that comment, with its link. The description of the pull request lists a decision of a run under "Decisions to confirm", next to the choices of the task runs: no human made it.
+
+| How a feedback run ends | Status | What follows |
+|---|---|---|
+| The branch has a new commit and the plan has an open task | stays `factory-status:running` | The first task run starts by itself. It counts as the first of the command, so the chain may make ten task runs. |
+| The branch has a new commit, and the plan has tasks and none open | stays `factory-status:running` | The closing run starts by itself. That is the end of a run whose comments ask for no change: the plan names them and gains no task. |
+| The branch has a new commit and the plan names no task | `factory-status:review` | A comment says that the chain ended. No run follows. |
+| The branch has no new commit, or the pull request or its plan is gone | `factory-status:blocked` | A comment links the run. Apply `factory:implement` to retry. |
+| The next run could not be started | `factory-status:blocked` | The plan is changed. Apply `factory:implement` to continue. |
+
+Only a command starts a feedback run, and only as its first run: a run the chain starts is a task run or the closing run, whatever is unread by then. A comment written while a chain runs waits for the next command. A task run and a closing run read no comment.
+
+A finished task is never changed by feedback, here as in a plan run: a comment that asks to undo something becomes a new task that undoes it.
+
+Without an unread comment `factory:implement` starts what it started before: the first open task, or the closing run, which stays the way to run a closing run again after one that ended blocked.
+
+The count that starts a feedback run and what its agent gets can differ, as the section on the plan run says. A feedback run whose agent gets no comment the plan does not name makes no commit and ends `factory-status:blocked`, and so does the next one. `factory:plan` ends the same way there.
+
 ## The chain of task runs
 
-On an issue whose pull request holds a plan with an open task, one `factory:implement` starts a chain of task runs. Each run does the first open task, adds one commit whose subject starts with `task-<number>:` to the pull request and leaves one comment on the issue that names its outcome. Nobody has to act between two runs: the job `transition_end` starts the next one, and the issue keeps `factory-status:running` in between. After the last task the chain ends with one more run, the closing run of the next section.
+On an issue whose pull request holds a plan with an open task, one `factory:implement` starts a chain of task runs, behind a feedback run while a comment is unread. Each run does the first open task, adds one commit whose subject starts with `task-<number>:` to the pull request and leaves one comment on the issue that names its outcome. Nobody has to act between two runs: the job `transition_end` starts the next one, and the issue keeps `factory-status:running` in between. After the last task the chain ends with one more run, the closing run of the next section.
 
 A task run follows the stage skill `factory-task`, which hands the task to the casefile skill `task-run`. The run writes its briefing into the task log before it changes code, makes the smallest change that fulfils the block of its task, with a test where the task changes behavior, and runs the gate. On a green verdict it completes the log.
 
@@ -122,7 +147,7 @@ Every run of a chain passes the role check of the first one: it validates the pe
 
 ## The closing run
 
-The closing run is the last run of a chain. It starts by itself after the task run that did the last open task, and the issue keeps `factory-status:running` until it has ended. `factory:implement` starts it as well, on an issue whose plan has tasks and none open: after a closing run that ended blocked, or to have the description written again.
+The closing run is the last run of a chain. It starts by itself after the task run that did the last open task, and the issue keeps `factory-status:running` until it has ended. `factory:implement` starts it as well, on an issue whose plan has tasks and none open, while no comment is unread: after a closing run that ended blocked, or to have the description written again.
 
 A closing run replaces the title and the description of the pull request of its issue and changes nothing else: it makes no commit and touches no other pull request. Its agent follows the stage skill `factory-close`. It reads the plan, the log of the plan's creation and the task logs on the work branch and writes the description from them alone, not from the diff.
 
@@ -132,8 +157,8 @@ A description holds what a human has to judge or to check and says where everyth
 |---|---|---|
 | What was done | What the application does now, by behavior and not by file | `Result` of the task logs |
 | How the parts work together | The diagrams of the task logs, each copied as it stands below a line that names its task and says whether it shows the flow `as built` or `as planned`. The part is left out when no log holds a diagram | The Mermaid block of `Result` of a task log, or the one of `Briefing` where `Result` holds none |
-| Decided in comments | What a human decided in a comment on the issue or on the pull request, each with the tasks that carry it and the link to the comment. The part is left out when the plan records no decision | `Decisions` of the plan |
-| Decisions to confirm | The choices of the runs whose result a user of the application would notice, each with its reason and the link to its entry, and the open questions of the plan, each with the proposal its tasks were built on | `Own decisions` of the task logs; `Open questions` of the plan; `docs-plan-creation.md` for the choices of a plan run |
+| Decided in comments | What a human decided in a comment on the issue or on the pull request, each with the tasks that carry it and the link to the comment. The part is left out when the plan records no decision of a comment | `Decisions` of the plan, without the entries that end with `From: run` |
+| Decisions to confirm | The choices of the runs whose result a user of the application would notice, each with its reason and the link to its entry, the open questions of the plan, each with the proposal its tasks were built on, and the decisions a feedback run made in place of such a question | `Own decisions` of the task logs; `Open questions` of the plan; the entries of its `Decisions` that end with `From: run`; `docs-plan-creation.md` for the choices of a plan run |
 | Not verified | How many acceptance criteria passed, of how many, and every criterion with another status, with its text and the reason of the log | `Acceptance Coverage` of the task logs; the line of the criterion in the plan |
 | Findings not fixed | Every finding of a review and of a quality check that is open, accepted, declined or registered, in this order, with its reason; the fixed ones as a count | `Review findings` and `Quality findings` of the task logs |
 | Where to find the rest | A table with one row per task: the link to its log, its commit, the number of its decisions, its findings by state, how many of its criteria passed and the status of its gate. Each count links into the section of the log it counts. Below it the links to the plan and to the log of the plan's creation | The task logs with their front matter; the commits of the pull request, which the start step of the run hands to the agent |
@@ -166,7 +191,7 @@ A closing run is no task run. The cap of ten task runs does not hold it back, an
 flowchart LR
     idle(["no status label,<br/>or any but running"]) -- "command starts a run" --> running["factory-status:running"]
     running -- "single-task run: a pull request is open<br/>closing run: its description is on the pull request<br/>plan run: no comment to read, no new commit, no task open" --> review["factory-status:review"]
-    running -- "task run: its task is done: the next task run<br/>starts, or the closing run after the last task" --> running
+    running -- "task run: its task is done: the next task run<br/>starts, or the closing run after the last task<br/>feedback run: the plan has a new commit:<br/>the first task run starts, or the closing run" --> running
     running -- "tenth task run of a command:<br/>its task is done, a task is open" --> turn["factory-status:your-turn"]
     running -- "plan run: the plan is on the pull<br/>request, the branch has a new commit,<br/>or no comment to read and a task open" --> turn
     running -- "the run did not<br/>reach its result" --> blocked["factory-status:blocked"]
@@ -174,11 +199,11 @@ flowchart LR
     review -. "factory:plan without an unread comment, and both commands<br/>without a plan: rejected while the pull request is open" .-> review
 ```
 
-The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run, the commit of its task in the case of a task run, a new commit with the plan in the case of a plan run and its description on the pull request in the case of a closing run, and that a human has to act.
+The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run, the commit of its task in the case of a task run, a new commit with the plan in the case of a plan run and of a feedback run, and its description on the pull request in the case of a closing run, and that a human has to act.
 
 Every run that starts an agent comments the issue itself: `transition_start` says what started, `transition_end` what the run reached, and both link the run log. The comments gh-aw would add at the start and the end of a run are switched off in the workflow: a run the chain starts would get neither, so the issue would show a different picture for the first run than for the others.
 
-One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task run or of a later plan run, and the end comment of that run repeats its usage figures on the issue; a run without a push shows none. After a new pull request it stands on the issue and names that pull request. A closing run gets no comment of gh-aw: the footer stands below the description it wrote, and the end comment of the run repeats its usage figures on the issue. A single-task run gets no end comment of `transition_end` for that reason; the first plan run of an issue gets its task list next to it.
+One comment of gh-aw stays, because its footer names the model and the AI credits of the run. After a push it stands on the pull request, one per commit of a task run, of a later plan run or of a feedback run, and the end comment of that run repeats its usage figures on the issue; a run without a push shows none. After a new pull request it stands on the issue and names that pull request. A closing run gets no comment of gh-aw: the footer stands below the description it wrote, and the end comment of the run repeats its usage figures on the issue. A single-task run gets no end comment of `transition_end` for that reason; the first plan run of an issue gets its task list next to it.
 
 The usage figures read like `copilot · sonnet55 · ~66 AIC · ⌖ ~2 AIC · ⊞ 5.3K`, and like `copilot · auto (Claude Sonnet 5.5) · ~25 AIC · ⌖ ~1 AIC · ⊞ 5.2K` for a plan run, whose workflow names no model: the engine and the model of the agent, then the AI credits of the agent, in a task run with those of its reviewer, whose model the figures do not name, behind `⌖` the AI credits of gh-aw's threat detection, a model call of its own that checks the result of the agent, and behind `⊞` the tokens of the first request of the run, which is the weight of the prompt and the tools before any work. One AI credit (AIC) is 0.01 USD.
 
@@ -225,11 +250,11 @@ Every later command is ignored then, and its label stays on the issue. See that 
 ./.github/factory/live-check.sh <owner/repo> <issue|new> plan cancel       # cancel the first run once it is running
 ```
 
-Called for an issue whose pull request is open and holds no plan, it shows a rejected command; called with `implement` for one whose plan has no open task, it starts a closing run, and with `plan` it shows a rejected command there unless a comment on the issue or on its pull request is unread. Every call starts a real run, and a run that reaches the agent costs AI credits.
+Called for an issue whose pull request is open and holds no plan, it shows a rejected command; called with `implement` for one whose plan has no open task, it starts a closing run, and with `plan` it shows a rejected command there. While a comment on the issue or on its pull request is unread, `implement` starts a feedback run first and `plan` a plan run. Every call starts a real run, and a run that reaches the agent costs AI credits.
 
 A plan run needs no fixture: `plan` on a throwaway issue. The planner reads the text of that issue, so the number of tasks in its plan is not fixed; check the chain with `fixture.sh`.
 
-`fixture.sh` prepares an issue for a check of the chain alone: a throwaway issue, its work branch with a plan of one trivial task, and the draft pull request. One task is a chain already, because its task run starts the closing run, and every further task run costs AI credits. A fifth argument tells `live-check.sh` how many runs to expect, for a chain one more than the open tasks of its plan; the watch also ends when no run was open for a minute, because a blocked chain starts no next run.
+`fixture.sh` prepares an issue for a check of the chain alone: a throwaway issue, its work branch with a plan of one trivial task, and the draft pull request. One task is a chain already, because its task run starts the closing run, and every further task run costs AI credits. A fifth argument tells `live-check.sh` how many runs to expect, for a chain one more than the open tasks of its plan, and one more again while a comment is unread, for the feedback run; the watch also ends when no run was open for a minute, because a blocked chain starts no next run. How many tasks a feedback run appends is not known before it ends, and the script gives up after 40 minutes: for a longer chain, wait for the status label of the issue in a loop of your own.
 
 ```sh
 ./.github/factory/fixture.sh <owner/repo> new                              # prints the number of the issue

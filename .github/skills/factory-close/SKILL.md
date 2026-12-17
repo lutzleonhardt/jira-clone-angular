@@ -36,6 +36,7 @@ Three kinds of files in the work root, two values of the prompt and one command:
 
 - A plan may hold two blocks above its first task, each with one line per entry or the one line `none`. An older plan has neither.
   - `## Decisions` lists what a human decided in a comment: `- **PD-<NN>** — <date> — <what holds> Tasks: <tasks>. From: <link>`, where the link is the one of the comment. Before `From:` an entry may say `Answers OQ-<NN>.` or `Replaces PD-<NN>.`, and a replaced entry has `(replaced by PD-<MM>)` behind its ID.
+  - An entry of `## Decisions` that ends with `From: run` in place of a link is a decision of a run: a feedback run took its own proposal for a question on behavior as decided, because nobody read the plan before its tasks started.
   - `## Open questions` lists the questions on behavior that nobody answered: `- **OQ-<NN>** — <question> Proposal: <answer> Tasks: <tasks>.` The tasks were built on the proposals.
 - The section `## Comments read` at the end of a plan is no source.
 - The front matter of a task log holds `task`, the number of its task, and `gate`, the verdict line of the gate of its run. The value behind `status=` in that line is the status of the gate.
@@ -53,7 +54,7 @@ The prefix is required. Nothing adds it, and a pull request whose title lost it 
 
 ## Body
 
-Two paragraphs, seven parts under these headings, in this order, and a last line. The part "How the parts work together" stands only where a log holds a diagram, and the part "Decided in comments" only where the plan holds a decision:
+Two paragraphs, seven parts under these headings, in this order, and a last line. The part "How the parts work together" stands only where a log holds a diagram, and the part "Decided in comments" only where the plan holds a decision of a comment:
 
 ````markdown
 <what the work is for, in one sentence>. Not part of it: <what the plan leaves out>.
@@ -85,6 +86,7 @@ Task <n>: <the title of the task> (as planned)
 ## Decisions to confirm
 
 - Plan: <the open question of the plan> Built as proposed: <its proposal> ([plan](<link to the plan>#open-questions))
+- Plan: <the decision of a run> Decided by a feedback run. (<the tasks of the entry>, [plan](<link to the plan>#decisions))
 - Plan: <the choice of a plan run>: <its reason> ([creation log](<link to the creation log>))
 - Task <n>: <the choice>: <its reason> ([D<m>](<link to the log>#own-decisions))
 
@@ -133,15 +135,17 @@ Fixes #<issue>
   - The tasks stand as `Task <n>` or `Tasks <n>, <m>`. An entry that says `Tasks: none` has the link alone in its brackets.
   - Leave out the ID of an entry and its notes `Answers OQ-<NN>.` and `Replaces PD-<NN>.`.
   - An entry that is marked as replaced has no line: the entry that replaced it has one.
-  - When the plan has no such block, when the block says `none` or when every entry is replaced, leave the part out, its heading included.
-- **Decisions to confirm.** From the sections `Own decisions`, from the block `## Open questions` of the plan, and from the creation log for the choices of the plan runs. An entry belongs here when it holds a choice between valid implementations or a deviation from the plan, and a user of the application would notice its result.
+  - An entry that ends with `From: run` has no line here: a run made that choice, and it stands under "Decisions to confirm".
+  - When the plan has no such block, when the block says `none` or when no entry is left to list, leave the part out, its heading included.
+- **Decisions to confirm.** From the sections `Own decisions`, from the block `## Open questions` of the plan, from the entries of its block `## Decisions` that end with `From: run`, and from the creation log for the choices of the plan runs. An entry belongs here when it holds a choice between valid implementations or a deviation from the plan, and a user of the application would notice its result.
   - Every entry of `## Open questions` belongs here without that test: it is a question on behavior, nobody answered it, and its tasks were built on the proposal. Its line holds the question and, behind `Built as proposed:`, the proposal, without its ID and its tasks.
+  - Every entry of `## Decisions` that ends with `From: run` belongs here without that test as well: a run decided a question on behavior, and no human has confirmed it. Its line holds what holds, as the entry says it, then `Decided by a feedback run.` and in brackets the tasks of the entry, written as under "Decided in comments", and the link to the plan. Leave out its ID and its notes; a replaced entry has no line.
   - The test: would a user of the application notice the difference between this choice and another one? What a field does with an invalid value passes it; an unrounded number that nothing shows does not.
   - A choice on where code lives, on a name, on a type or on the style of a test is no entry. It stays in its log, and the table counts it.
   - An entry you cannot place is listed.
   - No entry either: one that holds no choice, such as one that says where the Key Locations of a block were found; one of the creation log that leaves a choice to a task run, because that choice stands where a run made it; and one that records the fix of a finding.
   - Shorten an entry, but keep what it says: add no contrast, cause or consequence that the entry does not state.
-  - The lines of the plan come first, each starting with `Plan:`: its open questions, then the choices of the plan runs. Then the tasks in their order, each line starting with `Task <n>:`. A line ends with the link to its source.
+  - The lines of the plan come first, each starting with `Plan:`: its open questions, then the decisions of a run, then the choices of the plan runs. Then the tasks in their order, each line starting with `Task <n>:`. A line ends with the link to its source.
   - Write `none` when no entry is left.
 - **Not verified.** From the sections `Acceptance Coverage`.
   - The first line counts: `<q>` is the number of entries of all logs, `<p>` the number of those whose status is `passed`.
