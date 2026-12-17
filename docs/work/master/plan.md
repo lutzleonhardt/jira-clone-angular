@@ -1,6 +1,6 @@
 # Plan: Playground, first, second, third and fourth slice
 
-Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file)
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file), the user's question at the start of Task 34 on 2026-12-17 (in the log of Task 34, no spec file) for Task 36
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
 
 Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the cost of its runs and screenshots. A CI workflow that runs the gate on pull requests, which Task 28.5 planned, is not built: it is the CI of a repository and no part of the factory. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
@@ -2548,6 +2548,53 @@ Open the results file next to the run list of the fork: every real run of the sl
 - Measured in the third slice, in AI credits: a single-task run 15 to 16, a plan run 15 to 40, a task run with a review and a quality check 88 to 132, a closing run 19 to 24. One AI credit is $0.01.
 - Seed issues are written for the playground, so that the expected outcome is known and the fix cannot already be public.
 - `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
+
+## Task 36: Have a task run look at its visual check before its commit
+
+**Depends on:** Task 34, and on the kit at a commit in which `task-run` lets its caller run a check between the phases Implement and Log and takes the result into the log. Do not start this task before that commit exists.
+
+**Instructions**
+
+A closing run shows a state or lists it as not shown; it repairs nothing. A task run that looks at the state its own block names finds a missing state while it can still fix it.
+
+1. **Pin.** Move both workflows to the commit of the kit.
+2. **Workflow `factory-implement`.** The build command, the server command and the address of the application also stand in the section "Task run" of the prompt.
+3. **Stage skill `factory-task`.** A new step after the gate of the phase Implement, for a task whose block names a visual check:
+   - Build and serve the application and reach the state as `factory-close` says: as a user would, within its caps, with no file changed for the check and no script.
+   - The state is there: the log says so in one line.
+   - The state is missing and the change of the task is the cause: fix it inside the task, run the gate again and look once more. There is no second round.
+   - The state is missing for a reason outside the task, such as data the repository does not hold: change nothing for it. The log names the check as not reached, with the reason.
+   - The run takes no screenshot and uploads nothing: the image of a description stays the closing run's.
+   - A build, a server or a browser that does not start is recorded and does not stop the run.
+4. **One place for the rules of a check.** How a state is reached must not stand in two skills; the briefing decides where the shared rules live.
+5. **Documents.** `.github/factory/labels.md`, "The chain of task runs"; `.github/factory/README.md`; the entry of Task 34 in `docs/improvements.md` is closed.
+6. **Live check on the fork,** after the user's go-ahead: a planned issue with one task that changes the UI.
+
+**Acceptance**
+
+- **T36-AC-01** — A task run whose block names a visual check opens the application with its change, before its commit, and its log says whether the state was reached.
+- **T36-AC-02** — A run that does not find the state and whose change is the cause fixes it before the commit, once, and its last gate verdict is green.
+- **T36-AC-03** — A state that is missing for a reason outside the task changes no file; the log names the check as not reached, with the reason, and the run still commits.
+- **T36-AC-04** — A task without a visual check starts no build for a check and no browser.
+- **T36-AC-05** — A task run uploads no image; the description still takes its images from the closing run.
+
+**Quick functional check**
+
+Open the log of the task of the live check: it says that the state of its visual check was reached.
+
+**Key Locations**
+
+- `.github/skills/factory-task/SKILL.md`, the steps after the gate; `.github/skills/factory-close/SKILL.md`, "Screenshots"
+- `.github/workflows/factory-implement.md`, the section "Task run" of the prompt
+- The kit, `unattended/task-run/SKILL.md`, the rule on a line `Visual check`
+
+**Key Discoveries**
+
+- Raised by the user on 2026-12-17, at the start of Task 34.
+- `task-run` at `8d5f4c4` says of the line: "The run executes none, starts no application and no browser for it, and reports none under `Result`." The kit changes first.
+- Since Task 34 every run has the browser. A closing run with a check took 48 to 54 AI credits against 24.6 without one, so a check adds about 25 credits and 1.5 minutes to a run.
+- The check reads the text of the page, as the closing run did. Whether an agent can judge an image was never tried and is no part of this task.
+- The one check with an input took ten browser commands, the cap of `factory-close`.
 
 ## Cross-Cutting Acceptance
 
