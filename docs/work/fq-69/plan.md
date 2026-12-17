@@ -13,12 +13,12 @@ Flexibility clause:
 
 ## Decisions
 
-none
+- **PD-01** — 2026-12-17 — An issue in the column "Done" cannot carry a star: moving an issue to Done takes its star away, and the detail view of a Done issue shows no star button. Tasks: 1, 2. Answers OQ-01. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250
+- **PD-02** — 2026-12-17 — The button shows the state as proposed: active with a yellow icon with a star, the plain `btn-empty` icon without. Tasks: 1. Answers OQ-02. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250
 
 ## Open questions
 
-- **OQ-01** — Can a star be set or removed on an issue of the column "Done" in the detail view? Proposal: yes, the button works for every status; only the board card of a Done issue hides the star, and the star shows again when the issue leaves "Done". Tasks: 1, 2.
-- **OQ-02** — How does the button show the state? Proposal: with a star, the button is active (`isActive`) and its icon is yellow; without, it is the plain `btn-empty` icon. Tasks: 1.
+none
 
 ## Task 1: Star button in the detail view
 
@@ -26,7 +26,9 @@ none
 
 Add an optional boolean `starred` to the `JIssue` interface (`src/app/interface/issue.ts`). An absent value means no star; do not change `src/assets/data/project.json` and do not set the field in the add-issue modal, so a new issue and every sample issue has none.
 
-In `issue-detail.component.html`, add a `j-button` with `icon="star"` and `className="btn-empty"` in the top row, directly left of the trash button. It is active (`[isActive]`) and its icon yellow while `issue.starred` is true, and plain otherwise. A click calls a new method `toggleStar()` on `IssueDetailComponent`. The method saves a copy of the issue with `starred` flipped through `ProjectService.updateIssue` (inject `ProjectService` from `@trungk18/project/state/project/project.service`, as `issue-title.component.ts` does). It works for every status, Done included. The button has an `aria-label`-free design like its neighbours; give it a tooltip-free plain button.
+In `issue-detail.component.html`, add a `j-button` with `icon="star"` and `className="btn-empty"` in the top row, directly left of the trash button. It is active (`[isActive]`) and its icon yellow while `issue.starred` is true, and plain otherwise. A click calls a new method `toggleStar()` on `IssueDetailComponent`. The method saves a copy of the issue with `starred` flipped through `ProjectService.updateIssue` (inject `ProjectService` from `@trungk18/project/state/project/project.service`, as `issue-title.component.ts` does). The button is shown only while `issue.status` is not `IssueStatus.DONE`; the detail view of a Done issue has no star button.
+
+Moving an issue to Done takes its star away: in `ProjectService.updateIssue`, an issue saved with status `IssueStatus.DONE` is stored with `starred` false. This covers the status dropdown and drag and drop on the board. Add a test in `project.service.spec.ts` for it.
 
 Update the constructor call in `issue-detail.component.spec.ts` for the new dependency and add tests for the button: a click-level test of `toggleStar()` that calls `updateIssue` with `starred: true` for an issue without a star and with `starred: false` for one with a star, and a template test or class test that the button state follows `issue.starred`.
 
@@ -36,17 +38,19 @@ Update the constructor call in `issue-detail.component.spec.ts` for the new depe
 - **T1-AC-02** — Given an issue with a star, when `toggleStar()` runs, the issue is saved without a star.
 - **T1-AC-03** — The button shows whether the issue has a star: it is active with a star and not active without.
 - **T1-AC-04** — A new issue and every issue of the sample data have no star.
+- **T1-AC-05** — Given an issue in the column "Done", the detail view shows no star button.
+- **T1-AC-06** — Given an issue with a star, when it is saved with the status Done, it is stored without a star.
 
-**Quick functional check** — `npm test` passes with the new tests of `IssueDetailComponent`.
+**Quick functional check** — `npm test` passes with the new tests of `IssueDetailComponent` and `ProjectService`.
 
-**Visual check** — `/project/board`: open any issue from a card; the top row shows a star button left of the trash button, and after a click on it the button is shown as active with a yellow star.
+**Visual check** — `/project/board`: open any issue from a card; the top row shows a star button left of the trash button, and after a click on it the button is shown as active with a yellow star; an issue in "Done" shows no star button.
 
 **Key Locations**
 
 - `src/app/interface/issue.ts` (`JIssue`)
 - `src/app/project/components/issues/issue-detail/issue-detail.component.ts`, `.html`, `.spec.ts`
 - `src/app/jira-control/button/button.component.ts` (`isActive`, `icon`)
-- `src/app/project/state/project/project.service.ts` (`updateIssue`)
+- `src/app/project/state/project/project.service.ts` (`updateIssue`), `project.service.spec.ts`
 
 **Key Discoveries**
 
@@ -60,7 +64,7 @@ Depends on: Task 1
 
 **Instructions**
 
-In `issue-card.component.html`, show an `svg-icon` with `name="star"`, a small size (about 14) and a yellow colour right after the issue key `{{issue.type}}-{{issue.id}}`, only when `issue.starred` is true and `issue.status` is not `IssueStatus.DONE`. Expose that condition as a getter on `IssueCardComponent` (for example `showStar`). A card without a star, and every card in the column "Done", shows no star. A starred issue moved out of Done shows its star again.
+In `issue-card.component.html`, show an `svg-icon` with `name="star"`, a small size (about 14) and a yellow colour right after the issue key `{{issue.type}}-{{issue.id}}`, only when `issue.starred` is true and `issue.status` is not `IssueStatus.DONE`. Expose that condition as a getter on `IssueCardComponent` (for example `showStar`). A card without a star, and every card in the column "Done", shows no star. An issue moved to Done has lost its star (the service clears it), so a card in Done never has one.
 
 Create `issue-card.component.spec.ts` with tests: a starred issue in a non-Done status shows the star, an issue without a star shows none, and a starred issue with status Done shows none. Build the component as other specs do, with mocked `ProjectQuery` and modal service; if template rendering is needed, use `TestBed` and check for the `svg-icon` of the star.
 
@@ -87,4 +91,8 @@ Create `issue-card.component.spec.ts` with tests: a starred issue in a non-Done 
 
 ## Cross-Cutting Acceptance
 
-- **XC-01** — Toggling the star in the detail view makes the card of that issue show or hide its star on the board, except in "Done". **Touches:** T1, T2.
+- **XC-01** — Toggling the star in the detail view makes the card of that issue show or hide its star on the board; moving the issue to "Done" removes its star. **Touches:** T1, T2.
+
+## Comments read
+
+- https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250 — 2026-12-17 — PD-01, PD-02, Task 1, Task 2
