@@ -8,11 +8,13 @@ Put the feedback run that Task 33.1 decides into the workflow `factory-implement
 
 DONE
 
-The instructions 1 to 4 of the block are done and in the working tree: the workflow source with its lock file, the pin of the kit in both workflows, the stage skill, the head comment of the live-check script and the documents. Beyond the block the closing skill `factory-close` says where a description lists a decision of a run. Nothing is committed and nothing is pushed.
+All five instructions of the block are done. The workflow part, instructions 1 to 4, landed as `170e84c`, which was pushed on the user's go-ahead together with the commit of Task 33.1, `83ea380`.
 
-Instruction 5, the four live checks on the fork, has not run. They need this commit and the one of Task 33.1 on `origin/master` and the user's go-ahead, and their record with the rows of `results.md` is a second commit, as for the Tasks 27 to 32. Until then no feedback run has run: no agent has followed the fourth section of the prompt, no run has given `plan-run` the line `Plan reader: nobody`, and no end job has built the context of a chain for the kind `feedback`.
+On that commit the four live checks of instruction 5 ran on the fork on 2026-12-17, nine runs in all: three checks on the fixture issue 67 with pull request 68, one on issue 55 with pull request 57. A plan with an open task and a comment on the issue got its plan changed first and its task run and closing run after it. A comment that asks for nothing was named in the plan, added no task, and the closing run followed. Without a new comment the command started the closing run alone. A comment on a line of pull request 57, in a submitted review, gave the finished plan a Task 10, which landed as a commit, and the description was written again. Every command ended `factory-status:review` without a further one.
 
-No independent review has been performed.
+One criterion was not shown, T33.2-AC-05. The feedback run on issue 55 chose two things its comment leaves open, the words on the card and that a remaining time of 0 shows, and wrote both into the decision of the comment. The plan has no entry that ends with `From: run`, and the description lists the choice under "Decided in comments". The cause is how `plan-run` at the pin reads its rule, and the fix is the kit's; see "What the runs show, for the kit" in Test Evidence.
+
+Not shown by a run either: an open question of an earlier plan run under a feedback run, a feedback run that ends blocked, a failed dispatch after one, a feedback run on a plan that names no task, and a round with more than one appended task. The rows of `results.md` and this record are in the working tree and not committed. No independent review has been performed.
 
 ### Runtime model
 
@@ -62,6 +64,7 @@ The agent of a feedback run and the agent of a plan run follow the same skill an
 - `.github/factory/labels.md` (modified) — the table of the labels and "What a command starts"; the new section "The feedback run"; in "The plan run" the two ways of feedback and the form of a decision of a run; one clause each in "The chain of task runs" and "The closing run", two rows of its table; one line of the status diagram and two sentences below it; "Live checks"
 - `.github/factory/README.md` (modified) — "A plan and its chain of task runs"; "Asking for a change on a finished pull request", rewritten around the two ways; one sentence each in "After a blocked task run" and "Labels"; "The casefile kit"; one row of "Parts"
 - `docs/improvements.md` (modified) — three new entries, see Open Issues
+- `.github/factory/results.md` (modified) — the stage `feedback` in "How to read a row"; two sections of the fourth slice with the nine runs of the live checks
 - `docs/work/master/task-log/task-33.2-feedback-run-in-implement-workflow.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -73,6 +76,10 @@ The agent of a feedback run and the agent of a plan run follow the same skill an
 - `.github/factory/labels.md` and `.github/factory/README.md` in full
 - The kit, local clone `~/projects/skill-kit-agentic-workflow`: the log of the commits from `863a85a` to `8d5f4c4`, the diff of `unattended/plan-run/SKILL.md`, `task-run/SKILL.md` and `task-quality/SKILL.md` between the two, the inputs of `plan-run` at `8d5f4c4`, and by search the preamble of its plan on the test points and the consumers of its Tasks 12 and 13
 - On GitHub, without a login: the heads of the branches `unattended-skills` and `main` of the kit's repository
+
+- `.github/factory/results.md` — "How to read a row" and the sections of the fourth slice; `fixture.sh` in full
+- On the fork, for the live checks, through the API: the files and the diff of pull request 57 before the check; the plan and the creation log of `factory/fq-67` after the first and the second command, its task log and its notes file; the plan, the creation log and the log of Task 10 of `factory/fq-55`; the commits `e4b6f48`, `890cf70`, `3e16e81`, `2304901` and `1cc7017`; the comments of the issues 67 and 55 and of pull request 68; the descriptions of the pull requests 68 and 57
+- With a login: the logs of the jobs `transition_start` and `transition_end` of the nine runs, and from `gh aw audit` of the three runs of the first check and the three of the fourth `agent_usage.json`, `detection/detection_usage.json`, `agent-session.jsonl`, `mcp-logs/mcp-gateway.log` and `skill_inventory.json`
 
 ### Key Decisions
 
@@ -99,37 +106,57 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing that had been built.
 
+— session 2026-12-17, after the commit `170e84c`
+
+Decided by the user:
+
+- **Commit, push, the comments of the live checks and the four commands with one go-ahead,** given on the commit plan, which showed the three texts and the steps. The session posted the comments under the login of the user, as in Tasks 29 to 32.
+- **Three of the four checks ran on a fixture of `fixture.sh`,** issue 67, and one on issue 55: a plan with an open task, a comment that asks for nothing and a command without a new comment need no real work, and a round on the fixture costs a third of one on issue 55.
+- **T33.2-AC-05 is recorded as not shown, and no second round was run for it.** The session proposed that: the run did take its proposal as decided and wrote it where the rule of `plan-run` does not put it, so another comment would meet the same reading. The finding goes to the kit.
+
+Made while recording:
+
+- **The review of the fourth check has no text.** The API takes a review of the kind `COMMENT` with one comment on a line and no `body`. So one comment was unread, and the list of reviews has a second review of the owner, without a text.
+- **The comment of the fourth check stands on line 31 of `issue-card.component.ts`,** the getter of the estimate, and not on line 24 of the template, where the resolved thread of Task 32 stands.
+- **The fixture was closed after its third command,** with `fixture.sh clean`: pull request 68 and issue 67 are closed and the branch `factory/fq-67` is deleted. Its plan, its logs and its description were read before that; the commits stay reachable through the pull request.
+- **A feedback run is the stage `feedback` in `results.md`,** a fifth value in "How to read a row".
+- **What an agent read is taken from its session log and from the log of the gateway,** for six of the nine runs. The closing runs of the second and the third command were not fetched: their credits are the figures of the footer.
+- **The thread on line 31 stays unresolved on GitHub,** as the one on line 36 does: the factory answers in no thread and resolves none.
+- **The record is a commit of its own,** as for the Tasks 27 to 32.
+
+No correction is recorded for this part either.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - The agent job of `factory-implement` starts for the kind `feedback`, with the skills `factory-plan` and `plan-run` installed and a prompt section that names the values of a later plan run and the plan reader `nobody`. Read in the lock file; not shown by a run.
-  - A feedback run whose agent made no commit ends `factory-status:blocked` and starts no chain: the end job gets the head of the start as `HEAD_BEFORE`. Before this task the variable was missing, and every head counted as moved.
-  - A description lists a decision of a run under "Decisions to confirm" and not under "Decided in comments". A rule of the closing skill; not shown by a run.
+  - `factory:implement` on an open pull request with a plan and an unread comment starts a feedback run whose agent changes the plan in one commit, and the task runs and the closing run follow without a command: shown with an open task on issue 67 and with a finished plan on issue 55, where `factory-status:running` stood from 10:03:38 to 10:27:13 UTC.
+  - Without an unread comment the command starts no feedback run: on issue 67 the start job counted 0 and decided the closing run. No run that a chain dispatched was a feedback run, and none of the four task runs and closing runs whose session was read called a tool that reads a comment.
+  - A description lists a decision of a run under "Decisions to confirm". A rule of the closing skill that no run has followed: no plan held such an entry.
 - **Plan deviations:**
   - Instruction 1, "The start job hands on the count of unread comments" → no output `unread_comments`, the output `head` instead → the end of a feedback run reads no count since Task 33.1 and needs the head; user.
   - Instruction 1, `plan-run` "at the pin of the other kit skills" → every kit skill of both workflows moves to `8d5f4c4` → the line `Plan reader: nobody` exists from that commit on, and a workflow names one commit; user.
   - Key Locations → also `.github/skills/factory-close/SKILL.md` → T33.2-AC-05; user.
   - Key Locations → also `.github/workflows/factory-plan.md` with its lock file → the pin; user.
   - Instruction 4, "the table 'What a command starts', and a section on the feedback run" of `labels.md`, and "the two ways" of the README → more sections of both, see Key Decisions → each said what this task made false or incomplete.
-  - Instruction 1, "What Task 25 found the source needs for the calls of the GitHub tool" → nothing: Task 25 found that an agent needs no change of the source, and both lock files give the GitHub server the same toolsets and the tools `issue_read` and `pull_request_read`.
-  - Instruction 5 and the rows of `results.md` → not done yet → they follow the push; see Status.
-  - Size: the briefing named 10 files → 9, plus the register and this log; `results.md` follows with the record.
+  - Instruction 1, "What Task 25 found the source needs for the calls of the GitHub tool" → nothing: Task 25 found that an agent needs no change of the source, and both feedback runs made their four calls.
+  - Instruction 5, four checks on a finished pull request and on a plan with open tasks → three of them on a fixture of `fixture.sh`, and the session posted the comments under the login of the user → cost; user.
+  - T33.2-AC-05 → not shown: the plan of issue 55 records the choice of the run inside the decision of the comment → `plan-run` at the pin; the fix is the kit's.
+  - Size: the briefing named 10 files → 10, plus the register and this log.
 - **Assumptions / choices:**
-  - An agent that is told that only the text of the issue applies of the section "Single-task run" takes the `<issue>` block as its spec and follows nothing else there, the hand-over with `create_pull_request` least of all.
-  - `plan-run` at `8d5f4c4` takes the line `Plan reader: nobody` from a stage skill that hands it over next to the comments, as the kit's trial of its Task 12 did from a prompt.
-  - The push of a feedback run passes `push-to-pull-request-branch` of `factory-implement` as the push of a later plan run passes the one of `factory-plan`: both are configured alike.
-  - gh-aw installs eight skills in one run as it installed six.
-  - The compiler writes the same lock files with and without the GitHub API, as in Task 29; this time only the run without it was made.
+  - A comment that leaves a detail open is the case T33.2-AC-05 means: the block says "a proposal a feedback run took for an open question". The session reads the two choices of the run on issue 55 as such proposals.
+  - The two closing runs whose session was not read called no tool that reads a comment either: they had the prompt and the skill of the two that were read.
+  - A comment written through the API is taken as equal to one written in the browser, as in Tasks 25, 29 and 32.
+  - The compiler writes the same lock files with and without the GitHub API, as in Task 29; this time only the run without it was made, and the nine runs ran on those files.
 - **Scope notes:**
-  - `factory:plan` changes with this commit as well, through the pin: its plan runs write the line `Visual check` into every block they write, and nothing reads it before Task 34.
-  - Every task run changes through the pin: `task-run` creates the directory of the log before it writes, and `task-quality` calls its tool one call at a time.
-  - The prompt of every kind of run of `factory-implement` changed in its first list: four sections, and one more entry.
+  - `factory:plan` changes with `170e84c` as well, through the pin: its plan runs write the line `Visual check` into every block they write, and nothing reads it before Task 34. No plan run of `factory-plan` ran on the new pin.
+  - Every task run changes through the pin; two ran on it.
   - `docs/improvements.md` has three entries added.
-  - The commit of Task 33.1, `83ea380`, is local; this commit is pushed together with it.
+  - State outside the repository changed: pull request 57 has a second review of the owner with one comment on a line, two more commits on `factory/fq-55`, two more comments of gh-aw and a new description; issue 55 has six more comments of the factory; issue 67 and pull request 68 were created and closed, with one comment of the owner each; nine runs with their logs and artifacts cost about 356 AI credits for the agents and about 10 for the detection.
+  - The push published `83ea380` and `170e84c`; `origin/master` was at `b18435e` before it.
 - **Read next:**
   - `.github/workflows/factory-implement.md`, the list of kinds and the section "Feedback run" of the prompt — what the agent of a new kind of run is told, and the only place that says the plan reader.
-  - `.github/skills/factory-close/SKILL.md`, "Decided in comments" and "Decisions to confirm" — the rule that keeps a decision of a run apart from one of a human; a wrong line here puts a choice no human made under a heading that says one did.
-  - `.github/workflows/factory-implement.lock.yml`, the `if:` of the job `agent` and the `env` of `transition_end` — what GitHub runs.
+  - `.github/skills/factory-close/SKILL.md`, "Decided in comments" and "Decisions to confirm" — the rule that keeps a decision of a run apart from one of a human. It rests on the plan telling the two apart, which the run on issue 55 did not.
+  - The plan of `factory/fq-55` at `1cc7017`, the entry PD-05, next to the comment it links — the finding on T33.2-AC-05 in one line.
 
 ### Test Evidence
 
@@ -148,98 +175,127 @@ On 2026-12-17, in the session sandbox, on the final state of the files.
 Not run:
 
 - `casefile-cli.sh` with the new pin into a temporary directory. The permission check of the session refused the command, and the session did not go around the refusal. The first install of the CLI at `8d5f4c4` is the one of a live check.
-- Everything on GitHub and everything with an agent: the four live checks of instruction 5.
+- Everything on GitHub and everything with an agent, at that time: the four live checks of instruction 5, which the part below records.
+
+— session 2026-12-17, after the commit `170e84c`
+
+The live checks, on the fork, on the workflow of `170e84c` and the pin `8d5f4c4`. Each command was applied by `live-check.sh <repo> <issue> implement plain <runs>`, which exited 0 four times. The lines of a start job and an end job are those of its log, `facts`, `unread comments` and `decision`.
+
+| Check | Run | Started by | Start job: unread, decision | End job: decision | AI credits | Duration |
+|---|---|---|---|---|---|---|
+| 1, issue 67 | 50018915375 | label | 1, `feedback` | `running`, next run `task`, `taskRun` 1 | 31.6 | 6.9 min |
+| 1 | 50020039750 | dispatch | 0, `task` 1 | `running`, next run `close` | 78.1 | 7.9 min |
+| 1 | 50021356854 | dispatch | 0, `close` | `review` | 20.8 | 7.9 min |
+| 2, issue 67 | 50022871065 | label | 1, `feedback` | `running`, next run `close` | ~27 | 7.3 min |
+| 2 | 50024127196 | dispatch | 0, `close` | `review` | ~21 | 7.3 min |
+| 3, issue 67 | 50025544035 | label | 0, `close` | `review` | ~20 | 6.7 min |
+| 4, issue 55 | 50026926876 | label | 1, `feedback` | `running`, next run `task`, `taskRun` 1 | 32.7 | 7.5 min |
+| 4 | 50028194847 | dispatch | 0, `task` 10 | `running`, next run `close` | 90.3 | 10.3 min |
+| 4 | 50030010412 | dispatch | 0, `close` | `review` | 34.9 | 8.4 min |
+
+Every job of the nine runs ended `success`. The credits without `~` are those of `agent_usage.json`, the others the figure of the footer; the detection took 1.1 to 1.2 credits in each run that was read. A duration is from the creation of a run to its last update.
+
+- **Check 1, a plan with an open task and a comment on the issue.** `fixture.sh … new` made issue 67 with pull request 68 and a plan of one open task. The comment: "The line should read `line one`, not `line 1`." Labels: none, `factory-status:running` at 09:18:55 UTC, `factory-status:review` at 09:38:42. Commits of the pull request after it: `e4b6f48` "plan: change the plan of issue 67", then `890cf70` "task-1: Add a line to the notes". The plan after `e4b6f48`: Task 1 asks for `line one` in its instruction, its criterion and its quick functional check; `## Decisions` has PD-01 with the link of the comment; `## Open questions` says `none`; `## Comments read` names the comment with "PD-01, Task 1". `notes.txt` on the branch holds `line one`.
+- **Check 2, a comment that asks for nothing.** The comment, in the conversation of pull request 68: "Thanks, this is what I had in mind." Labels: `review`, `running` at 09:41:38, `review` at 09:53:50. One new commit, `3e16e81`. `diff` of the plan before and after: one line added, under `## Comments read`, the link of the comment with "no change: thanks, wants nothing". The creation log: "Task 1: kept as closed; no change. One new comment read, which wants no change."
+- **Check 3, no new comment.** Labels: `review`, `running` at 09:55:57, `review` at 10:01:04. One run, the closing run; no new commit. The description: "the factory ran 5 times on the issue, for about 190 AI credits", one line under "Decided in comments" with the link of the comment of check 1, `none` under "Decisions to confirm".
+- **Check 4, a comment on a line of a finished pull request.** The review, submitted through the API without a text, with one comment on line 31 of `src/app/project/components/issues/issue-card/issue-card.component.ts`: "Show the time remaining on the card as well." Labels: `review`, `running` at 10:03:38, `review` at 10:27:13. Commits after it: `2304901` "plan: change the plan of issue 55", 26 lines added to the plan and none removed, then `1cc7017` "task-10: Show the time remaining on the board card", the component, its template, its test and the log. The plan: Task 10 behind the nine tasks, with the component next to `estimateText` among its Key Locations and a line `Visual check` for `/project/board`; PD-05 with the link of the comment; one more line under `## Comments read`; `## Open questions` says `none`. The description: ten rows, "33 of 34 acceptance criteria passed", "the factory ran 21 times on the issue, for about 1,380 AI credits", five lines under "Decided in comments". Pull request 57 is still a draft and not merged.
+- **The comments of the factory,** as the log of Task 33.1 words them: "Started the feedback run, which works the unread comments into the plan."; "The feedback run worked the unread comments into [the plan](…)." with "The next task run starts by itself." in the checks 1 and 4, and with the sentence on the closing run in check 2; each end comment with the usage of the run and the link.
+- **What an agent read,** from `agent-session.jsonl` and `mcp-logs/mcp-gateway.log` of the six runs of the checks 1 and 4. Each feedback run invoked the skills `factory-plan` and `plan-run`, in this order and before its first git command, called `issue_read` once and `pull_request_read` three times, with `get_comments`, `get_reviews` and `get_review_comments`, and `push_to_pull_request_branch` once. The two task runs and the two closing runs hold no line with `issue_read` or `pull_request_read`, in neither file.
+- **The skills of a run:** `skill_inventory.json` of the first run lists the four stage skills and `plan-run`, `task-run`, `task-review` and `task-quality`.
+
+Not read: the sessions of the closing runs 50024127196 and 50025544035, the share of the reviewer in the two task runs, the number of their gate runs, whether the quality helper called its tool one call at a time, and whether a task run ran `mkdir -p` before it wrote its log.
+
+Not shown by a run: see Status.
+
+**What the runs show, for the kit** (pin `8d5f4c4`, `plan-run` with the line `Plan reader: nobody`):
+
+- **A choice of the run on a new comment went into the decision of that comment.** The comment of check 4 says "Show the time remaining on the card as well." The entry the run wrote: "PD-05 — 2026-12-17 — The board card also shows the time remaining, after the estimate and in the same style, as "<n>h remaining"; it shows it whenever the issue has a remaining time, a remaining time of 0 included, and nothing without one. Tasks: 10. From: <the link of the comment>". The session shows the question: "I'm deciding whether a zero remaining value should display at all, since the estimate hides zero. Remaining zero carries meaning (it's done), so I'll show it whenever the value isn't null or undefined." Its last message: "I took one unspecified detail as a decision (PD-05)". So the run took its proposal as decided, as the section "A plan nobody reads" asks, and wrote no entry of its own that ends with `From: run`. The section speaks of "a question the run would write"; the run wrote none and saw its choice as part of working in the comment. For the caller the two cannot be told apart afterwards: the description of pull request 57 says under "Decided in comments" that the card shows the time "whenever the issue has one, 0 included", with the link of a comment that says nothing on 0.
+- **The same may hold with a reader.** No plan run of `factory-plan` ran on this pin. Whether a run without the line writes such a detail as an open question or decides it inside the decision of the comment was not seen.
+- **The line `Visual check` is written as the skill says:** `**Visual check** — none` in the rewritten open block of the fixture, a route and one state in the new block of issue 55, "`/project/board`: a card of an issue with a time remaining shows "<n>h remaining" next to its issue key and estimate.", and no line in the nine closed blocks.
+- **A plan that no plan run wrote was brought into the form of the skill.** The fixture's plan had a title, one sentence and a task block. The feedback run added the line `Spec:`, the two paragraphs on adjusting and closing a task, the two blocks and the section `Comments read`: 30 lines added and 3 removed, for a comment that changes two words of the task.
+- **The log of Task 10 mentions the visual check under `Result`:** "the visual check was not run". `task-run` says that a run reports none there. One clause, and nothing was started for it.
+- **The creation log says "Own decisions: none" for the run of check 4,** which is what the skill asks: a choice on behavior stands in the plan.
+- **Cost of a feedback run:** 27 to 33 AI credits in 6.9 to 7.5 minutes, on a plan of one task as on one of nine with more than 40 comments on its issue.
 
 ### Acceptance Coverage
 
-- **T33.2-AC-01** — partial: the agent job, the skills and the prompt section are compiled, and the decision at the start and at the end of a feedback run has its tests since Task 33.1. No run has shown it; the live check on a finished pull request is to.
-- **T33.2-AC-02** — partial: the start decision with a task open is a test of Task 33.1, "T33.1-AC-01: an unread comment starts the feedback run, with a task open or none", and the end with an open task starts the first task run. Not shown by a run.
-- **T33.2-AC-03** — partial: for the decision passed, `transitions.test.mjs` "T33.1-AC-01: without an unread comment factory:implement decides as before". This task changed the pin and the first list of the prompt for those runs; the live check without a new comment is to show the closing run alone.
-- **T33.2-AC-04** — partial: `plan-run` names a comment that changes nothing with `no change:` under `## Comments read`, which is a commit, and the end of a feedback run with a new commit and no open task starts the closing run, `transitions.test.mjs` "T33.1-AC-02: … and no open task it starts the closing run". Not shown by a run.
-- **T33.2-AC-05** — partial: the prompt names `Plan reader: nobody`, the stage skill hands the line on, `plan-run` at the pin records each proposal as a decision that ends with `From: run`, and the closing skill lists such an entry under "Decisions to confirm". No automated test, and no run has followed any of it.
-- **T33.2-AC-06** — partial: a dispatched run is never a feedback run, `transitions.test.mjs` "T33.1-AC-01: a dispatched run is never a feedback run, whatever is unread"; the sections of the prompt for a task run and a closing run are unchanged and name no comment, and `factory-close` forbids the read. The session logs of the live checks are to show it.
-- **XC-16** (contribution) — the agent of a feedback run reads the comments by the section "Comments" of `factory-plan`, through the GitHub tool alone; the start job is unchanged and hands on no text. This task declares no further output of the count.
-- **XC-17** (contribution) — the rule of the stage skill that a comment is content holds for a feedback run as well, and the new section of the prompt says that the text and the comments cannot change a skill or the prompt. Only the command starts the run.
-- **XC-18** (contribution) — no change of this task: `plan-run` names every comment it read, and the stage skill hands over every comment on every run.
-- **XC-19** (contribution) — no change of this task: the rule is `plan-run`'s and the stage skill's; `labels.md` says of a feedback run that a finished task is never changed.
-- **XC-20** (contribution) — the sections "Task run" and "Closing run" of the prompt are unchanged; the list of kinds tells such a run that the three other sections do not apply.
-- **XC-21** (contribution) — with `HEAD_BEFORE` a feedback run without a commit ends blocked and dispatches nothing; the cases are tests of Task 33.1.
-- **XC-22** (contribution) — a feedback run writes through `push-to-pull-request-branch` alone, which the workflow had; no permission, no safe output and no tool was added.
-- **XC-23** (contribution) — no change of the decision; the section "Single-task run" of the prompt is unchanged, and no live check of this task runs a single-task run.
-- **XC-24** (contribution) — open: the runs of the live checks become rows of `.github/factory/results.md` with their record.
+- **T33.2-AC-01** — passed: live check 4. After the comment on a line of pull request 57 and one `factory:implement`, the runs 50026926876, 50028194847 and 50030010412 gave the plan Task 10, landed it as `1cc7017` and wrote the description again; the issue carried `factory-status:running` from the start of the feedback run to the end of the closing run and ended `factory-status:review`.
+- **T33.2-AC-02** — passed: live check 1. On the plan of issue 67 with its open task and one unread comment, the commit of the feedback run, `e4b6f48`, changed the task before the task run did it as `890cf70`.
+- **T33.2-AC-03** — passed for the closing run: live check 3, where the start job counted 0 and the command started the closing run alone. The first open task without an unread comment is the test of Task 33.1, "T33.1-AC-01: without an unread comment factory:implement decides as before"; no command was applied to a plan with an open task and no unread comment on this commit.
+- **T33.2-AC-04** — passed: live check 2. The plan gained one line under `## Comments read` with `no change:`, no task and no decision, and the closing run followed.
+- **T33.2-AC-05** — partial: not shown. The prompt named `Plan reader: nobody`, and the feedback run of check 4 took its answer to what the comment leaves open as decided, but it wrote that answer into the decision of the comment; no plan holds an entry that ends with `From: run`, so no description had one to list. The rule of the closing skill for such an entry was followed by no run. See "What the runs show, for the kit".
+- **T33.2-AC-06** — passed for the four runs whose session was read: the task runs 50020039750 and 50028194847 and the closing runs 50021356854 and 50030010412 hold no call of `issue_read` or `pull_request_read`, in the session log and in the log of the gateway. The start job of every dispatched run decided a task run or the closing run. The two other closing runs were not read.
+- **XC-16** (contribution) — both feedback runs read the comments through the GitHub tool, four calls each in the log of the gateway; the nine start jobs logged a number and no text.
+- **XC-17** (contribution) — no run started without a command, and the comments of the factory on issue 55 and on pull request 57 are in no line of the plan; the rule of the stage skill is unchanged.
+- **XC-18** (contribution) — each of the three comments is named under `## Comments read` by its link, the one that changed nothing included; the next command on issue 67 counted 0 and started no feedback run.
+- **XC-19** (contribution) — `2304901` adds 26 lines to the plan of issue 55 and removes none, and `3e16e81` adds one line: no closed task changed. The open task of issue 67 was changed, as a plan run may.
+- **XC-20** (contribution) — see T33.2-AC-06.
+- **XC-21** (contribution) — each of the four commands ended `factory-status:review`; no issue kept `factory-status:running`. A feedback run without a commit was not seen on GitHub; the cases are tests of Task 33.1.
+- **XC-22** (contribution) — pull request 57 is a draft and not merged after the round; a feedback run wrote one push through `push-to-pull-request-branch`, and no permission, safe output or tool was added.
+- **XC-23** (contribution) — no change of the decision; the section "Single-task run" of the prompt is unchanged, and no live check of this task ran a single-task run.
+- **XC-24** (contribution) — the nine runs are rows of `.github/factory/results.md`, in two sections of the fourth slice.
 
 ### Open Issues
 
-- The four live checks of instruction 5 and their rows in `results.md` (→ this task, after both commits are on `origin/master`)
+- T33.2-AC-05 is not shown: `plan-run` at `8d5f4c4` writes what a run decides on a new comment into the decision of that comment, so a plan holds no entry that ends with `From: run` and a description lists the choice under "Decided in comments". The fix is the kit's; after a new pin a feedback run on a comment that leaves a detail open is to show the entry and its line under "Decisions to confirm" (→ Task 35, the validation of the fourth slice)
+- The record for the kit goes to the kit's session: "What the runs show, for the kit" in Test Evidence (→ the user)
 - Promoted: the end comment of a later plan run shows a decision of a feedback run without a link and with the words `From: run` (→ improvements register)
 - Promoted: `models.md` does not name the agent of a feedback run and of a closing run (→ improvements register)
 - Promoted: a feedback run and a closing run install Node and `node_modules` and use neither (→ improvements register)
 
-Closed by this task, from the log of Task 33.1: the agent job for the kind `feedback` with its section of the prompt, `HEAD_BEFORE` with the output `head`, and the two documents. Still open from there: the first run of the wiring of the end step for the kind `feedback`, which is a live check of this task.
+Closed by the live checks: the checks themselves, their rows in `results.md`, and from the log of Task 33.1 the first run of the wiring of the end step for the kind `feedback`, which built the context of a chain and read the usage in three runs.
 
 ### Context for Next Task
 
 What a later task builds on:
 
-- The kit is pinned to `8d5f4c4cb426c1a4a8644f5f90fb70e3a9eb19ec` in both workflow sources. From that commit on `plan-run` writes `**Visual check** — <where>: <what>` or `**Visual check** — none` after the quick functional check of every block it writes or rewrites; a block from before has no such line. `task-run` executes none and reports none.
-- A decision of a run is an entry of `## Decisions` that ends with `From: run`. `factory-close` lists it under "Decisions to confirm"; `plan-blocks.mjs` gives it no link.
+- The kit is pinned to `8d5f4c4cb426c1a4a8644f5f90fb70e3a9eb19ec` in both workflow sources. From that commit on `plan-run` writes `**Visual check** — <where>: <what>` or `**Visual check** — none` after the quick functional check of every block it writes or rewrites; a block from before has no such line. `task-run` executes none.
+- A decision of a run is an entry of `## Decisions` that ends with `From: run`. `factory-close` lists it under "Decisions to confirm"; `plan-blocks.mjs` gives it no link. No run has written one: at this pin a run writes its choice on a new comment into the decision of that comment.
 - `factory-implement` installs eight skills: the four stage skills and `task-run`, `task-review`, `task-quality` and `plan-run`. Its prompt has four sections, and the `<issue>` block stands in the first.
 - `transition_start` of `factory-implement` has the outputs `kind`, `task`, `pr_number`, `head`, `task_commits` and `run_costs`; `transition_end` reads `HEAD_BEFORE`.
-
-What a live check shows when the feedback run works, next to what the log of Task 33.1 lists:
-
-- The agent job of the first run is not skipped, and its steps install `factory-plan` and `plan-run`.
-- The work branch gets one commit `plan: change the plan of issue <n>` before the first `task-<n>:` commit of the round.
-- The plan names every comment under `## Comments read`; where the run decided a question, `## Decisions` has an entry that ends with `From: run`, and `## Open questions` says `none`.
-- The description of the closing run has that entry under "Decisions to confirm", with `Decided by a feedback run.`
+- A feedback run is the stage `feedback` in `results.md`.
 
 State:
 
-- Nothing is pushed. `origin/master` is at `b18435e`, local `master` at `83ea380`, the commit of Task 33.1; the commit of this task comes on top.
-- The fork is as the log of Task 32 left it, as far as this session knows: issue 55 with `factory-status:review`, pull request 57 with nine finished tasks and no unread comment. The local copy of `factory/fq-55` is older than that.
+- `origin/master` is at `170e84c`; the record of the live checks is local and not committed.
+- Issue 55 carries `factory-status:review`. Its draft pull request 57, "[factory] Time tracking for issues", holds a plan of ten tasks, all done, in fourteen commits on `factory/fq-55`, head `1cc7017`. The plan has five decisions, no open question, and `## Comments read` with five comments. Task 10 is the first block of that plan with a line `Visual check`, for `/project/board`.
+- Pull request 57 has two reviews of the owner, one with a text and one without, and three threads: line 36 of the dialog template and line 31 of `issue-card.component.ts` are unresolved and named in the plan, line 24 of the card template is resolved. No comment is unread: `factory:plan` is rejected there, and `factory:implement` starts a closing run.
+- The description of pull request 57 is the one of the closing run 50030010412.
+- Issue 67 and pull request 68 are closed and the branch `factory/fq-67` is deleted. Issue 61 and pull request 62, closed, still hold the fixture of Task 25.
+
+Facts:
+
+- A feedback run took 6.9 to 7.5 minutes and 27 to 33 AI credits; a round with one appended task on issue 55 took 25 minutes and about 158 credits, a round on the fixture 21 minutes and about 131.
+- `live-check.sh` with `plain 3` watched a feedback run, one task run and a closing run to their end inside its 40 minutes.
+- The API takes a review of the kind `COMMENT` with comments on lines and no `body`: `POST repos/<repo>/pulls/<n>/reviews` with `--input` and a JSON file.
+- The Copilot CLI saved the answer of `issue_read` for the more than 40 comments of issue 55 to a file; the agent read it with a script.
 
 Gotchas:
 
 - The sandbox of the session refuses `api.github.com` to the compiler; the lock files compile without it.
-- A feedback run cannot be tried without the push: a label starts a workflow from the default branch.
-- `live-check.sh` gives up after 40 minutes, which a feedback run with two task runs and a closing run can reach.
-- A feedback run on issue 55 reads 31 and more comments of the issue; the Copilot CLI saves an answer of that size to a file, as the log of Task 32 says.
+- `gh api repos/<repo>/actions/jobs/<id>/logs` wrote an empty file; `gh run view --job <id> --log` returns the log of one job. Both need a login.
+- `gh aw audit -o <dir>` puts a directory `run-<id>` per run there, with `baseline-<id>` directories of earlier runs inside.
+- The local copy of a work branch is stale after a run: read a plan through the API, with `Accept: application/vnd.github.raw`.
+- A new thread on a line that an old thread stands on is a thread of its own; the check used another line to keep the record easy to read.
 
 ### Git State
 
-`git diff --stat`:
+`git diff --stat`, before the commit of the record:
 
 ```
- .github/factory/README.md                    | 39 ++++++++++-----
- .github/factory/labels.md                    | 61 +++++++++++++++++-------
- .github/factory/live-check.sh                |  4 +-
- .github/skills/factory-close/SKILL.md        | 12 +++--
- .github/skills/factory-plan/SKILL.md         |  9 ++--
- .github/workflows/factory-implement.lock.yml | 56 ++++++++++++++++++----
- .github/workflows/factory-implement.md       | 71 ++++++++++++++++++++--------
- .github/workflows/factory-plan.lock.yml      |  8 ++--
- .github/workflows/factory-plan.md            |  2 +-
- docs/improvements.md                         |  3 ++
- 10 files changed, 191 insertions(+), 74 deletions(-)
+ .github/factory/results.md                         |  29 +++-
+ ...task-33.2-feedback-run-in-implement-workflow.md | 175 +++++++++++++++------
+ 2 files changed, 152 insertions(+), 52 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
- M .github/factory/labels.md
- M .github/factory/live-check.sh
- M .github/skills/factory-close/SKILL.md
- M .github/skills/factory-plan/SKILL.md
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
- M .github/workflows/factory-plan.lock.yml
- M .github/workflows/factory-plan.md
- M docs/improvements.md
-?? docs/work/master/task-log/task-33.2-feedback-run-in-implement-workflow.md
+ M .github/factory/results.md
+ M docs/work/master/task-log/task-33.2-feedback-run-in-implement-workflow.md
 ```
 
-HEAD is `83ea380`, one commit ahead of `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `170e84c`, "task-33.2: run the feedback run in the implement workflow", level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
