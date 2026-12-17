@@ -29,3 +29,12 @@
 - Task 8: added; an estimate of 0 counts as no estimate in the section (PD-03).
 - Task 9: added; fixes the quoted class of the Cancel button (PD-04).
 - No AC text changed.
+
+## 2026-12-17: amended
+
+- Run: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50026926876
+- Own decisions: none
+- Not planned: nothing.
+- Task 1-9: kept as closed.
+- Task 10: added; the board card shows the time remaining (PD-05).
+- No AC text changed.

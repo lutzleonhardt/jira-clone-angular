@@ -26,6 +26,7 @@ Facts shared by all tasks:
 - **PD-02** — 2026-12-16 — The field "Original estimate (hours)" saves on blur only when the parsed value differs from the issue's stored estimate (an empty field and no stored estimate count as equal), so an unchanged value does not touch `updatedAt`. Tasks: 7. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222
 - **PD-03** — 2026-12-16 — An estimate of 0 counts as no estimate in the "Time tracking" section as well: the right text is empty when there is no remaining time, as on the board card. A remaining time still wins over it. Tasks: 8. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769
 - **PD-04** — 2026-12-16 — The Cancel button of the time tracking dialog gets the class `btn-empty` without quotes, as the Done button passes its class. Tasks: 9. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503
+- **PD-05** — 2026-12-17 — The board card also shows the time remaining, after the estimate and in the same style, as "<n>h remaining"; it shows it whenever the issue has a remaining time, a remaining time of 0 included, and nothing without one. Tasks: 10. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4960366580
 
 ## Open questions
 
@@ -261,6 +262,30 @@ In the template of the time tracking dialog the Cancel `j-button` passes `classN
 
 - `src/app/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component.html` (line 36, Cancel button) and `.spec.ts`
 
+## Task 10: Show the time remaining on the board card
+
+**Instructions**
+
+In `IssueCardComponent` (`issue-card.component.ts` and `.html`) show the time remaining of the issue next to the estimate, after it, in the same style (`ml-2 text-textMedium` span), as `"<n>h remaining"`. It is shown whenever `issue.timeRemaining` is a number, 0 included, and not shown when it is undefined or null. The estimate text stays as it is. Keep the card layout intact. Add spec cases to the existing card spec.
+
+**Acceptance**
+
+- T10-AC-01 — A card of an issue with time remaining 3 shows "3h remaining" after the issue key (and after the estimate, if any).
+- T10-AC-02 — A card of an issue with time remaining 0 shows "0h remaining".
+- T10-AC-03 — A card of an issue without time remaining shows no remaining text, and the estimate text is unchanged.
+
+**Quick functional check** — Run `npx vitest run src/app/project/components/issues/issue-card/issue-card.component.spec.ts`; all pass.
+
+**Visual check** — `/project/board`: a card of an issue with a time remaining shows "<n>h remaining" next to its issue key and estimate.
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-card/issue-card.component.ts` (next to `estimateText`), `.html` (the span with `estimateText`) and `.spec.ts`
+
+**Key Discoveries**
+
+- `estimateText` returns an empty string for an estimate of 0; the remaining time must not follow that rule.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — An estimate saved in the detail view appears as "(n)h" on the board card and drives the right text "(n)h estimated" of the section when no remaining time is set. **Touches:** T2, T3, T5.
@@ -272,3 +297,4 @@ In the template of the time tracking dialog the Cancel `j-button` passes `classN
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#issuecomment-7788976222 — 2026-12-16 — PD-02, Task 7
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769 — 2026-12-16 — PD-03, Task 8
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503 — 2026-12-16 — PD-04, Task 9
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4960366580 — 2026-12-17 — PD-05, Task 10
