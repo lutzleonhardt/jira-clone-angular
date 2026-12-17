@@ -8,7 +8,7 @@ Draw the label flow of the factory as it is built, as one SVG under `.github/fac
 
 DONE
 
-Instructions 1 to 4 and 6 are done in the working tree, and nothing is committed. Of instruction 5 the look at the Mermaid diagram of `gates.md` on GitHub is done, in the light and in the dark theme. The look at the new drawing on GitHub is not: `labels.md` and the README show it only once the commit is on `origin/master`, so T34.5-AC-02 stays open until then. Locally the drawing was rendered in both palettes, with `rsvg-convert` and in Chromium as the image of a page.
+All six instructions of the block are done. The drawing, the two documents and the register landed as `14ce5ca`, which is on `origin/master`. After the push the session looked at `labels.md` and at the README of the factory on GitHub, in the light and in the dark theme: both show the drawing, in the palette of the theme, and every text is legible. The Mermaid diagram of `gates.md` had been looked at before the commit, in both themes. The four screenshots of the look and this record are in the working tree and not committed.
 
 During the task the user decided that the factory gets no spec stage. The design page lost the stage in this session, and the register entry on the spec of that stage is closed; see Key Decisions. No independent review has been performed.
 
@@ -19,6 +19,7 @@ During the task the user decided that the factory gets no spec stage. The design
 - `.github/factory/README.md` (modified) — the image in "Labels"; a row for `label-flow.svg` in "Parts"
 - `docs/improvements.md` (modified) — three entries closed, those of Task 6 on the diagrams never seen rendered, of Task 10 on the drawn diagram and of Task 12.1 on the spec of a spec stage; three entries added
 - `docs/work/master/task-log/task-34.5-gates-light.png`, `task-34.5-gates-dark.png` (new) — the Mermaid diagram of `gates.md` as GitHub draws it, in both themes
+- `docs/work/master/task-log/task-34.5-github-readme-light.png`, `task-34.5-github-readme-dark.png`, `task-34.5-github-labels-light.png`, `task-34.5-github-labels-dark.png` (new) — the drawing as GitHub shows it in the README of the factory and in `labels.md`, in both themes
 - `docs/work/master/task-log/task-34.5-label-flow-as-built.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -58,10 +59,22 @@ Made while building:
 
 No correction is recorded: no review ran, and the user corrected nothing that had been built.
 
+— session 2026-12-17, after the commit `14ce5ca`
+
+Decided by the user:
+
+- **Commit, session archive, push and the look on GitHub with one go-ahead,** given on the commit plan, which named the four steps. The look changes nothing on the fork: no label, no comment and no run.
+
+Made while recording:
+
+- **The look was taken without a login,** where GitHub follows the color scheme of the browser, and the scheme was emulated. One more look answered what the briefing had left open, a theme of GitHub that differs from the scheme of the system: with the theme of the page forced to dark under a light scheme, the drawing showed its dark palette. In Chromium the media query of the image follows the theme of the page.
+- **The SVG keeps its `viewBox` alone, without `width` and `height`.** GitHub then shows it as wide as the text column, 1006 and 846 pixels in the two windows of the look. An image with a fixed width would stay at that width in a wider column.
+- **The screenshots are scaled to 960 pixels and reduced to 128 colors,** 60 to 90 kB each. Their texts stay legible.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - `labels.md` and the README of the factory show `label-flow.svg` through a relative image reference; the file is well-formed, holds no script and loads nothing from another host.
+  - `labels.md` and the README of the factory show the drawing on GitHub, in the palette of the theme of the page and legible in both: the look of 2026-12-17 on `14ce5ca`, four screenshots next to this log.
   - Every row and every command of the table "What a command starts" can be followed on the drawing; Acceptance Coverage has the trace.
   - The drawing names no spec run, no step mode, no review run for the whole pull request and no run that marks a pull request as ready.
 - **Plan deviations:**
@@ -69,21 +82,20 @@ No correction is recorded: no review ran, and the user corrected nothing that ha
   - Instruction 2, the list of stations → one station more, "pull request without a plan", and a note in the key for a plan that names no task → T34.5-AC-01 asks for every row of the table.
   - Instruction 2, "the loops at the stations where the built flow has them" → a sign with a line of the key for `factory:plan`, an arrow for `factory:implement` from a finished pull request.
   - Instruction 4, "in place of the Mermaid diagram of the flow" → the image stands before "What a command starts" and the Mermaid diagram of "Status of an issue" is removed → the table is read next to the image.
-  - Instruction 5 → the look at `gates.md` is done; the look at the drawing on GitHub follows the push.
   - Instruction 6, two entries to close → three closed, the third after the decision on the spec stage; the user was told what the design page shows differently and decided on one point, which the page follows.
   - Key Locations, `decideCommand` → the function is `decideStart`.
-  - Size: the briefing named 4 files → 4, with two screenshots and this log on top.
+  - Size: the briefing named 4 files → 4, with six screenshots and this log on top, in two commits.
 - **Assumptions / choices:**
   - "In this color and style" is read as the go-ahead on the recommendations of the briefing, which the user did not answer one by one.
   - "You can strike it" is read as: strike the spec stage from the design page and from the register. The user named no place.
-  - A media query inside an SVG that a page shows as an image follows the color scheme of the browser: seen in Chromium with an emulated scheme on a local page, not on GitHub.
-  - The widths of the texts depend on the fonts of the viewer. They were seen with Noto Sans in `rsvg-convert` and with the fonts of Chromium on this machine, nowhere else.
+  - The look stands for a visitor without a login in Chromium on this machine. No other browser, no other fonts and no login were tried.
 - **Scope notes:**
   - State outside the repository changed: the artifact "Factory label flow" has three new versions, `1797517737-7c41`, `1797517751-780c` and `1797517763-b00e`, and is visible to its owner only, as before. The session saved a memory note on the decision against a spec stage.
+  - The push published `14ce5ca`; `origin/master` was at `6963d80` before. Nothing else changed on the fork.
   - `labels.md` lost its only diagram of the status labels. What its edges said stands in the tables "How a plan run ends", "How a feedback run ends", "How a task run ends" and "How a closing run ends", in "What a command starts" and in "Commands that are ignored".
   - `docs/improvements.md`: three entries closed, three added.
 - **Read next:**
-  - `.github/factory/label-flow.svg`, rendered, next to the table "What a command starts" of `labels.md` — the trace of T34.5-AC-01 was made by hand.
+  - `.github/factory/labels.md` on GitHub, the drawing next to the table "What a command starts" — the trace of T34.5-AC-01 was made by hand.
   - `.github/factory/label-flow.svg`, the last three `<text>` lines of the key — the wording of what the drawing leaves out.
   - `.github/factory/labels.md`, the head of "Status of an issue" — the section now starts with its text.
 
@@ -110,6 +122,27 @@ Not run:
 
 Temporary probes: two preview pages and their screenshots, in the temporary directory of the session, outside the repository. None is in the tree.
 
+— session 2026-12-17, after the commit `14ce5ca`
+
+The look on GitHub, in Chromium through the DevTools bridge, outside the sandbox and without a login, on `master` at `14ce5ca`. The page has `data-color-mode="auto"`; its theme was set by the emulated color scheme, and each theme was loaded anew.
+
+| Page | Theme | Background of the page | Palette of the drawing | Shown width |
+|---|---|---|---|---|
+| `.github/factory/README.md` | light | `rgb(255, 255, 255)` | light | 1006 px |
+| `.github/factory/README.md` | dark | `rgb(13, 17, 23)` | dark | 846 px |
+| `.github/factory/labels.md` | dark | `rgb(13, 17, 23)` | dark | 846 px |
+| `.github/factory/labels.md` | light | `rgb(255, 255, 255)` | light | 846 px |
+
+- In all four the image is loaded from `https://github.com/lutzleonhardt/jira-clone-angular/raw/master/.github/factory/label-flow.svg`, complete, with the alternative text of the document. The session looked at each screenshot: the boxes, the pills, the arrows and the key are drawn, and every text is legible at the shown width.
+- `labels.md` shows the image below "An issue carries at most one status label." and the new paragraph below the image, and the page holds no Mermaid block any more.
+- The widths differ because the window of the first look was 1440 pixels wide and the later ones 1280: the drawing takes the width of the text column.
+- A fifth look, on `labels.md` under a light color scheme with the attribute `data-color-mode` of the page set to `dark` by a script: the page turned dark, the image got the computed `color-scheme: dark`, and the drawing showed its dark palette. That stands for a visitor with a fixed dark theme on a system with a light scheme; it was not seen with a login.
+- The four screenshots lie next to this log, scaled to 960 pixels and reduced to 128 colors.
+
+On the tree of the record: `node --test .github/factory/*.test.mjs` → `tests 260`, `pass 260`, `fail 0`; `casefile check` → `no checks in …/docs/checks`, exit 0. No file of the factory changed after `14ce5ca`.
+
+Not run: the look with a login, in Firefox or Safari, and on a phone.
+
 ### Acceptance Coverage
 
 - **T34.5-AC-01** — partial: covered by hand, no automated test. The trace of the table "What a command starts":
@@ -119,16 +152,15 @@ Temporary probes: two preview pages and their screenshots, in the temporary dire
   - A plan that names no task: the last note of the key.
   - A pull request without a plan: the station at the end of the single-task path, "both commands are rejected".
   - Nothing that is not built: see the two searches in Test Evidence.
-- **T34.5-AC-02** — partial: not shown on GitHub. The drawing is legible in both palettes in a local browser, and both documents reference the file; whether GitHub shows it, and legibly in both themes, is seen after the push.
+- **T34.5-AC-02** — passed: looked at on GitHub on 2026-12-17, at `14ce5ca`. `labels.md` and the README of the factory show the drawing in the light and in the dark theme, each in the palette of the theme, and its texts are legible; see the table in Test Evidence and the four screenshots. No automated test.
 
 ### Open Issues
 
-- The look at `labels.md` and the README of the factory on GitHub, in the light and in the dark theme, with a screenshot each for this log (→ Task 34.5, after the push; its record is a second commit)
 - Promoted: what the design page still shows and the factory does not have (→ improvements register)
 - Promoted: the spec stage in the design document of the repository `software-factory` (→ improvements register)
 - Promoted: nothing compares the drawing with `transitions.mjs` (→ improvements register)
 
-Closed by this task: the entries of the register from Task 6 and from Task 10, and with the decision of the user the one from Task 12.1.
+Closed by the look: T34.5-AC-02 and instruction 5. Closed by this task: the entries of the register from Task 6 and from Task 10, and with the decision of the user the one from Task 12.1.
 
 ### Context for Next Task
 
@@ -141,7 +173,7 @@ What a later task builds on:
 
 State:
 
-- `origin/master` is at `6963d80`, level with the local branch; the change set of this task is in the working tree and not committed.
+- `origin/master` is at `14ce5ca`; the record of the look is local and not committed.
 - The artifact "Factory label flow" is at the version `1797517763-b00e`.
 
 Facts:
@@ -149,6 +181,8 @@ Facts:
 - GitHub shows a page to a visitor without a login in the theme of the color scheme of the browser.
 - GitHub draws a Mermaid block in a frame of `viewscreen.githubusercontent.com`, which gets the theme as `color_mode`.
 - `rsvg-convert` 2.63.4 draws the default rules of the SVG and not those of its media block.
+- GitHub shows an image of a repository from `…/raw/<branch>/<path>`. An SVG with a `viewBox` and without `width` and `height` takes the width of the text column there.
+- In Chromium a media query `prefers-color-scheme` inside an SVG image follows the `color-scheme` of the page around it, so the drawing follows the theme of GitHub and not only the scheme of the system.
 
 Gotchas:
 
@@ -157,28 +191,24 @@ Gotchas:
 
 ### Git State
 
-`git diff --stat`:
+`git diff --stat`, before the commit of the record:
 
 ```
- .github/factory/README.md |  3 +++
- .github/factory/labels.md | 16 ++++------------
- docs/improvements.md      |  9 ++++++---
- 3 files changed, 13 insertions(+), 15 deletions(-)
+ .../task-log/task-34.5-label-flow-as-built.md      | 78 +++++++++++++++-------
+ 1 file changed, 54 insertions(+), 24 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/README.md
- M .github/factory/labels.md
- M docs/improvements.md
-?? .github/factory/label-flow.svg
-?? docs/work/master/task-log/task-34.5-gates-dark.png
-?? docs/work/master/task-log/task-34.5-gates-light.png
-?? docs/work/master/task-log/task-34.5-label-flow-as-built.md
+ M docs/work/master/task-log/task-34.5-label-flow-as-built.md
+?? docs/work/master/task-log/task-34.5-github-labels-dark.png
+?? docs/work/master/task-log/task-34.5-github-labels-light.png
+?? docs/work/master/task-log/task-34.5-github-readme-dark.png
+?? docs/work/master/task-log/task-34.5-github-readme-light.png
 ```
 
-HEAD is `6963d80`, "docs: add Task 36, the visual check in a task run", level with `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `14ce5ca`, "task-34.5: draw the label flow as it is built", level with `origin/master`; below it stands `6963d80`, "docs: add Task 36, the visual check in a task run". Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
