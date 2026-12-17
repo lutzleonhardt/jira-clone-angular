@@ -31,6 +31,11 @@ export class IssueCardComponent implements OnChanges, OnInit {
     return this.issue.estimate ? `${this.issue.estimate}h` : '';
   }
 
+  get remainingText(): string {
+    const remaining = this.issue.timeRemaining;
+    return typeof remaining === 'number' ? `${remaining}h remaining` : '';
+  }
+
   ngOnInit(): void {
     this._projectQuery.users$.pipe(untilDestroyed(this)).subscribe((users) => {
       this.assignees = this.issue.userIds.map((userId) => users.find((x) => x.id === userId));
