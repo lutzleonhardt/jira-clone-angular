@@ -15,6 +15,7 @@ Flexibility clause:
 
 - **PD-01** — 2026-12-17 — An issue in the column "Done" cannot carry a star: moving an issue to Done takes its star away, and the detail view of a Done issue shows no star button. Tasks: 1, 2. Answers OQ-01. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250
 - **PD-02** — 2026-12-17 — The button shows the state as proposed: active with a yellow icon with a star, the plain `btn-empty` icon without. Tasks: 1. Answers OQ-02. From: https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250
+- **PD-03** — 2026-12-17 — The star state is read with an explicit comparison, not a `!!` conversion to boolean, in the card and in the detail view. Tasks: 3. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/71#discussion_r4969966375
 
 ## Open questions
 
@@ -89,6 +90,32 @@ Create `issue-card.component.spec.ts` with tests: a starred issue in a non-Done 
 - The card's key line is a `<span class="uppercase">` inside the assignees row.
 - The board column does not filter by star; hiding in Done is a card rule.
 
+## Task 3: Explicit star comparison instead of `!!`
+
+Depends on: Task 2
+
+**Instructions**
+
+The star getters convert `issue.starred` to a boolean with `!!`. Replace that with an explicit comparison: `this.issue.starred === true`. Change `showStar` in `IssueCardComponent` (`return this.issue.starred === true && this.issue.status !== IssueStatus.DONE;`) and the equivalent star getter in `IssueDetailComponent` (it currently returns `!!this.issue.starred`). Behavior stays the same: an absent or false `starred` means no star. Leave every other `!!` of the code base alone. Existing tests must stay green.
+
+**Acceptance**
+
+- **T3-AC-01** — Given an issue whose `starred` is absent, false or true, the card and the detail view treat it as without a star, without a star and with a star, as before.
+- **T3-AC-02** — The star getters of the card and the detail view contain no `!!`.
+
+**Quick functional check** — `npm test` passes.
+
+**Visual check** — none
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-card/issue-card.component.ts` (`showStar`)
+- `src/app/project/components/issues/issue-detail/issue-detail.component.ts` (the getter returning `!!this.issue.starred`, line 45)
+
+**Key Discoveries**
+
+- The reviewer's comment sits on `issue-card.component.ts` line 31; the detail view has the same pattern.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — Toggling the star in the detail view makes the card of that issue show or hide its star on the board; moving the issue to "Done" removes its star. **Touches:** T1, T2.
@@ -96,3 +123,4 @@ Create `issue-card.component.spec.ts` with tests: a starred issue in a non-Done 
 ## Comments read
 
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/69#issuecomment-7815561250 — 2026-12-17 — PD-01, PD-02, Task 1, Task 2
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/71#discussion_r4969966375 — 2026-12-17 — PD-03, Task 3

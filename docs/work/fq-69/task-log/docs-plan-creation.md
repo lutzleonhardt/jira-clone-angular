@@ -13,3 +13,11 @@
 - Not planned: none.
 - Task 1: changed (button hidden in Done, star cleared in the service; T1-AC-05 and T1-AC-06 added, no text changed).
 - Task 2: changed (Key Discoveries only; criteria kept).
+
+## 2026-12-17: amended
+
+- Run: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50170561039
+- Own decisions: the review comment on the card is applied to the detail view getter as well → same `!!` pattern in the feature's own code → one consistent style.
+- Not planned: none.
+- Task 1, Task 2: kept as closed.
+- Task 3: added (explicit comparison instead of `!!`; T3-AC-01 and T3-AC-02).
