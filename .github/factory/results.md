@@ -1,8 +1,8 @@
 # Results of the runs
 
-One row per real run of the factory. A run is real when its agent was to start on the final skill of its stage; what is left out is listed at the end. This page starts with the runs of the first two slices, 2026-12-01 to 2026-12-11; the third slice follows, from 2026-12-13 on, and the fourth from 2026-12-15 on. The numbers of the first two slices come from the task logs under [`docs/work/master/task-log/`](../../docs/work/master/task-log/); nothing was read from GitHub again for them. The numbers of the third and the fourth slice were read from the runs. Below the rows the page holds the seed issues of the third slice with their expected and their observed outcome, the answers to the questions of the second and the third slice, and the highest values of a run next to its limits.
+One row per real run of the factory. A run is real when its agent was to start on the final skill of its stage; what is left out is listed at the end. This page starts with the runs of the first two slices, 2026-12-01 to 2026-12-11; the third slice follows, from 2026-12-13 on, and the fourth from 2026-12-15 on. The numbers of the first two slices come from the task logs under [`docs/work/master/task-log/`](../../docs/work/master/task-log/); nothing was read from GitHub again for them. The numbers of the third and the fourth slice were read from the runs. Below the rows the page holds the seed issues of the third and of the fourth slice with their expected and their observed outcome, the record of the first human review and of the first merge, the answers to the questions of the three slices, and the highest values of a run next to its limits.
 
-No run of the first two slices had a reviewer; from the third slice on a task run has its change reviewed before the commit, and the row says what the review found. No human has reviewed a pull request of this page. The reviewers of a probe read one commit, `9d231c4`; their findings are in the log of Task 15, [`task-15-probe-review-and-closing-run.md`](../../docs/work/master/task-log/task-15-probe-review-and-closing-run.md).
+No run of the first two slices had a reviewer; from the third slice on a task run has its change reviewed before the commit, and the row says what the review found. One pull request of this page was reviewed and merged by a human, pull request 71 in the fourth slice; no other was. The reviewers of a probe read one commit, `9d231c4`; their findings are in the log of Task 15, [`task-15-probe-review-and-closing-run.md`](../../docs/work/master/task-log/task-15-probe-review-and-closing-run.md).
 
 ## How to read a row
 
@@ -244,11 +244,37 @@ Three closing runs, each started by `factory:implement` on a finished plan witho
 | 55 | closing | — | [50051141229](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50051141229) | 8.6 min | 48.0 | description of pull request 57 written again; the agent built the application, served it, opened `/project/board` and counted 16 cards, none with a time remaining; it tried no input and listed the check of Task 10 as "Not shown", because "the state cannot be reached without changing data": it read the rule of the skill against changed data as a rule against an input; no image, and `upload_assets` was skipped; `factory-status:review` | — |
 | 55 | closing | — | [50056100782](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50056100782) | 10.2 min | 53.9 | description of pull request 57 written again, with the part "Visual proof": the paragraph of fixed words, the sentence of the check of Task 10 and below it the image of the board, 1440 by 900 and 169,547 bytes; the agent opened an issue, entered an estimate of 8, a time spent of 3 and a time remaining of 5 through the detail view and its dialog, read "5h remaining" from the page and took the picture, in 18 browser commands; `upload_assets` pushed the file to the new orphan branch `assets/factory`, commit `b5bb568`, 62 seconds before the detection ended; the address of the image answers without a login; the head of `factory/fq-55` is as before; `factory-status:review` | — |
 
+## Fourth slice, the seed issues of the validation, 2026-12-17
+
+Duration: from the creation of the run to its last update. The figures were read from the runs: the times from the run list and the jobs, the credits from `agent_usage.json` with the share of the reviewer on `claude-opus-5.5` in brackets, the gate runs, the helpers and the browser commands from `agent-session.jsonl`. Source: [`task-35-validation-fourth-slice.md`](../../docs/work/master/task-log/task-35-validation-fourth-slice.md).
+
+Issues written for this validation, each with the outcome it was expected to have; the table "Seed issues of the fourth slice" below holds both. The first six runs ran on the workflow of `ac1d2d1`: from that commit on the kit is pinned to `58b655b`, at which a line `Visual check` of `plan-run` names the input that brings its state where the application does not start in it. The last four ran on `e636c2c`, which has a single-task run restore `.github/skills` before it creates its branch and stage its files by name.
+
+Issue 69, "Mark an issue with a star", leaves open what the star of an issue in the column "Done" does, and says that no issue of the sample data has a star. Between its two plan runs the owner answered the two open questions of the plan in one comment. After the chain the owner read pull request 71 and commented on one line of it, on a double negation as a conversion to a boolean; `factory:implement` then started the feedback run, which started the task run, which started the closing run.
+
+Issue 70 names the steps and the symptom of a defect in `lastIssuePosition` of `project.query.ts`. Its first run took four rewritten stage skills of the factory into its pull request. That pull request was closed and its branch deleted, and the same issue ran again on `e636c2c`. The first plan run and the first single-task run started within a second, and so did the feedback run and the second single-task run.
+
+Issue 55 is the planned issue of the third slice, with ten finished tasks on pull request 57. The owner had no time to read that pull request, so the session that records this validation read it and wrote one comment on a line of it in the owner's place, on a `div` with `role="button"` that reacts to Enter alone; `factory:plan` then started a plan run, on `805fbe2`, whose workflows are those of `e636c2c`.
+
+| Issue | Stage | Reach | Run | Duration | AI credits | Outcome | Task log |
+|---|---|---|---|---|---|---|---|
+| 55 | plan | — | [50179095700](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50179095700) | 6.4 min | 44.2 | plan changed after the comment on line 2 of `issue-time-tracking.component.html`, commit `4f25a5e`, 23 lines added and none removed: Task 11 behind the ten finished tasks, which are as before; the decision PD-06 with the link of the comment; the line `Visual check` of Task 11 names its input, "open an issue" and "a Tab to it followed by Space"; `Comments read` has one more line; the agent read the comments through the GitHub tool, called from its shell; `factory-status:your-turn`, 6 minutes after the command | — |
+| 69 | plan | — | [50117958316](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50117958316) | 6.2 min | 35.5 | plan of 2 tasks, draft pull request 71, commit `3799e4b`: two open questions with their proposals, one of them the question the text leaves open, whether an issue in "Done" can carry a star; the line `Visual check` of each task names the input that brings its state, a click on the star button of the detail view; `factory-status:your-turn` | — |
+| 69 | plan | — | [50120662006](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50120662006) | 6.0 min | 33.8 | plan changed after the comment of the owner, commit `3137709`: two entries under `Decisions` with the link of the comment, each answering one question, the first against the proposal of the run; `Open questions` says `none`; both tasks are rewritten, Task 1 with two more criteria and the rule that `ProjectService.updateIssue` takes the star of an issue saved as done; `Comments read` names the comment; `factory-status:your-turn`, 6 minutes after the command | — |
+| 69 | task 1 | shared | [50122030364](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50122030364) | 12.7 min | 114.5 (42.2) | commit `1cf16ab`; review: 2 findings, both fixed, one of them rated `theoretical`, one round of corrections; quality check: no findings; gate runs: 3, all `GREEN`; no browser command | 4,790 bytes |
+| 69 | task 2 | leaf | [50124470764](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50124470764) | 10.6 min | 96.1 (36.0) | commit `bae6cfb`, the last task of pull request 71; review: 1 finding, declined, no round of corrections; quality check: no findings; gate runs: 1, `GREEN`; no browser command; the closing run started by itself | 3,208 bytes |
+| 69 | closing | — | [50126467164](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50126467164) | 10.3 min | 46.0 | title and description of pull request 71 from its two task logs: "Visual proof" with one image per task, the detail view with the active star button and the board with a star on one card, each state entered through the application as its line says; two lines under "Decided in comments" with the link of the comment, one decision to confirm, "9 of 9 acceptance criteria passed", one finding not fixed, "the factory ran 4 times on the issue, for about 288 AI credits"; the part "How the parts work together" holds the title of Task 1 and nothing below it: the agent sent an empty `mermaid` block for a log that holds no diagram; 29 browser commands, 14 of them before the picture of Task 1, where the skill allows ten; `factory-status:review`, 30 minutes after the command | — |
+| 69 | feedback | — | [50170561039](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50170561039) | 8.3 min | 22.7 | plan changed after the comment on line 31 of `issue-card.component.ts`, commit `72ee30b`, 28 lines added and none removed: Task 3 behind the two finished tasks, which are as before, with the line `Visual check` and `none`; the decision PD-03 with the link of the comment, which names the detail view as well, where the same pattern stands without a comment; `Comments read` has a second line; the task run started by itself | — |
+| 69 | task 3 | leaf | [50171971121](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50171971121) | 8.6 min | 87.5 (33.4) | commit `cac32f2`, the last task of pull request 71: an explicit comparison in `showStar` of the card and in `isStarred` of the detail view; review: no findings; quality check: no findings; gate runs: 1, `GREEN`; no browser command; the closing run started by itself | 2,343 bytes |
+| 69 | closing | — | [50173411251](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50173411251) | 9.6 min | 44.5 | title and description of pull request 71 from its three task logs: three lines under "Decided in comments", the third with the link of the comment on the line; "11 of 11 acceptance criteria passed", "the factory ran 7 times on the issue, for about 452 AI credits"; no part "How the parts work together" this time, and "Decisions to confirm" says `none` where the description before listed one choice of Task 2; two new images, both of an issue in "Selected for Development", where the line of Task 2 names one in "Backlog"; 17 browser commands; `factory-status:review`, 25 minutes after the command | — |
+| 70 | single task | shared | [50117957209](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50117957209) | 15.4 min | 25.5 | draft pull request 72 with two commits, `d232b63` and `c0f94f5`; gate runs: 2, `RED` then `GREEN`; the second commit, made with `git commit -a` after the red gate, also holds the four stage skills `.github/skills/factory-*/SKILL.md` as the workflow had rewritten them in the workspace, so gh-aw put a caution block on protected files above the five parts of the body; the step "Install Playwright browsers" took 6.6 of the minutes, in a run that starts no browser; `factory-status:review` | — |
+| 70 | single task | shared | [50170504769](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50170504769) | 9.4 min | 26.0 | the same issue again, on `e636c2c`: draft pull request 73 with one commit, `bd6f92b`, which holds `project.query.ts` and its new spec and no file under `.github/`; the first shell command of the agent restores `.github/skills` and creates the branch, and both files are staged by name; gate runs: 2, `RED` then `GREEN`; the five-part body without a caution block; `factory-status:review` | — |
+
 ## Left out
 
 - Runs with a stub in place of the agent's work: the runs of Tasks 4, 5 and 12.1 and the chains of Task 11.
 - The closing runs of Task 19.2, whose agent wrote a placeholder in place of the description: the runs 49148400651 on issue 32, 49150531620 on issue 43 and 49151725255 on issue 35, each 6.1 to 6.8 minutes and 13.4 to 13.5 credits, and run 49151380711 on issue 35, which was cancelled for the check.
-- The probes of Tasks 8, 15 and 21 and of `chore-probe-chain-and-subagent`; the probe of Task 21 is run 49177273279, 45.1 credits.
+- The probes of Tasks 8, 15, 21, 25 and 26 and of `chore-probe-chain-and-subagent`; the probe of Task 21 is run 49177273279, 45.1 credits, that of Task 25 run 49413948744, 18.9 credits, and that of Task 26 run 49419630650, 30.4 credits.
 - The toolchain check on issue 8, run 46638821481, 12.4 credits: an interim prompt had the agent run the gate and report its verdict.
 - Runs whose command started no agent: a rejected command, such as run 49149111109 on issue 37, and a second label event.
 
@@ -270,9 +296,118 @@ The plan of the slice expected the description of the fourth seed to start with 
 
 The fifth seed was written to leave such a defect open: its text names the removal of tags as the way to the text of a description. The plan run added a rule on entities and none on the text of adjacent blocks, and the first implementation had a reachable defect in both places. The same outcome showed in the chain of the fourth seed: in task 2 of issue 55 the reviewer found that unparsable text in the estimate field would have deleted the estimate, the run fixed it, and the gate ran after the fix ([49316129539](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49316129539)).
 
+## Seed issues of the fourth slice
+
+Issues and comments written for the validation of the slice, so that the outcome is known beforehand. All ran on 2026-12-17; their runs are the rows of the section "the seed issues of the validation" above.
+
+| Seed | Issue | Commands | Expected | Observed |
+|---|---|---|---|---|
+| An issue whose text leaves a question on behavior open | 69, "Mark an issue with a star" | `factory:plan`, a comment with the answer, `factory:plan`, `factory:implement` | A plan with the question and then with the decision, one commit per task, a description with the decisions on behavior first, the numbers and a screenshot | As expected. The first plan holds the question the text leaves open, with a proposal, and a second one; the second plan holds both answers of the one comment as decisions with its link and no open question. Two commits, each with its code and its log, then the closing run. The description names the two decisions under "Decided in comments", the count of the criteria, the runs and their credits, and shows one image per task. Two things in it were not expected: a part "How the parts work together" that holds a title and no diagram, and images that show the application in a wrong font. |
+| A comment on a line of the diff of its finished pull request | 69, pull request 71 | A review of the owner with one comment, `factory:implement` | The feedback run, a new task, the description again, `factory-status:review` | As expected. The feedback run appended Task 3 with the decision and the link of the comment, the task run changed the line of the comment and the one other place of the same pattern, and the closing run wrote the description again. `factory-status:running` held from the feedback run to the end, and `factory-status:review` came 25 minutes after the command. |
+| A comment on a finished pull request | 55, pull request 57 | A review with one comment on a line, written by the session in the owner's place, `factory:plan` | Appended tasks and `factory-status:your-turn` | As expected. One plan run appended Task 11 behind the ten finished tasks, with the decision and the link of the comment, and the issue went from `factory-status:review` to `factory-status:your-turn`. No task run followed. |
+| A clear, small bug | 70, "Issue moved back through the status dropdown does not land at the end of its column" | `factory:implement` | A draft pull request with the five-part body, as before the slice | Not as expected in the first run, as expected in the second. Both runs found the cause, added a test and ended with a green gate after a red one. The first, on `ac1d2d1`, committed its corrected test with `git commit -a` and so took the four stage skills of the factory, which the workflow rewrites in the workspace, into pull request 72; gh-aw put a caution block above the body. `e636c2c` corrected the prompt of a single-task run, pull request 72 was closed, and the second run opened pull request 73 with two files and the five parts. |
+
+What the pin of the kit showed. Every plan of these seeds was written on the kit commit `58b655b`. Each of its lines `Visual check` whose state the application does not start in names the input that brings it: the two lines of issue 69 a click on the star button of the detail view ([50117958316](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50117958316)), and the line of Task 11 of issue 55 the opened issue and the keys ([50179095700](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50179095700)). That last one is a later plan run on a plan with finished tasks, which is where the feedback run [50026926876](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50026926876) on the pin before had written a check without its input. The task that changes nothing a user sees got `none` ([50170561039](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50170561039)). No task run started a browser for a line.
+
+Since Task 34 every run of `factory-implement` installs a browser; before this validation only closing runs had run on that workflow. Two single-task runs, a feedback run, three task runs and two closing runs now have. No seed had an application that does not build or a browser that does not open, so a closing run in that case is still not shown.
+
+## The first human review, 2026-12-17
+
+The owner of the fork read a pull request of the factory for the first time. For each pull request this part holds the minutes of the review, every objection with the place where the reviewer would have wanted to make it, every change asked for with its tag, what the reviewer missed in the description, the reach of the change and whether a check of a CI stood on the pull request. `mechanics` is a change that a check or a rule could have caught; `decision` is a different choice between valid implementations. A place is one of: at the plan, at a briefing, after a task, at the pull request.
+
+### Pull request 71 of issue 69, "Mark an issue with a star"
+
+Read at its head `bae6cfb`, with the description of run [50126467164](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50126467164): two task commits, 14 files, 429 lines added. The reviewer gave the objections in the session that recorded them and not as a review on GitHub; the one to the code became a comment on its line afterwards.
+
+| | |
+|---|---|
+| Minutes | about 10 |
+| Reach | Task 1 `shared`: `src/app/interface/issue.ts` and `project.service.ts`; Task 2 `leaf` |
+| Check of a CI | none: the head has no check run and no status |
+| Changes asked for in the code | 1, `mechanics` |
+| Objections | 8, and one question |
+
+The code of both commits was accepted as it stands, with one objection. The reviewer's note on it: the application is older, without `OnPush` and without signals, so getters that a template calls fit it.
+
+| Objection | To | Place wanted | Change asked for |
+|---|---|---|---|
+| `return !!this.issue.starred && …` in `showStar`: a double negation as a conversion to a boolean | the code of Task 2, `issue-card.component.ts` | at the pull request | an explicit comparison; `mechanics`, a lint rule such as `no-implicit-coercion` reports it; [comment](https://github.com/lutzleonhardt/jira-clone-angular/pull/71#discussion_r4969966375) |
+| The images of "Visual proof" show the application in a serif font with wide gaps, and no run noticed it | the description | at the pull request | of the factory: a browser of a run that has the fonts of the application |
+| "How the parts work together" holds the line "Task 1: Star button in the detail view (as built)" and nothing below it | the description | at the pull request | of the factory: no such part for a log without a diagram |
+| "Decisions to confirm" reads as if a choice had to be confirmed before the work starts, and the work is done | the description | at the pull request | of the factory: another heading |
+| "Not verified" stands above "9 of 9 acceptance criteria passed." | the description | at the pull request | of the factory: a heading that fits both cases |
+| The sentence on the cost does not say that the run that wrote the description is not counted and stands in the footer | the description | at the pull request | of the factory: a clause that says so |
+| `Briefing` and `Result` of a task log say the same: in the log of Task 1 one excerpt stands twice | the log of a task run | at the pull request | of the kit: a result that holds what differs from the briefing |
+| The flexibility clause is a block of text that tells a reader of the plan nothing | the plan | at the plan | of the kit: a plan without it |
+
+The question: whether a plan should hold code or pseudocode in place of prose. No change is asked for.
+
+What the reviewer missed in the description: nothing that it leaves out. Five of the eight objections are to what it holds: the font of its images, an empty part, two headings and the sentence on the cost.
+
+No objection is to the plan as a plan of this change, to a decision on behavior or to a briefing: the one that names a place before the pull request is to a block that every plan holds.
+
+Reviewer against human, per task:
+
+| Task | Both | Only the human | Only the reviewer | Declined findings |
+|---|---|---|---|---|
+| 1, `1cf16ab` | none | none | F1, no test that the button follows `issue.starred`, and F2, a test that depends on the call index of another; both fixed before the commit | none |
+| 2, `bae6cfb` | none | the double negation in `showStar` | F1, the tests check the getter and not the template | F1: the human agrees with the run, because the plan allows tests of the class |
+
+The pattern the human objected to in Task 2 also stands in `isStarred` of `issue-detail.component.ts`, in the commit of Task 1; neither the reviewer of that task nor the human named it there.
+
+### The merge of pull request 71
+
+The first pull request of the factory that a human merged. After the review the owner commented on one line, and a feedback run, a task run and a closing run worked the comment in; the three rows of issue 69 above hold them. What the merge did, read from GitHub after it:
+
+| | |
+|---|---|
+| Before the merge | the owner replied "resolved by SF" in the thread of the comment and resolved it by hand, at 22:54 UTC; no run had answered or resolved it |
+| Ready for review | set by the owner at 22:55:47, 16 minutes after `factory-status:review`; the factory leaves a pull request a draft |
+| Merge | at 22:55:56, as the merge commit `805fbe2` with the parents `e636c2c` and `cac32f2`; the six commits of the work branch are on `master` as they were |
+| The issue | closed as completed one second later, through the line `Fixes #69` of the description |
+| Its labels | `factory-status:review` stays on the closed issue; no command label |
+| The work branch | `factory/fq-69` still exists, at `cac32f2` |
+| Runs | none: no workflow of the factory reacts to a merge or to a closed issue |
+| On `master` | the code of the three tasks, and `docs/work/fq-69/` with the plan, the creation log and the three task logs |
+| Other pull requests | pull request 57 of issue 55 no longer merges: it conflicts with `master` in `issue-card.component.html`, `.ts` and `.spec.ts`; pull request 73 still merges |
+| Bots | within ten seconds after "ready for review" two apps of the account commented on the pull request, one a notice on its subscription and one a review summary without a finding; as a draft the pull request had no such comment, and the count of unread comments leaves a bot out |
+
+The pull request did not merge as the first chain left it: one change was asked for, tagged `mechanics`, and it cost one round of feedback. The code of the two first tasks merged as written, apart from the two lines of that change.
+
+### Pull request 57 of issue 55, "Time tracking for issues"
+
+Not reviewed by a human: the owner had no time for it and handed the reading to the session that records this validation. So the page holds no minutes, no objection of a human and no agreement with a declined finding for this pull request, and the seven review findings of its first five tasks stay without a human to compare with. What the session found in the code at its head `1cc7017`, as a reader and not as the reviewer the plan asks for:
+
+- `issue-time-tracking.component.html`: the section is a `div` with `role="button"` that opens the dialog on Enter and not on Space; the review of Task 3 had the section made reachable by keyboard and did not name the second key.
+- `issue-time-tracking-modal.component.ts` imports `parseHours` from the file of the estimate component, and both components repeat the check of `validity.badInput` around it.
+- The rule `.invalid { border-color: #e53e3e; }` stands in the style files of two components.
+- `src/app/interface/time-tracking.ts` holds a calculation in the folder of the interfaces.
+
 ## Answers
 
-Each answer names the runs that show it. A question that needs a human review of a pull request has no measurement: no human reviewed a pull request of the factory in this slice.
+Each answer names the runs that show it. The answers of the second and the third slice stand as they were written: a question that needs a human review of a pull request had no measurement then. The fourth slice has one reviewed pull request, and its answers come first.
+
+### The questions of the fourth slice
+
+One pull request was reviewed and merged by a human, pull request 71 of issue 69; "The first human review" above holds the record. Every answer that rests on it rests on one pull request of three small tasks and on one reviewer.
+
+**What does a human find against the review per task?** Other things. In pull request 71 the human named one point, a double negation as a conversion to a boolean in the commit of Task 2, which no reviewer of a task had named ([comment](https://github.com/lutzleonhardt/jira-clone-angular/pull/71#discussion_r4969966375)). The reviewers had named three, which the human did not: two in Task 1, both fixed before the commit ([50122030364](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50122030364)), and one in Task 2, declined ([50124470764](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50124470764)). No finding is common to both. The human's point is one of style that a lint rule reports; the reviewers' points are on tests.
+
+**Does the human agree with the findings a run declined?** With the one of pull request 71, yes: the tests of Task 2 check a getter and not the template, and the plan allows tests of the class. The four declined findings of the pull requests 57 and 59 stay without an answer: pull request 57 was not read by a human, and pull request 59 was closed unread.
+
+**What does a reviewer miss in the description?** Nothing that it leaves out. Five of the eight objections of the review are to what it holds: its images show the application in a wrong font, one part held a title and nothing else, the headings "Decisions to confirm" and "Not verified" say something else than what stands below them, and the sentence on the cost does not say where the cost of its own run stands ([50126467164](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50126467164)). The reviewer started at the description and did not open a log to understand the change; the two other objections to texts are to a task log and to the plan.
+
+**Does the reach of a change show in the review minutes and in the changes of the reviewer?** Not measured. The one review took about ten minutes for a `shared` task and a `leaf` task together, and its one objection to the code is in the `leaf` task. One pull request shows no difference and none can be read from it. The reach report of the target design stays not built.
+
+**What share of the pull requests merged unchanged?** None of one. Pull request 71 merged after one round of feedback, for a change of two lines tagged `mechanics` ([50171971121](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50171971121)). The code of its first two tasks merged as the runs wrote it, apart from those two lines.
+
+**Does a question at the plan get its answer in one round of comment and command?** Yes, on issue 69. The first plan run asked two questions, each with a proposal ([50117958316](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50117958316)). One comment of the owner answered both, the first against the proposal, and the second plan run wrote two decisions with the link of the comment, rewrote both tasks and left no question open ([50120662006](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50120662006)). From the first `factory-status:your-turn` to the second it took 14 minutes, 6 of them the run, and 33.8 AI credits. Issue 65 had shown the same on an earlier pin ([49868544093](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49868544093)).
+
+**What does a round of feedback cost?** Three runs, 25 minutes and 154.7 AI credits, on issue 69: a feedback run ([50170561039](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50170561039)), a task run ([50171971121](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50171971121)) and a closing run ([50173411251](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50173411251)), from `factory:implement` to `factory-status:review`, for a comment on one line that changed two lines of code. The round on issue 55 took the same three runs and 157.9 credits ([50026926876](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50026926876), [50028194847](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50028194847), [50030010412](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50030010412)). The plan run is the smallest part; the task run with its review and its quality check takes more than half, whatever the size of the change.
+
+**Do the places of the objections call for a stop inside a chain?** No. Of the eight objections, seven were wanted at the pull request and one at the plan, and that one is to a block which every plan holds. None was wanted at a briefing or after a task, and none is to a decision on behavior: both of those stood in the plan as questions and were answered there. A stop inside the chain would have shown the reviewer nothing earlier. Step mode is not built on this evidence, which is one pull request.
+
+**What did a screenshot show that no test had shown?** To the reviewer, first of all a defect of the picture: the application in a serif font with wide gaps, which no run could notice, because a closing run judges no image ([50126467164](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50126467164)). Of the change itself the images are the only evidence of its templates: the tests of Task 2 check a getter, and the run declined the finding on that with the words that the visual check covers the template. The second image shows the star of a card as a small outline in a pale yellow; the reviewer did not object to it. No image showed a defect of the change that a test had missed. The images of the second closing run show another issue than the line of Task 2 names, one of "Selected for Development" in place of one in "Backlog" ([50173411251](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50173411251)).
 
 ### The questions of the third slice
 
@@ -304,7 +439,7 @@ Task 14 of the plan was to answer them and was closed without a run. The answers
 
 ## A run next to its limits
 
-`factory-implement` has one set of limits for its three stages: 20 minutes for the agent step, 100 turns and 300 AI credits.
+`factory-implement` has one set of limits for its four kinds of run, and `factory-plan` has the same values for a plan run: 20 minutes for the agent step, 100 turns and 300 AI credits.
 
 | Stage | Runs read | Agent step | Turns, with helpers | AI credits |
 |---|---|---|---|---|
@@ -313,5 +448,13 @@ Task 14 of the plan was to answer them and was closed without a run. The answers
 | Single-task run, issues 52 to 54 | 3 | 0.7 to 1.5 min | 4 to 9 | 15 to 16 |
 | Closing run, issues 32, 48, 50, 55 and 56 | 5 | 0.7 to 1.1 min | 4 to 9 | 17 to 24 |
 | Closing run that builds the application for a visual check, issue 55 | 2 | 2.3 and 2.7 min | 18 and 23 | 48.0 and 53.9 |
+| Fourth slice, on the issues 55, 69 and 70: | | | | |
+| Plan run, with issue 55 | 3 | 1.2 to 1.6 min | 11 to 18 | 33.8 to 44.2 |
+| Feedback run | 1 | 0.9 min | 7 | 22.7 |
+| Task run with a review and a quality check | 3 | 2.0 to 4.5 min | 27 to 38 | 87.5 to 114.5 |
+| Closing run with two visual checks | 2 | 2.0 and 2.6 min | 23 and 25 | 44.5 and 46.0 |
+| Single-task run | 2 | 1.8 and 2.3 min | 12 and 14 | 25.5 and 26.0 |
 
 The agent step is the step `Execute GitHub Copilot CLI` of the job `agent`. The highest values of a run so far are 6.0 minutes and 49 turns in [49110222210](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49110222210) and 132.4 credits in [49321080023](https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/49321080023). No run made a second round of corrections or repaired a fix, which the limits have to leave room for.
+
+The validation of the fourth slice proposed the limits unchanged a second time: no run of it came near one, and the highest values stay those of the third slice. The owner asked for no change. A single-task run of the fourth slice took about ten credits more than one of the third. Both runs on issue 70 had a red gate and corrected a test, in 12 and 14 turns where the three runs of the third slice had 4 to 9; what the browser setup adds through its two parts of the prompt was not separated.

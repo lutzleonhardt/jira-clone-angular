@@ -2,35 +2,39 @@
 
 ### Task
 
-Record the validation of the fourth slice: seed issues on the workflow as the slice leaves it, the first human review of a pull request of the factory, a merge by the user, and the answers in the results file. Its first part moved the pin of the kit in both workflows to `58b655b`, the commit of the kit's Task 14, so that the seeds run on it. Its second part corrects the prompt of a single-task run after the first seeds: such a run took four rewritten stage skills of the factory into its change.
+Recorded the validation of the fourth slice: four seeds ran on the workflow as the slice leaves it, the owner reviewed and merged one pull request of the factory for the first time, and the results file holds the rows, the review, the merge and the answers. Two changes of the factory came with it: the pin of the kit at `58b655b`, on which the seeds ran, and a correction of the prompt of a single-task run, whose defect the fourth seed showed.
 
 ### Status
 
-IN PROGRESS
+DONE
 
-This is a log before the end of the task, written on the user's word together with the commit of a correction: a workflow that a label starts runs from `origin/master`, so a change of a workflow has to be committed and pushed before the run that is to show it. The final wrap-up replaces this status.
+The eight instructions of the block are carried out, three of them not as written; Review Focus has the deviations.
 
-Done:
+- **The seeds.** Eleven runs on 2026-12-17, for 576.3 AI credits of the agents. Three seeds ended as expected. The fourth, a single-task run, took four rewritten stage skills of the factory into its pull request; after the correction `e636c2c` the same issue ran again and ended as expected.
+- **The human review.** The owner read pull request 71 in about ten minutes: eight objections and one question, one of the objections to the code. Pull request 57 was not read by a human: the owner had no time for it and handed the reading to the session, and the record says so.
+- **The merge.** The owner merged pull request 71 after one round of feedback.
+- **The fork.** On the owner's word 13 issues and 10 pull requests were closed and 11 work branches deleted.
+- **The limits** were proposed unchanged, and the owner asked for no change.
 
-- The pin of the kit, `ac1d2d1`, on `origin/master`.
-- Seed 1, issue 69, in five runs: a plan with two open questions, the plan with the two decisions of one comment, two task commits and a description with two screenshots, on draft pull request 71. It ended as expected.
-- Seed 4, issue 70, in one run: draft pull request 72. It did not end as expected: the pull request also changes the four stage skills of the factory.
-- The user's review of pull request 71, about ten minutes, with nine objections; Key Decisions has them.
-- The correction of the prompt of a single-task run, in the working tree, not committed and not pushed.
-- Six rows and the two probe runs under "Left out" in `.github/factory/results.md`, in the working tree. They are not part of the commit of the correction: the record of the task is one commit at its end.
+The pin and the correction are `ac1d2d1` and `e636c2c` on `origin/master`. The record is in the working tree and not committed: the results file, a sentence of `labels.md`, the register and this log.
 
-Not done: seed 4 on the corrected prompt; the seeds 2 and 3; the review of pull request 57; the merge; the comparison of reviewer and human; the seed table, the review records and the answers in the results file; the register; the proposals on the fork and on the limits.
-
-No independent review has been performed.
+No independent review has been performed, neither of this task nor of the code the runs built beyond what the owner read in pull request 71.
 
 ### Files Modified
 
 - `.github/workflows/factory-plan.md` (modified) — the `skills:` entry of `plan-run` names the kit commit `58b655b14bebb2a12d7058aad834609f87537216`, before `8d5f4c4`
 - `.github/workflows/factory-plan.lock.yml` (modified, compiled) — the commit in `GH_AW_INFO_SKILLS` and in one `GH_AW_FRONTMATTER_SKILLS`, and the two metadata lines at the head
-- `.github/workflows/factory-implement.md` (modified) — the same commit in the four entries of `task-run`, `task-review`, `task-quality` and `plan-run`; with the correction, in the section "Single-task run" of the prompt under "Where the work goes": a new first item that restores `.github/skills` before the branch is created, and the item on the commit now asks for files staged by name and for none under `.github/`
+- `.github/workflows/factory-implement.md` (modified) — the same commit in the four entries of `task-run`, `task-review`, `task-quality` and `plan-run`; with the correction, in the section "Single-task run" of the prompt under "Where the work goes": a new first item that restores `.github/skills` before the branch is created, and the item on the commit asks for files staged by name and for none under `.github/`
 - `.github/workflows/factory-implement.lock.yml` (modified, compiled) — the commit in `GH_AW_INFO_SKILLS` and in four `GH_AW_FRONTMATTER_SKILLS`, and the two metadata lines at the head; with the correction the `body_hash` of the metadata line
+- `.github/factory/results.md` (modified) — the page now has 91 rows:
+  - a section of the seed issues with eleven rows; "Left out" names the probe runs of Tasks 25 and 26
+  - "Seed issues of the fourth slice", expected against observed, with what the pin of the kit showed
+  - "The first human review": the record of pull request 71 with its objections, the comparison of reviewer and human per task, the merge, and what the session read in pull request 57
+  - "The questions of the fourth slice", nine answers, in front of those of the earlier slices
+  - five more rows and a paragraph on the proposal in "A run next to its limits"; two sentences of the head
+- `.github/factory/labels.md` (modified) — "The closing run": the paragraph on the visual check says that a line names the input that brings its state, and that a state no input brings is an open question of the plan
+- `docs/improvements.md` (modified) — 15 entries added, two extended with what this task saw, three closed: what stays on the fork, the measurements that need a human review, and the limits
 - `docs/work/master/task-log/task-35-validation-fourth-slice.md` (new) — this log
-- `.github/factory/results.md` (modified, in the working tree and not in the commit of the correction) — the section of the seed issues with six rows; "Left out" names the probe runs of Tasks 25 and 26
 
 ### Files Read (Context Only)
 
@@ -43,6 +47,7 @@ No independent review has been performed.
 - GitHub, through the public API inside the sandbox: the open issues with their labels, the open pull requests and the branches of the fork; its run list since 2026-12-14T16:45Z; the head of the branch `unattended-skills` of `lutzleonhardt/casefile`
 - After `ac1d2d1`: on `factory/fq-69` the plan in both versions and the two task logs; the pull requests 71 and 72 with body, files and commits; the label events of issue 69; the jobs of the six runs with the times of their steps; the two images of pull request 71; the description of pull request 57
 - With the user's login, from `gh aw audit` of the six runs: `agent_usage.json`, `detection/detection_usage.json` and `agent-session.jsonl`
+- After `e636c2c`: the plan of issue 69 in its third version and the log of its Task 3; the plan change `4f25a5e` on `factory/fq-55`; the pull requests 71, 73 and 57 with body, files, commits and review comments; the label events of the issues 55, 69 and 70; the merge commit `805fbe2` and the timeline of pull request 71; the four images of the two closing runs; the code of pull request 57 without its specs and its logs, as a diff; the artifacts of five more runs from `gh aw audit`; the run list of the fork with the user's login, after the public API had refused further requests
 - `.github/skills/factory-implement/SKILL.md` in full; the section "Single-task run" of the prompt of `factory-implement.md`; `decideStart` and `decideImplementCommand` of `transitions.mjs`; the head of `live-check.sh` with its loop; the fixed words of `.github/skills/factory-close/SKILL.md` by search; in the kit, `unattended/task-run/SKILL.md` by search, for the rules the flexibility clause repeats
 
 ### Key Decisions
@@ -107,33 +112,62 @@ Made by the session:
 - **The session held back its own notes on pull request 71 until the user's review was in,** and said so. They were: the empty part of the description, which the user found as well; the star of the card, a small outline in a pale yellow; the image of Task 1, which shows one of the two states of its line; the finding F2 of Task 1, fixed although rated `theoretical`; and 14 browser commands before the picture of Task 1, where the skill allows ten.
 - **"Decided by the runs"** is the session's proposal for the heading the user objected to, next to "Decided in comments". It is not built.
 
+— session 2026-12-17, after the commit `e636c2c`
+
+Decided by the user:
+
+- **The merge of pull request 71.** The owner set it ready for review and merged it, with a merge commit, after the feedback round on the double negation. Before, the owner had replied "resolved by SF" in the thread of the comment and resolved it by hand, and asked for an entry of the register: the factory should resolve a thread whose comment it worked in.
+- **The session reads pull request 57 in the owner's place.** Asked for the review, the owner answered that there was no time for it and that the session should take it over. The session said that this is no review of a human and records it as none, named what it had found in the code and proposed one comment; the owner agreed to that comment under the owner's login and to `factory:plan` on issue 55.
+- **The fork before the demo, as proposed:** closed are the issues 9, 10, 15, 16, 22, 32, 35, 37, 41, 52, 53, 54 and 56 and the pull requests 11, 17, 23, 33, 36, 38, 42, 58, 59 and 60; deleted their ten work branches and the merged `factory/fq-69`. Kept: issue 55 with pull request 57, issue 65 with pull request 66, issue 70 with pull request 73, and `assets/factory`, whose images the descriptions show.
+- **The limits stay.** The session proposed them unchanged, in the message that asked for the comment and for the cleanup; the owner agreed to both and asked for no change.
+- **The final log, the commit of the record and its push,** with one go-ahead.
+
+Made by the session:
+
+- **What the session read in pull request 57,** at `1cc7017`, the code without specs and logs: a `div` with `role="button"` that opens the dialog on Enter and not on Space; `parseHours` imported from the file of another component, with the check of `badInput` repeated around it; one style rule in two components; a calculation in the folder of the interfaces. The first became the comment of seed 3, because a user reaches it.
+- **Seed 3 ran on a pull request that no longer merges.** After the merge of pull request 71, pull request 57 conflicts with `master` in three files. A plan run changes the plan on the work branch alone, so the seed was not affected; the conflict is an entry of the register.
+- **The cleanup** closed the issues as not planned and the pull requests with their branches, without a comment. Before it, each target was read: every pull request open, unmerged and on the branch of its issue, every issue open, and `factory/fq-69` no commit ahead of `master`.
+- **The local `master` follows the merge:** `git pull --ff-only` to `805fbe2`, with the record uncommitted on top.
+- **The record of the review.** The owner gave the objections in the session, with screenshots; the session proposed the place and the tag of each and the owner confirmed them. The reach stands per task in the record and as "Not measured" in the answers: ten minutes over two tasks show no difference.
+- **Pull request 57 gets a part of its own in the review section,** which says first that no human read it. What the session found stands there as the reading of a session.
+- **The figures of a run** came from `gh aw audit` and a script of the session, as in Task 24; the entry of the register on a committed script stays open.
+- **Fifteen entries of the register.** Two for tasks that are to be proposed: the fixed words of the description, and the fonts of the screenshots. Six are for the kit and say so in their first words. The others: the browser setup in every run, the thread of a comment, a work branch behind the default branch, a merge, a closing run that shows another state than its line names, the two descriptions that differ, and a second human review.
+- **A count of the log of `e636c2c` is corrected:** it spoke of nine objections, and the review holds eight and one question.
+- **No further correction is recorded:** no review ran after `e636c2c`, and the user corrected nothing that had been built.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - Both workflows take every skill of the kit and the CLI from `58b655b`, and on that pin a plan run wrote two lines `Visual check` that name their input: run 50117958316 on issue 69.
-  - A question of a plan got its answer in one round of comment and command: run 50120662006 wrote both decisions with the link of the comment and left no question open.
-  - The prompt of a single-task run restores `.github/skills` before the branch and asks for files staged by name. No run has followed the changed prompt yet.
+  - `.github/factory/results.md` has a row for each of the eleven real runs of this validation, and for every real run since Task 24 a row or a line that names it.
+  - On the kit commit `58b655b` every line `Visual check` whose state lies behind an input names that input, in a first plan and in a later plan run on a plan with finished tasks: the runs 50117958316 and 50179095700.
+  - A single-task run on `e636c2c` restores `.github/skills` before its branch and stages its files by name, also after a red gate: run 50170504769, pull request 73.
 - **Plan deviations:**
-  - The block names no pin → both workflows move to `58b655b` → the kit's Task 14 hands its open question to this task; user.
-  - The block changes no workflow → the prompt of a single-task run is corrected in this task, and seed 4 runs a second time → seed 4 showed the defect; user.
-  - Instruction 2, "propose each and create it after the user's approval" → the seeds 1 and 4 were proposed and approved; seed 2 is an objection of the user's review, and seed 3 will be one.
-  - Instructions 2 and 3, their order → the review of pull request 71 came before seed 2.
-  - Instruction 3, "the user reviews … commit by commit" and its record → the user gave the objections in the chat, with screenshots, and not as a review on GitHub; the session proposed the place and the tag of each, and the user confirmed them in one word.
-  - The log of Task 34, T34-AC-03 "→ Task 35" → no seed provokes it; user.
-  - Size: the briefing named 7 files → 5 so far, in three commits when the record is in.
+  - The block names no pin → both workflows moved to `58b655b` → the kit's Task 14 handed its open question to this task; user.
+  - The block changes no workflow → the prompt of a single-task run is corrected, and seed 4 ran twice → seed 4 showed the defect; user.
+  - Instruction 2, the second seed "a comment on a line of the diff" and the third "a comment" → both are comments on a line; the second is an objection of the owner's review, the third was written by the session in the owner's place.
+  - Instruction 3, "the user reviews the pull request of the first seed, commit by commit, and pull request 57" → the owner read pull request 71 and gave the objections in the session; pull request 57 was read by the session and by no human → the owner had no time; user.
+  - Instruction 3, "the reach of the change" → recorded per task; as an answer it is "Not measured".
+  - Instruction 5, "per reviewed task" → for the two first tasks of pull request 71; its third task was built after the review and merged without a second one.
+  - Instruction 6, the five questions of the third slice → four answered from one pull request, one not measured; the declined findings of the pull requests 57 and 59 stay without an answer.
+  - T35-AC-02 and the quick functional check, "the two reviewed pull requests" → one.
+  - The log of Task 34, T34-AC-03 "→ Task 35" → no seed provokes it; the results file says that it is still not shown; user.
+  - Key Discoveries, "open on the fork after the third slice" → at the start also issue 65 with pull request 66 and two branches more.
+  - Size: the briefing named 7 files → 8, in three commits; `labels.md` is the eighth.
 - **Assumptions / choices:**
-  - The user's "ja, los gehts" is read as the go-ahead on all three recommendations of the briefing.
-  - The user's "ja" on the session's tags is read as: every objection to the description at the pull request, the flexibility clause at the plan, and the double negation `mechanics`.
-  - The font of the screenshots: the application loads no web font, since `src/` holds no `@font-face` and no link to one, and its CSS names system fonts. That the sandbox of the agent has none of them is the session's guess.
-  - The defect of seed 4's issue was shown by a simulation on the mock data; the run on it then found the same cause.
+  - The owner's "ja" on the session's tags is read as: every objection to the description at the pull request, the flexibility clause at the plan, and the double negation `mechanics`.
+  - The owner's "ja + cleanup" is read as the go-ahead for the comment on pull request 57, for `factory:plan` on issue 55 and for the cleanup as listed, and as no wish to change the limits, which the same message proposed unchanged.
+  - The font of the screenshots: the application loads no web font and names system fonts; that the sandbox of the agent has none of them is the session's guess.
+  - A browser command is a call of `playwright-cli` in a shell command of a session; `open` and `resize` are not counted towards the cap of a check.
+  - That the single-task runs on issue 70 took ten credits more than those of the third slice is put down to their red gate and their turns; what the browser setup adds was not separated.
 - **Scope notes:**
-  - With `ac1d2d1` every plan run, feedback run and task run of the fork follows the kit at `58b655b`.
-  - State outside the repository changed: the issues 69 and 70, the draft pull requests 71 and 72, the branches `factory/fq-69` and `factory/fq-70`, two more images on `assets/factory`, one comment of the owner on issue 69, and six runs for 351.4 AI credits of the agents.
-  - Pull request 72 must not be merged: it would take the front matter of the four stage skills from `master`.
+  - State outside the repository changed. On the fork: the issues 69 and 70, the pull requests 71, 72 and 73, one more commit on `factory/fq-55`, four images on `assets/factory`, one comment and two reviews under the owner's login, eleven runs, and the cleanup named in Key Decisions. `master` of the fork holds the merge `805fbe2` with the code of issue 69 and `docs/work/fq-69/`.
+  - The comment on pull request 57 stands under the owner's login and was written by the session.
+  - Issue 55 is `factory-status:your-turn` with one open task, and its pull request 57 conflicts with `master`.
+  - `docs/improvements.md`: 15 entries added, two extended, three closed.
 - **Read next:**
-  - `.github/workflows/factory-implement.md`, "Where the work goes" in the section "Single-task run" — the three items a single-task run follows from now on.
-  - Pull request 72 on GitHub, its second commit `c0f94f5` — what the correction is to keep out.
-  - `.github/factory/results.md`, the section of the seed issues — the rows of the six runs, not committed yet.
+  - `.github/factory/results.md`, "The first human review" — the record of the one review this page rests on, and the part on pull request 57, which says that no human read it.
+  - `.github/factory/results.md`, "The questions of the fourth slice" — each answer says that it rests on one pull request; the links have to lead to the runs that show it.
+  - `.github/workflows/factory-implement.md`, "Where the work goes" — the three items of the correction.
 
 ### Test Evidence
 
@@ -188,69 +222,135 @@ The correction, on the final state of the files:
 - `node --test .github/factory/*.test.mjs` → `tests 260`, `pass 260`, `fail 0`. No script changed.
 - `casefile check` → `no checks in …/docs/checks`, exit 0. `git diff --check -- .github docs` → no output. `git diff --cached --quiet` → nothing staged.
 
-Not run: a single-task run on the corrected prompt.
+Not run at that commit: a single-task run on the corrected prompt.
 
-Temporary probes: none in the tree. A script that reads the figures of an audited run, the artifacts of the six runs and the two images are in the temporary directory of the session.
+— session 2026-12-17, after the commit `e636c2c`
+
+The runs after the correction, on the workflow of `e636c2c`; the last one on `805fbe2`, the merge, whose workflows are the same. Times are UTC.
+
+| Issue | Run | Stage | Created to last update | Agent step | Turns | AI credits | Gate runs |
+|---|---|---|---|---|---|---|---|
+| 70 | 50170504769 | single task | 22:14:00 to 22:23:26 | 136 s | 14 | 26.0 | 2, `RED` then `GREEN` |
+| 69 | 50170561039 | feedback | 22:14:19 to 22:22:37 | 56 s | 7 | 22.7 | — |
+| 69 | 50171971121 | task 3 | 22:22:06 to 22:30:44 | 119 s | 27 | 87.5 (33.4) | 1, `GREEN` |
+| 69 | 50173411251 | closing | 22:30:15 to 22:39:50 | 123 s | 23 | 44.5 | — |
+| 55 | 50179095700 | plan | 23:02:50 to 23:09:12 | 93 s | 18 | 44.2 | — |
+
+The eleven runs of the task took 576.3 AI credits for the agents, 325.9 of them on issue 69 before the review and 154.7 for its round of feedback.
+
+- **Seed 4 again.** Before it, pull request 72 was closed with a comment and `factory/fq-70` deleted. The shell commands of the agent that touch git: `git checkout -- .github/skills; git checkout -b factory/fq-70; …` first, and `git add src/app/project/state/project/project.query.ts src/app/project/state/project/project.query.spec.ts && git commit -qm …` after the second gate run. Pull request 73: draft, one commit `bd6f92b`, two files, 21 lines added and 1 removed; its body has the five parts and no caution block. The step "Install Playwright browsers" took 20 seconds.
+- **Seed 2.** The review of the owner, `pullrequestreview-6401244054`, with the comment `discussion_r4969966375` on line 31 of `issue-card.component.ts`. Label events of issue 69: `factory:implement` at 22:14:17, `factory-status:running` at 22:15:33, `factory-status:review` at 22:39:16.
+  - The feedback run, commit `72ee30b`: `PD-03`, "The star state is read with an explicit comparison, not a `!!` conversion to boolean, in the card and in the detail view.", with the link of the comment; Task 3 with "**Visual check** — none" and the sentence "Leave every other `!!` of the code base alone."; one more line under `## Comments read`. The agent read the comments through the GitHub tool.
+  - The task run, commit `cac32f2`: `this.issue.starred === true` in `showStar` of the card and in `isStarred` of the detail view, and its log of 2,343 bytes. Review: no findings. Quality: no findings.
+  - The closing run: 17 browser commands and two calls of `upload_asset`. The description has three lines under "Decided in comments", "11 of 11 acceptance criteria passed.", "the factory ran 7 times on the issue, for about 452 AI credits", no part "How the parts work together", and "Decisions to confirm" with `none`. Its two images, fetched and looked at by the session: the detail view of "BUG-9667", an issue of "Selected for Development", with the star button active, and the board with a star behind "BUG-9667" in that column and none in "Done"; the font is the serif one of before. `assets/factory` holds five images.
+- **The merge of pull request 71,** read through the API: ready for review at 22:55:47 and merged at 22:55:56 by the owner, merge commit `805fbe2` with the parents `e636c2c` and `cac32f2`; issue 69 closed as completed at 22:55:57 with the label `factory-status:review`; `factory/fq-69` at `cac32f2` until the cleanup; no run of a workflow after 22:40 but the one of seed 3. Two comments of bots on the pull request at 22:55:52 and 22:55:57. In the thread of the comment a reply of the owner, "resolved by SF", at 22:54:54.
+- **Pull request 57 after the merge:** `git merge-tree --write-tree HEAD FETCH_HEAD` with the head of `factory/fq-55` reports conflicts in `issue-card.component.html`, `issue-card.component.ts` and `issue-card.component.spec.ts`; with the head of `factory/fq-70` it reports none.
+- **Seed 3.** The review `pullrequestreview-6401835146` with the comment `discussion_r4970466328` on line 2 of `issue-time-tracking.component.html`, posted by the session under the owner's login. Label events of issue 55: `factory:plan` at 23:02:48, `factory-status:running` at 23:04:03, `factory-status:your-turn` at 23:08:49. The plan change `4f25a5e`: `PD-06` with the link of the comment; Task 11, "Make the "Time tracking" section a real button", with "**Visual check** — `/project/board`, open an issue: the "Time tracking" section looks as before and a Tab to it followed by Space opens the dialog."; one more line under `## Comments read`; 23 lines added and none removed. The comment at the end of the run lists eleven tasks and six decisions.
+- **The cleanup:** every `gh pr close … --delete-branch` and every `gh issue close … --reason "not planned"` answered with a closed item, and the deletion of `factory/fq-69` succeeded. After it the fork has the open issues 55, 65 and 70, the open pull requests 57, 66 and 73 and the branches `factory/fq-55`, `factory/fq-65`, `factory/fq-70` and `assets/factory`.
+
+The results file, by a script of the session:
+
+- 91 rows, each with 8 columns; no run id twice; in every run link the id of the URL is the id shown; every relative link points to a file that exists.
+- Against the run list of the fork, read with the user's login: 73 runs since 2026-12-14T16:45Z, 42 of them not skipped. 39 are rows. The three others are named in the text: 49920285307, a rejected command, above the rows of Task 31, and the probe runs 49413948744 and 49419630650 under "Left out". The eleven runs since 2026-12-17T17:40Z are all rows.
+
+Commands on the final state:
+
+- `node --test .github/factory/*.test.mjs` → `tests 260`, `pass 260`, `fail 0`. No script changed.
+- `casefile check` → `no checks in …/docs/checks`, exit 0.
+- `git diff --check -- .github docs` → no output. `git diff --cached --quiet` → nothing staged.
+- No workflow source changed after `e636c2c`, so no compile followed.
+
+Not tested: how GitHub renders the results file; the code of the pull requests 57 and 73 by a human; a closing run whose application does not build; anything on another repository.
+
+Temporary probes: none in the tree. The script that reads the figures of an audited run, the artifacts of the eleven runs, the four images and the texts of the seeds and comments are in the temporary directory of the session.
 
 ### Acceptance Coverage
 
-No criterion is met yet; the task goes on after this commit.
+- **T35-AC-01** — partial: verified by script against the run list of the fork. Each of the eleven real runs of this task is a row, and of the 42 runs since Task 24 that were not skipped, 39 are rows and three are named in the text. No automated test.
+- **T35-AC-02** — partial: pull request 71 is recorded with the minutes of its review, each objection with its place, the one change tagged `mechanics`, what the reviewer missed in the description, the reach of its tasks and the missing check of a CI. It is the only reviewed pull request: pull request 57 was read by the session and by no human, and the record says so.
+- **T35-AC-03** — partial: verified live, no automated test. The owner merged pull request 71, and the results file records what the merge did to the issue, its label and the work branch.
+- **T35-AC-04** — partial: verified live. "Seed issues of the fourth slice" holds the observed outcome of each of the four seeds against the expected one; three ended as expected, the fourth in its second run.
+- **T35-AC-05** — partial: nine questions have an answer with links to runs or to the review comment. One says "Not measured" with the reason, the reach; the answer on declined findings says which four have none and why. Every answer that needs a review rests on one pull request.
+- **XC-24** (contribution) — every real run of the slice since Task 24 is a row of the results file or is named in it; the comparison above shows it.
 
-- **T35-AC-01** — partial: the six runs so far are rows of the results file in the working tree; the runs that follow are not.
-- **T35-AC-02** — partial: the review of pull request 71 is recorded in this log, with its minutes, its objections and their places and tags; the results file does not hold it yet, and pull request 57 is not reviewed.
-- **T35-AC-03** — skipped: not yet. No pull request is merged.
-- **T35-AC-04** — partial: the outcomes of the seeds 1 and 4 are known and stand in their rows; the table of expected against observed is not written, and the seeds 2 and 3 have not run.
-- **T35-AC-05** — skipped: not yet. No answer is written.
-- **XC-24** (contribution) — partial: six rows, not committed.
+Seen live beyond this task's contribution: a feedback run, a task run and a closing run after a comment on a line, without a second command; a single-task run, a feedback run and task runs on the workflow with the browser setup; and the first merge of a pull request of the factory, which no run of it made.
 
 ### Open Issues
 
-- Seed 4 on the corrected prompt, the seeds 2 and 3, the review of pull request 57, the merge, and the instructions 5 to 8 of the block (→ Task 35, the part after this commit)
-- The record: the seed table, the two review records and the answers in the results file; the sentence of `labels.md` on a line `Visual check` that names its input; the entries of the register, among them the objections of the review to the description, the font of the screenshots, the points for the kit, the caps of a visual check and the time of the browser setup (→ Task 35, the record)
-- Blocks for two tasks are to be proposed to the user: the fixed words of `factory-close` after the first human review, and the font of the screenshots (→ Task 35, at its end)
-- A step of the caller for the visual check in a task run, which `task-run` executes since this pin (→ Task 36)
+- A step of the caller for the visual check in a task run, which `task-run` executes since the pin `58b655b` (→ Task 36)
+- Blocks for two tasks are to be proposed to the user: the fixed words of the description in `factory-close`, and the fonts of the screenshots, with a probe first (→ the user, after this task; both are entries of the register)
+- The six entries of the register for the kit are to be handed to the kit's session (→ the user)
+- Promoted: the description after the first human review, four points (→ improvements register)
+- Promoted: the fonts the browser of a run shows the application in (→ improvements register)
+- Promoted: the browser setup in every run of `factory-implement`, after one that took 396 seconds (→ improvements register)
+- Promoted: answering and resolving a review thread whose comment was worked in (→ improvements register)
+- Promoted: a work branch that has fallen behind the default branch, as pull request 57 after the merge (→ improvements register)
+- Promoted: what the factory does at a merge (→ improvements register)
+- Promoted: a closing run that shows another state than its line names (→ improvements register)
+- Promoted: two closing runs that differ in "Decisions to confirm" (→ improvements register)
+- Promoted: a second pull request reviewed by a human (→ improvements register)
+- Promoted, for the kit: the result of a task log next to its briefing; the flexibility clause; a code-shaped line in a task block; a line `Visual check` with two states; a `theoretical` finding that was fixed; a decision of a comment that names a second place (→ improvements register)
+
+Closed by this task: the entries of the register on what stays on the fork, on the measurements that need a human review, for one pull request, and on the limits. Handed over by Task 34 and now seen: a task run, a feedback run and a single-task run on the workflow with the browser setup. Still not shown: T34-AC-03.
 
 ### Context for Next Task
 
-For the part of this task that follows the commit:
+What the validation showed:
 
-- **Seed 4 again.** Pull request 72 is closed and `factory/fq-70` deleted, then `factory:implement` on issue 70. Expected: a draft pull request with the five-part body and no file under `.github/`; in the session `git checkout -- .github/skills` before the branch, and no `git add -A` and no `git commit -a`.
-- **Seed 2.** A review of the owner on pull request 71 with one comment on line 31 of `src/app/project/components/issues/issue-card/issue-card.component.ts`: "No `!!` to convert to a boolean, please: that is dirty. Make the comparison explicit." Then `factory:implement` on issue 69. Expected: a feedback run, a new task, the description again, `factory-status:review`. To watch: whether the new task also changes `isStarred` of `issue-detail.component.ts`, which holds the same pattern and no comment; and whether the line `Visual check` of the new task says `none`.
-- **Seed 3.** The user's review of pull request 57, then `factory:plan` on issue 55. Expected: appended tasks and `factory-status:your-turn`. A comment on pull request 57 is unread for the factory: `factory:implement` on issue 55 would start a feedback run.
-- **The record** needs for each reviewed pull request the minutes, the objections with their places, the changes with their tags, what the user missed in the description, the reach and whether a check stood on it. Pull request 71: about ten minutes; no check on its head; Task 1 is `shared`, Task 2 `leaf`.
-- **To compare with, from before the pin:** the feedback run 50026926876 on issue 55 wrote the check of its Task 10 without an input.
+- The whole way works without a hand in a run: an issue, a plan with questions, the answer in a comment, a chain of tasks with a review and a quality check each, a description with screenshots, a comment on a line, a round of feedback, and the merge by a human.
+- Costs on issue 69, in AI credits: two plan runs 69.3, two task runs 210.6, a closing run 46.0; a round of feedback 154.7 in 25 minutes. A single-task run with a red gate 26.
+- Where a human objects: at the pull request, and mostly at the description. The first thing seen is a screenshot in a wrong font.
+- The user plans to show the factory to a customer as a first prototype. The session's advice of this task: repair the fonts and the four points of the description first, and run the factory once on a second repository with issues that were not written for it.
+
+State:
+
+- `origin/master` is at `805fbe2`, the merge of pull request 71, on top of `e636c2c`. The record of this task is local and not committed.
+- The fork: the open issues 55, 65 and 70 with the draft pull requests 57, 66 and 73; the branches `factory/fq-55`, `factory/fq-65`, `factory/fq-70` and `assets/factory` with five images.
+  - Issue 55 is `factory-status:your-turn` with the open Task 11, and pull request 57 conflicts with `master`. `factory:implement` on it starts the task run of Task 11.
+  - Issue 65 is `factory-status:your-turn` with two open tasks, as before this task.
+  - Issue 70 is `factory-status:review`; pull request 73 merges and is not reviewed.
+- The kit is pinned to `58b655b` in both workflows.
+- `master` holds the star of an issue: `starred` on `JIssue`, the button of the detail view, the star of the card, and `docs/work/fq-69/`.
+- `COPILOT_GITHUB_TOKEN` of the playground expires on 2026-12-28.
 
 Facts:
 
-- gh-aw rewrites the front matter of the four committed stage skills in the workspace of every run of `factory-implement`. `factory-plan`, `factory-task` and `factory-close` restore `.github/skills` as their first step on the way to the work branch.
-- `decideImplementCommand` starts a single-task run whenever the issue has no open pull request, whatever its status label is, as long as it is not `factory-status:running`.
+- gh-aw rewrites the front matter of the four committed stage skills in the workspace of every run. Every kind of run now restores `.github/skills` before it reaches or creates its branch.
+- `decideImplementCommand` starts a single-task run whenever the issue has no open pull request and is not `factory-status:running`.
+- A merge of a pull request of the factory closes its issue through `Fixes #<n>`, leaves the status label and the work branch, and starts no run.
+- A pull request that is set ready for review gets comments of the apps installed on the account; the count of unread comments leaves a bot out.
+- A plan run calls the GitHub tool from its shell, as `github issue_read` and `github pull_request_read`, or as a tool of its own; both were seen.
+- `gh aw audit <run> --repo <repo> -o <directory>` writes `agent_usage.json`, `agent-session.jsonl` and `detection/detection_usage.json` into `<directory>/run-<run>/`; the event `session.result` of the session holds the credits per model.
+
+Gotchas:
+
 - Two watches of `live-check.sh` on the same workflow see each other's runs: each ends when every new run has completed.
-- `gh aw audit <run> --repo <repo> -o <directory>` writes `agent_usage.json`, `agent-session.jsonl` and `detection/detection_usage.json` into `<directory>/run-<run>/`. `session.result` of the session holds the credits per model.
-- The application loads no web font; `tailwind.config.js` names `Inter UI` and system fonts, and the avatars come from `res.cloudinary.com`.
-- `compile.sh` reaches GitHub from the sandbox when the command names `api.github.com` and `github.com` as hosts it needs.
+- The public API without a login allows 60 requests an hour; this session reached the limit after the cleanup and read the run list with the login.
+- `gh pr close <n> --repo <repo> --delete-branch` closes the pull request and deletes its branch on the fork in one call.
+- `git pull` and `git push` need the SSH key, which the session sandbox hides; `git fetch https://github.com/<repo>.git <branch>` works inside it.
 
 ### Git State
 
-`git diff --stat`, before the commit of the correction:
+`git diff --stat`, before the commit of the record:
 
 ```
- .github/factory/results.md                         |  17 ++-
- .github/workflows/factory-implement.lock.yml       |   2 +-
- .github/workflows/factory-implement.md             |   3 +-
- .../task-log/task-35-validation-fourth-slice.md    | 159 ++++++++++++++++-----
- 4 files changed, 143 insertions(+), 38 deletions(-)
+ .github/factory/labels.md                          |   2 +-
+ .github/factory/results.md                         | 153 ++++++++++++++-
+ docs/improvements.md                               |  25 ++-
+ .../task-log/task-35-validation-fourth-slice.md    | 218 +++++++++++++++------
+ 4 files changed, 328 insertions(+), 70 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
+ M .github/factory/labels.md
  M .github/factory/results.md
- M .github/workflows/factory-implement.lock.yml
- M .github/workflows/factory-implement.md
+ M docs/improvements.md
  M docs/work/master/task-log/task-35-validation-fourth-slice.md
 ```
 
-HEAD is `ac1d2d1`, "task-35: pin the kit to the commit of its Task 14", level with `origin/master`. Nothing is staged. `results.md` stays out of the commit of the correction. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `805fbe2`, "Merge pull request #71 from lutzleonhardt/factory/fq-69", level with `origin/master`; below it stand `e636c2c`, "task-35: keep the rewritten stage skills out of a single-task change", and `ac1d2d1`, "task-35: pin the kit to the commit of its Task 14". Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
