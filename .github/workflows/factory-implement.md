@@ -353,8 +353,9 @@ The link to the issue is ${{ github.server_url }}/${{ github.repository }}/issue
 
 ### Where the work goes
 
+- Run `git checkout -- .github/skills` before you create the branch: the workflow has rewritten skill files there, and they are no part of the change.
 - Create the branch `factory/fq-${{ github.event.issue.number }}` from the checked-out commit and commit the change there. Use no other branch.
-- Commit only the files of the change.
+- Commit only the files of the change, each staged by its name: no `git add -A` and no `git commit -a`. Never stage a file under `.github/`.
 - Keep the gate log and every other temporary file under `/tmp/gh-aw/agent/`.
 
 ### Handing over
