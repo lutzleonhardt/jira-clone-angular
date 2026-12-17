@@ -38,3 +38,12 @@
 - Task 1-9: kept as closed.
 - Task 10: added; the board card shows the time remaining (PD-05).
 - No AC text changed.
+
+## 2026-12-17: amended
+
+- Run: https://github.com/lutzleonhardt/jira-clone-angular/actions/runs/50179095700
+- Own decisions: none
+- Not planned: the resolved thread on the card (estimate in bold) was left out as closed.
+- Task 1-10: kept as closed.
+- Task 11: added; the "Time tracking" section becomes a real button (PD-06).
+- No AC text changed.

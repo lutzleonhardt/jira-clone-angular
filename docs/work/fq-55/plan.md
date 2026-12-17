@@ -27,6 +27,8 @@ Facts shared by all tasks:
 - **PD-03** — 2026-12-16 — An estimate of 0 counts as no estimate in the "Time tracking" section as well: the right text is empty when there is no remaining time, as on the board card. A remaining time still wins over it. Tasks: 8. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769
 - **PD-04** — 2026-12-16 — The Cancel button of the time tracking dialog gets the class `btn-empty` without quotes, as the Done button passes its class. Tasks: 9. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503
 - **PD-05** — 2026-12-17 — The board card also shows the time remaining, after the estimate and in the same style, as "<n>h remaining"; it shows it whenever the issue has a remaining time, a remaining time of 0 included, and nothing without one. Tasks: 10. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4960366580
+- **PD-06** — 2026-12-17 — The "Time tracking" section of the detail view is a real `<button type="button">` instead of a `div` with `role="button"`, so that it opens the dialog on Enter and on Space; its look stays the same. Tasks: 11. From: https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4970466328
+
 
 ## Open questions
 
@@ -286,6 +288,26 @@ In `IssueCardComponent` (`issue-card.component.ts` and `.html`) show the time re
 
 - `estimateText` returns an empty string for an estimate of 0; the remaining time must not follow that rule.
 
+## Task 11: Make the "Time tracking" section a real button
+
+**Instructions**
+
+In the template of `IssueTimeTrackingComponent` the clickable section is a `div` with `role="button"`, `tabindex="0"` and `(keydown.enter)`, so it opens the dialog on Enter only. Replace that `div` with a `<button type="button">` that keeps the inner content (heading, bar, texts) and emits `clicked` on click; Enter and Space then work through the native button behavior, so drop `role`, `tabindex` and the `keydown.enter` handler. Keep the look unchanged: the button spans the full width, has no border, no background and no padding of its own, aligns its text left, keeps `mt-3` and the pointer cursor, and inherits the font. Inner content must stay valid inside a button (use `span` elements with block display instead of `div` where needed). Update the existing spec cases of the component to the new element and add one that a click on the button emits `clicked`.
+
+**Acceptance**
+
+- T11-AC-01 — The section is a native button of type "button" that emits `clicked` when clicked.
+- T11-AC-02 — The section no longer has `role="button"` or a Enter-only key handler.
+- T11-AC-03 — The bar fill, the left text and the right text are shown as before.
+
+**Quick functional check** — Run `npx vitest run src/app/project/components/issues/issue-time-tracking/issue-time-tracking.component.spec.ts`; all pass.
+
+**Visual check** — `/project/board`, open an issue: the "Time tracking" section looks as before and a Tab to it followed by Space opens the dialog.
+
+**Key Locations**
+
+- `src/app/project/components/issues/issue-time-tracking/issue-time-tracking.component.html` (line 1, the `div` with `role="button"`), `.scss` (`:host`) and `.spec.ts`
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — An estimate saved in the detail view appears as "(n)h" on the board card and drives the right text "(n)h estimated" of the section when no remaining time is set. **Touches:** T2, T3, T5.
@@ -298,3 +320,4 @@ In `IssueCardComponent` (`issue-card.component.ts` and `.html`) show the time re
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#pullrequestreview-6382149769 — 2026-12-16 — PD-03, Task 8
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4954719503 — 2026-12-16 — PD-04, Task 9
 - https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4960366580 — 2026-12-17 — PD-05, Task 10
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/57#discussion_r4970466328 — 2026-12-17 — PD-06, Task 11
