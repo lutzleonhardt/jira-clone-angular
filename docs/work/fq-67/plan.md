@@ -42,3 +42,4 @@ Append the line `line one` to the file `docs/work/fq-67/notes.txt`. Create the f
 ## Comments read
 
 - https://github.com/lutzleonhardt/jira-clone-angular/issues/67#issuecomment-7801183842 — 2026-12-17 — PD-01, Task 1
+- https://github.com/lutzleonhardt/jira-clone-angular/pull/68#issuecomment-7801738963 — 2026-12-17 — no change: thanks, wants nothing
