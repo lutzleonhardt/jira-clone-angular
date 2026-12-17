@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { JIssue } from '@trungk18/interface/issue';
+import { IssueStatus, JIssue } from '@trungk18/interface/issue';
+import { ProjectService } from '@trungk18/project/state/project/project.service';
 import { ProjectQuery } from '@trungk18/project/state/project/project.query';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { IssueDeleteModalComponent } from '../issue-delete-modal/issue-delete-modal.component';
@@ -30,7 +31,26 @@ export class IssueDetailComponent{
   @Output() onOpenIssue = new EventEmitter<string>();
   @Output() onDelete = new EventEmitter<DeleteIssueModel>();
 
-  constructor(public projectQuery: ProjectQuery, private _modalService: NzModalService) {}
+  constructor(
+    public projectQuery: ProjectQuery,
+    private _modalService: NzModalService,
+    private _projectService: ProjectService
+  ) {}
+
+  get canStar() {
+    return this.issue.status !== IssueStatus.DONE;
+  }
+
+  get isStarred() {
+    return this.issue.starred === true;
+  }
+
+  toggleStar() {
+    this._projectService.updateIssue({
+      ...this.issue,
+      starred: !this.issue.starred
+    });
+  }
 
   openDeleteIssueModal() {
     this._modalService.create({

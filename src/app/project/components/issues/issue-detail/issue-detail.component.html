@@ -11,6 +11,14 @@
           Give Feedback
         </j-button>
       </a>
+      @if (canStar) {
+        <j-button icon="star"
+          className="btn-empty"
+          [class.star-active]="isStarred"
+          [isActive]="isStarred"
+          (click)="toggleStar()">
+        </j-button>
+      }
       <j-button icon="trash"
         [className]="'btn-empty'"
         (click)="openDeleteIssueModal()">

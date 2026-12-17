@@ -20,6 +20,13 @@
         <span [class.ml-3]="assignees?.length" class="uppercase">
           {{issue.type}}-{{issue.id}}
         </span>
+        @if (showStar) {
+          <svg-icon class="ml-1 star-icon"
+            name="star"
+            [size]="14"
+            [style.color]="'#ecc94b'">
+          </svg-icon>
+        }
       </div>
       <div class="flex items-center">
         <svg-icon class="mr-1 text-textMedium"
