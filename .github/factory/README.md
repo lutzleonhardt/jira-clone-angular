@@ -83,6 +83,8 @@ A plan run reads no comment of the factory and a task run no comment at all, so 
 
 `factory:plan` and `factory:implement` are commands, set by a human. `factory-status:running`, `factory-status:your-turn`, `factory-status:blocked` and `factory-status:review` show where the issue stands and are set by the factory only; an issue carries at most one of them. [`labels.md`](labels.md) describes what each label means, what a command starts, which commands are ignored or rejected and what to do with a stuck label.
 
+![Label flow of the factory: the stations of an issue as boxes, the runs between them, and the command on each arrow a human starts](label-flow.svg)
+
 To retry a blocked issue, apply the command of the blocked run again: `factory:plan` after a plan run, `factory:implement` after any other. A new single-task run replaces the branch of the earlier one; a task run adds to its branch; a closing run writes the title and the description of the pull request again. On an open pull request whose plan has tasks and none open, it depends on whether a comment on the issue or on its pull request is unread: with one, `factory:implement` starts a feedback run and `factory:plan` a plan run; without one, `factory:implement` starts the closing run and `factory:plan` is rejected with a comment. On an open pull request without a plan both commands are rejected; close the pull request to start over.
 
 ## The casefile kit
@@ -149,6 +151,7 @@ The scripts in this directory take the repository as an argument for the same re
 | [`models.md`](models.md) | Which models work as the agent of a run and as its reviewer, in which mode of the engine and on which Copilot plan, as measured. |
 | [`results.md`](results.md) | The real runs of the factory, one row per run: stage, reach, duration, cost in AI credits and outcome. |
 | [`transitions.mjs`](transitions.mjs) | The decision: which run a command starts and which status label stands at the end of a run. |
+| [`label-flow.svg`](label-flow.svg) | The drawing of that decision, shown above and in [`labels.md`](labels.md): stations, runs and commands. It is drawn by hand, so a change of the flow changes it too. |
 | [`transition-run.mjs`](transition-run.mjs), [`github-access.mjs`](github-access.mjs) | What the start and the end job of both workflows call: reads the issue, its pull request and its work branch, writes the labels and comments of the decision, and starts the next run of a chain. |
 | [`run-comments.mjs`](run-comments.mjs) | The wording of the comments a run leaves on its issue. |
 | [`unread-comments.mjs`](unread-comments.mjs) | Counts the unread comments of an issue and of its pull request: those of the owner, a member or a collaborator, and of no bot, whose link the plan does not name. A review counts once it is submitted and has a text, a comment on a line while its thread is not resolved. The start job decides by the count, and the end job of a plan run by the count it gets from the start job. |

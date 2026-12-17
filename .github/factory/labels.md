@@ -13,6 +13,10 @@ A maintainer gives the factory a command by applying a label to an issue. The fa
 
 An issue carries at most one status label.
 
+![Label flow of the factory: the stations of an issue as boxes, the runs between them, and the command on each arrow a human starts](label-flow.svg)
+
+The drawing shows the flow as it is built: where an issue waits, which run a command starts there, and which status label the issue carries. The sections below say the same in tables, row by row.
+
 ## What a command starts
 
 A status label reports and authorizes nothing. What a command starts is read from the issue's work: the open pull request from the branch `factory/fq-<issue>`, and the plan `docs/work/fq-<issue>/plan.md` on that branch. A task of the plan is open while the branch has no commit whose subject starts with `task-<number>:`.
@@ -195,18 +199,6 @@ The outcome is read from the pull request, as the outcome of a task run is read 
 A closing run is no task run. The cap of ten task runs does not hold it back, and a chain that stops at the cap with a task open starts none. A single-task run gets no closing run either: its pull request has no plan.
 
 ## Status of an issue
-
-```mermaid
-flowchart LR
-    idle(["no status label,<br/>or any but running"]) -- "command starts a run" --> running["factory-status:running"]
-    running -- "single-task run: a pull request is open<br/>closing run: its description is on the pull request<br/>plan run: no comment to read, no new commit, no task open" --> review["factory-status:review"]
-    running -- "task run: its task is done: the next task run<br/>starts, or the closing run after the last task<br/>feedback run: the plan has a new commit:<br/>the first task run starts, or the closing run" --> running
-    running -- "tenth task run of a command:<br/>its task is done, a task is open" --> turn["factory-status:your-turn"]
-    running -- "plan run: the plan is on the pull<br/>request, the branch has a new commit,<br/>or no comment to read and a task open" --> turn
-    running -- "the run did not<br/>reach its result" --> blocked["factory-status:blocked"]
-    running -. "command: ignored" .-> running
-    review -. "factory:plan without an unread comment, and both commands<br/>without a plan: rejected while the pull request is open" .-> review
-```
 
 The status at the end of a run is read from the pull request and the work branch, not from a report of the agent. `factory-status:blocked` does not say that the agent failed. It says that the run did not reach its result, a pull request in the case of a single-task run, the commit of its task in the case of a task run, a new commit with the plan in the case of a plan run and of a feedback run, and its description on the pull request in the case of a closing run, and that a human has to act.
 

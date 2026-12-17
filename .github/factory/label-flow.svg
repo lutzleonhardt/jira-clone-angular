@@ -1,0 +1,244 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1030 1176" role="img" aria-labelledby="lf-title lf-desc">
+  <title id="lf-title">Label flow of the factory</title>
+  <desc id="lf-desc">factory:plan on a new issue starts a plan run, after which the plan waits with factory-status:your-turn. factory:implement then starts a chain with factory-status:running: a feedback run while a comment is unread, one task run per open task, and a closing run. The chain ends at a draft pull request that waits for review with factory-status:review, pauses at its cap of ten task runs, or ends blocked. factory:implement on a new issue starts a single-task run, which ends at a pull request without a plan. A human marks a pull request ready and merges it.</desc>
+
+  <!--
+    Drawn by hand. It shows the flow that is built and nothing else: what transitions.mjs decides.
+    The surface is opaque, so the drawing stays legible where the theme of the page and the
+    preference of the viewer differ. Colors: the dark palette, and the light one where the viewer
+    prefers light.
+  -->
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
+    .nm, .lb, .m { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+    .nt { font-size: 14px; font-weight: 600; }
+    .ns, .et { font-size: 12px; }
+    .ey { font-size: 12px; font-weight: 500; }
+    .nm, .lb, .m { font-size: 11.5px; font-weight: 500; }
+    .kt { font-size: 12.5px; }
+
+    .surface, .rule { stroke-width: 1; }
+    .n-you rect, .n-run rect, .n-stop rect, .n-done rect { stroke-width: 1.5; }
+    .chain { fill-opacity: 0.06; stroke-opacity: 0.7; stroke-width: 1.2; }
+    .pill { stroke-width: 1; }
+    .e-you { stroke-width: 1.6; fill: none; }
+    .e-sys { stroke-width: 1.4; fill: none; stroke-dasharray: 5 4; }
+    .redo-arc { stroke-width: 1.5; fill: none; }
+
+    .surface { fill: #19212a; stroke: #2d3743; }
+    .rule { stroke: #2d3743; }
+    .n-you rect { fill: #162e48; stroke: #5aa2ee; }
+    .n-run rect { fill: #38300f; stroke: #d6ae17; }
+    .n-stop rect { fill: #42200f; stroke: #f0683c; }
+    .n-done rect { fill: #133417; stroke: #3fbf4a; }
+    .chain { fill: #d6ae17; stroke: #d6ae17; }
+    .nt { fill: #e4e9ef; }
+    .ns, .nm, .et, .kt { fill: #9ba7b5; }
+    .lb, .ey { fill: #93c4f8; }
+    .pill { fill: #19212a; stroke: #5aa2ee; }
+    .mask { fill: #19212a; }
+    .e-you, .redo-arc { stroke: #5aa2ee; }
+    .e-sys { stroke: #9ba7b5; }
+    .ah-you, .redo-head { fill: #5aa2ee; }
+    .ah-sys { fill: #9ba7b5; }
+
+    @media (prefers-color-scheme: light) {
+      .surface { fill: #ffffff; stroke: #d3d9e1; }
+      .rule { stroke: #d3d9e1; }
+      .n-you rect { fill: #e6f0fb; stroke: #1d76db; }
+      .n-run rect { fill: #fdf4cc; stroke: #b08900; }
+      .n-stop rect { fill: #fde8e0; stroke: #d93f0b; }
+      .n-done rect { fill: #e2f4e4; stroke: #0e8a16; }
+      .chain { fill: #b08900; stroke: #b08900; }
+      .nt { fill: #17202a; }
+      .ns, .nm, .et, .kt { fill: #55606d; }
+      .lb, .ey { fill: #0e559f; }
+      .pill { fill: #ffffff; stroke: #1d76db; }
+      .mask { fill: #ffffff; }
+      .e-you, .redo-arc { stroke: #1d76db; }
+      .e-sys { stroke: #55606d; }
+      .ah-you, .redo-head { fill: #1d76db; }
+      .ah-sys { fill: #55606d; }
+    }
+  </style>
+
+  <defs>
+    <marker id="ah-you" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-you" d="M0 0 L10 5 L0 10 z"/></marker>
+    <marker id="ah-sys" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah-sys" d="M0 0 L10 5 L0 10 z"/></marker>
+    <g id="redo"><path class="redo-arc" d="M5 0 A5 5 0 1 1 0 -5"/><polygon class="redo-head" points="0,-8.2 4.6,-5 0,-1.8"/></g>
+  </defs>
+
+  <rect class="surface" x="0.5" y="0.5" width="1029" height="1175" rx="10"/>
+
+  <!-- the chain: the runs of one factory:implement -->
+  <rect class="chain" x="340" y="332" width="300" height="348" rx="10"/>
+  <text class="nt" x="356" y="355">Chain</text>
+  <text class="nm" x="624" y="355" text-anchor="end">factory-status:running</text>
+
+  <!-- edges of the plan path -->
+  <path class="e-you" marker-end="url(#ah-you)" d="M490 76 V121"/>
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M490 174 V219"/>
+  <path class="e-you" marker-end="url(#ah-you)" d="M490 286 V331"/>
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M490 434 V467"/>
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M490 564 V597"/>
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M490 664 V749"/>
+  <path class="e-you" marker-end="url(#ah-you)" d="M490 816 V861"/>
+
+  <!-- the next task run of a chain -->
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M370 494 H362 Q354 494 354 502 V530 Q354 538 362 538 H369"/>
+
+  <!-- from a finished pull request back into the chain -->
+  <path class="e-you" marker-end="url(#ah-you)" d="M420 750 V681"/>
+
+  <!-- the single-task path -->
+  <path class="e-you" marker-end="url(#ah-you)" d="M370 50 H127 Q119 50 119 58 V121"/>
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M119 226 V271"/>
+  <path class="e-you" marker-end="url(#ah-you)" d="M119 354 V873 Q119 881 127 881 H404"/>
+
+  <!-- paused at the cap -->
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M610 492 H809"/>
+  <path class="e-you" marker-end="url(#ah-you)" d="M810 524 H641"/>
+
+  <!-- blocked -->
+  <path class="e-sys" marker-end="url(#ah-sys)" d="M640 576 H809"/>
+  <path class="e-you" marker-end="url(#ah-you)" d="M810 608 H641"/>
+
+  <!-- nodes of the plan path -->
+  <g class="n-you"><rect x="370" y="24" width="240" height="52" rx="8"/>
+    <text class="nt" x="490" y="46" text-anchor="middle">New issue</text>
+    <text class="ns" x="490" y="64" text-anchor="middle">no pull request, no status label</text></g>
+
+  <g class="n-run"><rect x="370" y="122" width="240" height="52" rx="8"/>
+    <text class="nt" x="490" y="144" text-anchor="middle">Plan run</text>
+    <text class="ns" x="490" y="162" text-anchor="middle">plan.md in a draft pull request</text></g>
+
+  <g class="n-you"><rect x="370" y="220" width="240" height="66" rx="8"/>
+    <text class="nt" x="490" y="242" text-anchor="middle">Plan waits</text>
+    <text class="ns" x="490" y="259" text-anchor="middle">the plan has open tasks</text>
+    <text class="nm" x="490" y="275" text-anchor="middle">factory-status:your-turn</text>
+    <use href="#redo" x="592" y="238"/></g>
+
+  <g class="n-run"><rect x="370" y="368" width="240" height="66" rx="8"/>
+    <text class="nt" x="490" y="390" text-anchor="middle">Feedback run</text>
+    <text class="ns" x="490" y="407" text-anchor="middle">only while a comment is unread:</text>
+    <text class="ns" x="490" y="422" text-anchor="middle">works the comments into the plan</text></g>
+
+  <g class="n-run"><rect x="370" y="468" width="240" height="96" rx="8"/>
+    <text class="nt" x="490" y="491" text-anchor="middle">Task run</text>
+    <text class="ns" x="490" y="510" text-anchor="middle">one run per open task:</text>
+    <text class="ns" x="490" y="526" text-anchor="middle">brief, implement, gate,</text>
+    <text class="ns" x="490" y="542" text-anchor="middle">review, quality check, commit</text></g>
+
+  <g class="n-run"><rect x="370" y="598" width="240" height="66" rx="8"/>
+    <text class="nt" x="490" y="620" text-anchor="middle">Closing run</text>
+    <text class="ns" x="490" y="637" text-anchor="middle">title and description of the</text>
+    <text class="ns" x="490" y="652" text-anchor="middle">pull request, screenshots</text></g>
+
+  <g class="n-you"><rect x="370" y="750" width="240" height="66" rx="8"/>
+    <text class="nt" x="490" y="772" text-anchor="middle">Waits for review</text>
+    <text class="ns" x="490" y="789" text-anchor="middle">draft pull request, tasks done</text>
+    <text class="nm" x="490" y="805" text-anchor="middle">factory-status:review</text>
+    <use href="#redo" x="592" y="768"/></g>
+
+  <g class="n-done"><rect x="405" y="862" width="170" height="38" rx="19"/>
+    <text class="nt" x="490" y="886" text-anchor="middle">Merged</text></g>
+
+  <!-- nodes of the single-task path -->
+  <g class="n-run"><rect x="16" y="122" width="206" height="104" rx="8"/>
+    <text class="nt" x="119" y="144" text-anchor="middle">Single-task run</text>
+    <text class="ns" x="119" y="163" text-anchor="middle">implement, test, gate,</text>
+    <text class="ns" x="119" y="178" text-anchor="middle">draft pull request</text>
+    <text class="ns" x="119" y="197" text-anchor="middle">no review, no quality check,</text>
+    <text class="ns" x="119" y="212" text-anchor="middle">no closing run</text></g>
+
+  <g class="n-you"><rect x="16" y="272" width="206" height="82" rx="8"/>
+    <text class="nt" x="119" y="294" text-anchor="middle">Waits for review</text>
+    <text class="ns" x="119" y="311" text-anchor="middle">pull request without a plan</text>
+    <text class="nm" x="119" y="327" text-anchor="middle">factory-status:review</text>
+    <text class="ns" x="119" y="343" text-anchor="middle">both commands are rejected</text></g>
+
+  <!-- nodes next to the chain -->
+  <g class="n-you"><rect x="810" y="476" width="200" height="66" rx="8"/>
+    <text class="nt" x="910" y="498" text-anchor="middle">Paused at the cap</text>
+    <text class="nm" x="910" y="515" text-anchor="middle">factory-status:your-turn</text>
+    <text class="ns" x="910" y="531" text-anchor="middle">a task is still open</text>
+    <use href="#redo" x="992" y="494"/></g>
+
+  <g class="n-stop"><rect x="810" y="560" width="200" height="66" rx="8"/>
+    <text class="nt" x="910" y="582" text-anchor="middle">Blocked</text>
+    <text class="nm" x="910" y="599" text-anchor="middle">factory-status:blocked</text>
+    <text class="ns" x="910" y="615" text-anchor="middle">the same command retries</text>
+    <use href="#redo" x="992" y="578"/></g>
+
+  <!-- commands on the edges a human starts -->
+  <rect class="pill" x="506" y="88" width="101" height="20" rx="10"/>
+  <text class="lb" x="556.5" y="102" text-anchor="middle">factory:plan</text>
+
+  <rect class="pill" x="506" y="298" width="136" height="20" rx="10"/>
+  <text class="lb" x="574" y="312" text-anchor="middle">factory:implement</text>
+  <text class="et" x="652" y="312">approves the plan</text>
+
+  <rect class="pill" x="177" y="40" width="136" height="20" rx="10"/>
+  <text class="lb" x="245" y="54" text-anchor="middle">factory:implement</text>
+  <text class="et" x="245" y="77" text-anchor="middle">small and clear: one task, no plan</text>
+
+  <rect class="pill" x="272" y="705" width="136" height="20" rx="10"/>
+  <text class="lb" x="340" y="719" text-anchor="middle">factory:implement</text>
+
+  <rect class="pill" x="657" y="514" width="136" height="20" rx="10"/>
+  <text class="lb" x="725" y="528" text-anchor="middle">factory:implement</text>
+
+  <rect class="pill" x="657" y="598" width="136" height="20" rx="10"/>
+  <text class="lb" x="725" y="612" text-anchor="middle">factory:implement</text>
+
+  <!-- notes on the edges of the factory -->
+  <rect class="mask" x="673" y="484" width="104" height="16"/>
+  <text class="et" x="725" y="496" text-anchor="middle">tenth task run</text>
+
+  <rect class="mask" x="663" y="568" width="124" height="16"/>
+  <text class="et" x="725" y="580" text-anchor="middle">result not reached</text>
+
+  <text class="et" x="330" y="520" text-anchor="end">next open task</text>
+  <text class="et" x="506" y="585">after the last task</text>
+  <text class="et" x="506" y="720">description written</text>
+  <text class="ey" x="506" y="843">you mark it ready, review and merge</text>
+  <text class="ey" x="135" y="872">you review and merge</text>
+
+  <text class="et" x="590" y="877"><tspan class="m">factory-status:review</tspan> stays on the issue</text>
+  <text class="et" x="590" y="892">and means nothing for the next command</text>
+
+  <!-- key -->
+  <path class="rule" d="M0 924 H1030"/>
+
+  <path class="e-you" d="M24 950 H50"/><path class="ah-you" d="M49 946 L56 950 L49 954 z"/>
+  <text class="kt" x="70" y="954">You set a label.</text>
+  <text class="kt" x="70" y="971">The run removes it again.</text>
+
+  <path class="e-sys" d="M360 950 H386"/><path class="ah-sys" d="M385 946 L392 950 L385 954 z"/>
+  <text class="kt" x="406" y="954">The factory moves on by itself,</text>
+  <text class="kt" x="406" y="971">at the end of a run.</text>
+
+  <g class="n-you"><rect x="698" y="942" width="30" height="14" rx="4"/></g>
+  <text class="kt" x="742" y="954">Waits for you.</text>
+
+  <g class="n-run"><rect x="26" y="992" width="30" height="14" rx="4"/></g>
+  <text class="kt" x="70" y="1004">A run is working. The issue carries</text>
+  <text class="kt" x="70" y="1021"><tspan class="m">factory-status:running</tspan>, and a</text>
+  <text class="kt" x="70" y="1038">command set now is ignored.</text>
+
+  <g class="n-stop"><rect x="362" y="992" width="30" height="14" rx="4"/></g>
+  <text class="kt" x="406" y="1004">Stopped. A comment on the issue</text>
+  <text class="kt" x="406" y="1021">links the run log.</text>
+
+  <use href="#redo" x="713" y="1001"/>
+  <text class="kt" x="742" y="1004">Not satisfied? Comment, then set</text>
+  <text class="kt" x="742" y="1021"><tspan class="m">factory:plan</tspan> to read the changed</text>
+  <text class="kt" x="742" y="1038">plan first, or <tspan class="m">factory:implement</tspan></text>
+  <text class="kt" x="742" y="1055">to run it through.</text>
+
+  <text class="kt" x="24" y="1090">The boxes are stations, not labels: Plan waits and Paused at the cap both carry <tspan class="m">factory-status:your-turn</tspan>,</text>
+  <text class="kt" x="24" y="1107">and the latest comment of the factory says which one it is.</text>
+  <text class="kt" x="24" y="1129">Not drawn: a plan run and a single-task run can end in Blocked too. A command the factory rejects changes no label and gets</text>
+  <text class="kt" x="24" y="1146">a comment: <tspan class="m">factory:plan</tspan> on a plan without an open task and <tspan class="m">factory:implement</tspan> on a plan that names no task, each while</text>
+  <text class="kt" x="24" y="1163">no comment is unread.</text>
+</svg>
