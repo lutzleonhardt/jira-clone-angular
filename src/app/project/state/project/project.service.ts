@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { arrayRemove, arrayUpsert, setLoading } from '@datorama/akita';
 import { JComment } from '@trungk18/interface/comment';
-import { JIssue } from '@trungk18/interface/issue';
+import { IssueStatus, JIssue } from '@trungk18/interface/issue';
 import { JProject } from '@trungk18/interface/project';
 import { DateUtil } from '@trungk18/project/utils/date';
 import { of } from 'rxjs';
@@ -52,8 +52,9 @@ export class ProjectService {
 
   updateIssue(issue: JIssue) {
     issue.updatedAt = DateUtil.getNow();
+    const stored = issue.status === IssueStatus.DONE ? { ...issue, starred: false } : issue;
     this._store.update((state) => {
-      const issues = arrayUpsert(state.issues, issue.id, issue);
+      const issues = arrayUpsert(state.issues, issue.id, stored);
       return {
         ...state,
         issues
