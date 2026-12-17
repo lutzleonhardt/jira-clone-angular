@@ -1,0 +1,15 @@
+<div class="mt-3 cursor-pointer"
+     role="button"
+     tabindex="0"
+     (click)="onClick()"
+     (keydown.enter)="onClick()">
+  <div class="text-13 font-medium uppercase text-textMedium mb-1">Time tracking</div>
+  <div class="h-2 w-full rounded bg-backgroundMedium overflow-hidden">
+    <div class="time-tracking-fill h-2 bg-textLink"
+         [style.width.%]="tracking.fillPercent"></div>
+  </div>
+  <div class="flex justify-between mt-1 text-13 text-textMedium">
+    <span class="time-tracking-left">{{ tracking.leftText }}</span>
+    <span class="time-tracking-right">{{ tracking.rightText }}</span>
+  </div>
+</div>

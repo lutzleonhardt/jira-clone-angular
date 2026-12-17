@@ -1,0 +1,15 @@
+<div class="mt-3">
+  <label class="text-13 font-medium uppercase text-textMedium block mb-1"
+         for="issue-estimate">Original estimate (hours)</label>
+  <input id="issue-estimate"
+         class="form-input w-full"
+         [class.invalid]="invalid"
+         type="number"
+         min="0"
+         step="1"
+         [formControl]="estimateControl"
+         (blur)="onBlur(estimateInput)" #estimateInput />
+  @if (invalid) {
+    <div class="text-13 text-red-600">Enter a whole number that is not negative, or nothing.</div>
+  }
+</div>

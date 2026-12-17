@@ -1,4 +1,5 @@
 import {IssueDetailComponent} from '@trungk18/project/components/issues/issue-detail/issue-detail.component';
+import {IssueTimeTrackingModalComponent} from '@trungk18/project/components/issues/issue-time-tracking-modal/issue-time-tracking-modal.component';
 import {IssuePriority, IssueStatus, IssueType} from '@trungk18/interface/issue';
 
 describe('IssueDetailComponent', () => {
@@ -38,6 +39,16 @@ describe('IssueDetailComponent', () => {
   it('should be able to open Delete Issue Modal', () => {
     component.openDeleteIssueModal();
     expect(nzModalService.create).toHaveBeenCalled();
+  });
+  it('opens the time tracking dialog with the issue', () => {
+    nzModalService.create.mockClear();
+    component.openTimeTrackingModal();
+    expect(nzModalService.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        nzContent: IssueTimeTrackingModalComponent,
+        nzData: { issue: component.issue }
+      })
+    );
   });
   it('should be able to close Modal', () => {
     vi.spyOn(component.onClosed, 'emit');
