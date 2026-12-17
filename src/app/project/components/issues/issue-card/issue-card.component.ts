@@ -1,6 +1,6 @@
 import {Component, Input, OnChanges, OnInit, SimpleChanges} from '@angular/core';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
-import { JIssue } from '@trungk18/interface/issue';
+import { IssueStatus, JIssue } from '@trungk18/interface/issue';
 import { IssuePriorityIcon } from '@trungk18/interface/issue-priority-icon';
 import { JUser } from '@trungk18/interface/user';
 import { ProjectQuery } from '@trungk18/project/state/project/project.query';
@@ -26,6 +26,10 @@ export class IssueCardComponent implements OnChanges, OnInit {
   priorityIcon: IssuePriorityIcon;
 
   constructor(private _projectQuery: ProjectQuery, private _modalService: NzModalService) {}
+
+  get showStar(): boolean {
+    return !!this.issue.starred && this.issue.status !== IssueStatus.DONE;
+  }
 
   ngOnInit(): void {
     this._projectQuery.users$.pipe(untilDestroyed(this)).subscribe((users) => {
