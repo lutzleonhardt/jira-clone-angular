@@ -135,6 +135,19 @@ Made by the session:
 - **A count of the log of `e636c2c` is corrected:** it spoke of nine objections, and the review holds eight and one question.
 - **No further correction is recorded:** no review ran after `e636c2c`, and the user corrected nothing that had been built.
 
+— session 2026-12-18, after the commit `cf62fc1`
+
+Decided by the user:
+
+- **The demo video shows issue 69 and pull request 71 as they are,** and no new run: the chain ran clean, and a second run of the same issue would not be the same. Rejected: a revert of the merge on `master` with the issue created anew, which the session had proposed first, and another issue.
+- **For the video, two comments of bots on pull request 71 were deleted and `factory/fq-69` was pushed again at `cac32f2`,** with one go-ahead. Three comments of the factory on issue 69 link the plan by the name of that branch, and the links answered 404 since the cleanup of this task had deleted it.
+- **A point for the register:** the status label of a merged issue should not stay `factory-status:review`. The session's advice is to take the label away at a merge and to add no fifth one; nothing of it is built. For the video the owner took the label from the closed issue 69 by hand; the issue carries no label now.
+
+Made by the session:
+
+- **The branch came back by a push of its last commit.** The call of the API that creates a reference answered 404.
+- **The record of the merge stays as written.** It says what the merge left, and the two deletions and the branch are changes of the day after.
+
 ### Review Focus
 
 - **Behavior claims:**
@@ -164,6 +177,7 @@ Made by the session:
   - The comment on pull request 57 stands under the owner's login and was written by the session.
   - Issue 55 is `factory-status:your-turn` with one open task, and its pull request 57 conflicts with `master`.
   - `docs/improvements.md`: 15 entries added, two extended, three closed.
+  - After the record, for the demo video: two comments of bots on pull request 71 are deleted, and `factory/fq-69` exists again at `cac32f2`.
 - **Read next:**
   - `.github/factory/results.md`, "The first human review" — the record of the one review this page rests on, and the part on pull request 57, which says that no human read it.
   - `.github/factory/results.md`, "The questions of the fourth slice" — each answer says that it rests on one pull request; the links have to lead to the runs that show it.
@@ -264,6 +278,12 @@ Not tested: how GitHub renders the results file; the code of the pull requests 5
 
 Temporary probes: none in the tree. The script that reads the figures of an audited run, the artifacts of the eleven runs, the four images and the texts of the seeds and comments are in the temporary directory of the session.
 
+— session 2026-12-18, after the commit `cf62fc1`
+
+- The link of the plan in the comments of issue 69, `…/blob/factory/fq-69/docs/work/fq-69/plan.md`, fetched without a login: 404 before the push of the branch, 200 half a minute after it. Three comments of the issue hold that link.
+- The comments 7823818561 of `qodo-code-review[bot]` and 7823820472 of `chatgpt-codex-connector[bot]` on pull request 71 were read and then deleted; the comments of the pull request are those of `github-actions[bot]` alone.
+- `casefile check` → `no checks in …/docs/checks`, exit 0. No file of the factory changed after `cf62fc1`.
+
 ### Acceptance Coverage
 
 - **T35-AC-01** — partial: verified by script against the run list of the fork. Each of the eleven real runs of this task is a row, and of the 42 runs since Task 24 that were not skipped, 39 are rows and three are named in the text. No automated test.
@@ -304,8 +324,8 @@ What the validation showed:
 
 State:
 
-- `origin/master` is at `805fbe2`, the merge of pull request 71, on top of `e636c2c`. The record of this task is local and not committed.
-- The fork: the open issues 55, 65 and 70 with the draft pull requests 57, 66 and 73; the branches `factory/fq-55`, `factory/fq-65`, `factory/fq-70` and `assets/factory` with five images.
+- `origin/master` is at `cf62fc1`, the record of this task, on top of `805fbe2`, the merge of pull request 71.
+- The fork: the open issues 55, 65 and 70 with the draft pull requests 57, 66 and 73; the branches `factory/fq-55`, `factory/fq-65`, `factory/fq-70` and `assets/factory` with five images; and since 2026-12-18 again `factory/fq-69` at `cac32f2`, which the links of the plan in the comments of issue 69 need.
   - Issue 55 is `factory-status:your-turn` with the open Task 11, and pull request 57 conflicts with `master`. `factory:implement` on it starts the task run of Task 11.
   - Issue 65 is `factory-status:your-turn` with two open tasks, as before this task.
   - Issue 70 is `factory-status:review`; pull request 73 merges and is not reviewed.
@@ -331,26 +351,22 @@ Gotchas:
 
 ### Git State
 
-`git diff --stat`, before the commit of the record:
+`git diff --stat`, before the commit of the addendum:
 
 ```
- .github/factory/labels.md                          |   2 +-
- .github/factory/results.md                         | 153 ++++++++++++++-
- docs/improvements.md                               |  25 ++-
- .../task-log/task-35-validation-fourth-slice.md    | 218 +++++++++++++++------
- 4 files changed, 328 insertions(+), 70 deletions(-)
+ docs/improvements.md                               |  4 +--
+ .../task-log/task-35-validation-fourth-slice.md    | 38 +++++++++++++++-------
+ 2 files changed, 29 insertions(+), 13 deletions(-)
 ```
 
 `git status --short -- .github docs`:
 
 ```
- M .github/factory/labels.md
- M .github/factory/results.md
  M docs/improvements.md
  M docs/work/master/task-log/task-35-validation-fourth-slice.md
 ```
 
-HEAD is `805fbe2`, "Merge pull request #71 from lutzleonhardt/factory/fq-69", level with `origin/master`; below it stand `e636c2c`, "task-35: keep the rewritten stage skills out of a single-task change", and `ac1d2d1`, "task-35: pin the kit to the commit of its Task 14". Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
+HEAD is `cf62fc1`, "task-35: record the validation of the fourth slice", level with `origin/master`; below it stand the merge `805fbe2`, `e636c2c` and `ac1d2d1`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles and `.claude/`.
 
 ### Sessions
 
