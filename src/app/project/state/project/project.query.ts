@@ -20,7 +20,7 @@ export class ProjectQuery extends Query<ProjectState> {
   lastIssuePosition = (status: IssueStatus): number => {
     const raw = this.store.getValue();
     const issuesByStatus = raw.issues.filter(x => x.status === status);
-    return issuesByStatus.length;
+    return issuesByStatus.reduce((max, x) => Math.max(max, x.listPosition), 0);
   };
 
   issueByStatusSorted$ = (status: IssueStatus): Observable<JIssue[]> => this.issues$.pipe(
