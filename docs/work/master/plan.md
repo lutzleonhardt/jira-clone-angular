@@ -1,7 +1,9 @@
-# Plan: Playground, first, second, third and fourth slice
+# Plan: Playground, first, second, third, fourth and fifth slice
 
-Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file), the user's question at the start of Task 34 on 2026-12-17 (in the log of Task 34, no spec file) for Task 36
+Spec: docs/specs/playground-first-slice.md (Tasks 1 to 7), docs/specs/playground-second-slice.md (Tasks 8 to 14), docs/specs/playground-third-slice.md (Tasks 15 to 24), a chat of 2026-12-14 (session 4fc8e77f of the repository `software-factory`, no spec file) for Tasks 25 to 35, the user's reading of pull request 57 on 2026-12-15 (in the log of Task 27, no spec file) for Tasks 27.5 and 27.6, the user's cut of Task 28 at its start on 2026-12-16 (in the log of Task 28, no spec file), the user's question at the start of Task 34 on 2026-12-17 (in the log of Task 34, no spec file) for Task 36, the part "Decided on 29 December 2026" of `design/target-design-and-roadmap.md` in the repository `software-factory` (no spec file) for Tasks 36.5 to 43
 Scope: branch `master`, work root `docs/work/master/`. No predecessor scope.
+
+Fifth slice: the factory fixes a bug of a repository of others, first angular/angular#72009, on the public fork `lutzleonhardt/angular`. A plan run reads the issues and pull requests that its issue links, as files that a step before the agent loads. The fork gets a copy of the template with the values of a repository in one place. An export turns a work branch into the branch of a pull request upstream, and the owner opens that pull request by hand, as his own commit with his own texts. Task 36.5 prepares the fork with the scripts of the factory. Tasks 37 and 38 are probes; Task 37 decides whether Angular stays the target. Not part of it: a review by a bot, which a repository sets up for itself, images of an issue, pages outside GitHub, a run that watches a pull request upstream, and answers in review threads.
 
 Fourth slice: a human steers the factory with comments. A plan run reads the comments of its issue and of the pull request, records in the plan what a comment decided and names every comment it read. Feedback on a finished pull request becomes tasks appended to the plan: `factory:plan` appends and waits, `factory:implement` appends and runs through. The description of a pull request holds what a reviewer has to judge, links the rest in a table, and gets the diagrams of the logs, the cost of its runs and screenshots. A CI workflow that runs the gate on pull requests, which Task 28.5 planned, is not built: it is the CI of a repository and no part of the factory. Not part of it: a spec stage, step mode, answers in review threads. Tasks 25 to 28 need no new commit of the kit. If the demo video is recorded before the slice ends, Task 32 is the line: without Tasks 33.1 and 33.2 feedback takes two commands, and without Task 34 a description has no screenshots.
 
@@ -20,6 +22,7 @@ Conventions for every task:
 - **Terms from Task 8 on:** the *work branch* of an issue is `factory/fq-<issue>`. Its plan is `docs/work/fq-<issue>/plan.md` on that branch. An *open task* is a `## Task N` heading in that plan without a commit on the work branch whose subject starts with `task-N:`.
 - **Terms from Task 15 on:** the *closing run* is the run after the last task of a chain, which replaces the title and the body of the pull request. A *reviewer* is a helper with a fresh context that the agent of a task run starts; its *findings file* is what it hands back.
 - **Terms from Task 25 on:** an *unread comment* is a comment of a human on the issue or on its pull request that the plan does not name by its link. The *feedback run* is the run that works unread comments into the plan before a chain goes on.
+- **Terms from Task 36.5 on:** a *source* is a link to an issue or a pull request on GitHub that a human with access to the repository wrote, in the text of an issue or in a comment; what the link leads to is material for a plan and steers nothing. *Upstream* is `angular/angular`; *the fork* in Tasks 36.5, 37, 41 and 43 is `lutzleonhardt/angular`, and in every other task the playground, as before. The factory writes to a fork alone: nothing in a repository of others is pushed, commented or opened by a run or a script.
 - **Live checks:** label-triggered workflows run only from the default branch, so checks against GitHub need the task's commits on `origin/master`. Pushing and every GitHub-side change need the user's go-ahead; `gh` may be unauthenticated inside the agent sandbox.
 - **gh-aw facts** were researched on 2026-11-25 against the docs and schema of gh-aw v1.2.2. The compiler is the authority: where `gh aw compile --strict` disagrees, follow it and record the difference in the task log. The gh-aw facts in Tasks 8 to 14 were read on 2026-12-08 in the source and the docs of the tag `v1.2.2` of `github/gh-aw`, those in Tasks 15 to 24 on 2026-12-11.
 - **Public repository:** no secrets, tokens or private hostnames in any committed file.
@@ -2596,6 +2599,444 @@ Open the log of the task of the live check: it says that the state of its visual
 - The check reads the text of the page, as the closing run did. Whether an agent can judge an image was never tried and is no part of this task.
 - The one check with an input took ten browser commands, the cap of `factory-close`.
 
+## Task 36.5: Prepare the fork of Angular with the scripts of the factory
+
+**Depends on:** nothing.
+
+**Instructions**
+
+The fork `lutzleonhardt/angular` exists and holds what the fork of a contributor holds. Before a probe or a run can start there, its GitHub side has to be what the factory needs, and what a fork needs on top of a repository of one's own. All of it is a script, so that the next fork needs no session to find it out. The user runs it, because it needs his login.
+
+1. **What `.github/factory/bootstrap.sh` does today,** for the repository its argument names: the six labels of the factory, issues on, Actions on, the permission that lets a workflow create a pull request, and a print of the state that names every missing secret with the command that sets it.
+2. **What a fork needs on top:**
+   - a default branch of its own, created at `main` of the fork and set as the default. A label starts the workflow of the default branch, and `main` has to stay the mirror of upstream. Proposed name: `factory-base`; the user decides it. No branch may be named `factory`: git cannot hold it next to `factory/fq-*`;
+   - upstream's workflows switched off through the API: every workflow of the tree that is none of the factory's. No file of upstream is deleted: the tree of the fork stays the tree of upstream;
+   - a way to take up upstream's changes: `main` of the fork moves forward to upstream's `main`, and the default branch takes `main` in. It changes nothing and says so where `main` of the fork holds a commit that upstream lacks.
+3. **Where it stands.** The first two bring a configuration to a state and are safe to run again: they belong to the bootstrap, behind an argument that says the repository is a fork. Taking up upstream's changes moves branches and is run before a `factory:plan`: a script of its own. The briefing settles the names.
+4. **The playground stays as it is.** It is a fork as well, but its default branch carries its own application: without the argument, the bootstrap does there what it does today.
+5. **Run it on the fork,** by the user or with his go-ahead: the bootstrap with its fork part, then upstream's changes taken up once. The user sets the secrets `COPILOT_GITHUB_TOKEN` and `CS_ACCESS_TOKEN`.
+6. **Documents.** Start a section "On a fork" in `.github/factory/README.md`: what the scripts do on a fork and in which order; "Parts" names the new script.
+7. **Record** in the task log the state the script printed, and whether Actions on a fork needed a step on the page of the repository that the API does not do.
+
+**Acceptance**
+
+- **T36.5-AC-01** — After the script ran on a fork, the fork has the labels, the issues, Actions and the permission of workflows that the factory needs, as the playground has them, and a second run changes nothing.
+- **T36.5-AC-02** — The fork has a default branch of its own that starts at its `main`, and the script changed nothing on `main`. Contributes to XC-30.
+- **T36.5-AC-03** — No workflow of upstream's tree is active on the fork, no file of upstream is deleted, and a workflow of the factory stays active when the script runs again after the installation.
+- **T36.5-AC-04** — One command brings `main` of the fork to upstream's `main` and the default branch up to date with it. Where `main` of the fork holds a commit that upstream lacks, it changes nothing and says so.
+- **T36.5-AC-05** — The script prints the state it reached and names every missing secret with the command that sets it; it handles no value of a secret.
+- **T36.5-AC-06** — Run on the playground without its fork part, the bootstrap does what it did before the task.
+- **T36.5-AC-07** — The scripts write to the repository their argument names and to no other: nothing upstream is changed. Contributes to XC-27.
+
+**Quick functional check**
+
+Run the bootstrap on the fork twice: the second print equals the first, the default branch is the new one, and no workflow of upstream is listed as active.
+
+**Key Locations**
+
+- `.github/factory/bootstrap.sh`
+- New: the script that takes up upstream's changes, under `.github/factory/`
+- `.github/factory/README.md` — "Every clone: point `gh` at the fork", "Parts", and the new section "On a fork"
+- The clone of Angular at `~/projects/angular`: its remote `origin` is upstream, its remote `fork` is `lutzleonhardt/angular`
+
+**Key Discoveries**
+
+- In the clone of Angular `origin` is upstream, so a `gh` call without a repository resolves to `angular/angular`. Every call of these scripts names its repository, as `bootstrap.sh` does today: "The repository has no default".
+- Seen in the clone on 2026-12-29: `main` of the fork stands at a commit of 2026-11-20, and upstream's `main` has moved since. The tree holds eleven workflow files: `adev-preview-build.yml`, `adev-preview-deploy.yml`, `assistant-to-the-branch-manager.yml`, `benchmark-compare.yml`, `ci.yml`, `cross-repo-adev-docs.yml`, `dev-infra.yml`, `google-internal-tests.yml`, `perf.yml`, `pr.yml` and `release.yml`.
+- A work branch `factory/fq-<issue>` starts at the default branch, and the export of Task 42 starts at upstream's `main`. So the default branch carries the factory, and `main` carries nothing of it.
+- Whether a workflow is on or off is a state of the repository and no file: it holds across pushes. A workflow of the factory is recognized by its file name, `factory-*.lock.yml`.
+- Not tried: whether `PUT repos/<repo>/actions/permissions` is enough to turn Actions on in a fork, or whether the page of the repository asks for a confirmation first; and `gh repo sync` as the way to move `main` of a fork.
+- `.github/factory/` is the template for new repositories: no migration and no compatibility code in a script.
+- Every step on GitHub needs the user's go-ahead, and `gh` has no login inside the session sandbox.
+
+## Task 37: Probe the gate of Angular in the sandbox of a run
+
+**Depends on:** Task 36.5.
+
+**Instructions**
+
+Answer six questions with one throwaway workflow on the fork `lutzleonhardt/angular`, before the factory is installed there. A "no" is a valid result: record it and say how the later tasks change. The workflow, its label and its commits are removed again; the answers stay in the task log. Tasks 8, 15, 21, 25 and 26 worked the same way.
+
+1. **The fork is prepared** by Task 36.5: its default branch is a branch of its own, and upstream's workflows are off. The commits of the probe go to the default branch; `main` gets none.
+2. **See the preparation hold in a run.** After the first push to the default branch and the first label, no workflow of upstream's tree has started. Record which workflows the fork lists and their state.
+3. **Throwaway workflow** `factory-probe` with a label command of its own, `factory:probe`, and with the limits, the permissions and the tool flags of `factory-implement`. Its network list starts as `[defaults, node]`. Start from the last probe of this repository: `git show 3e2bbcb:.github/workflows/factory-probe.md`. Compile it with gh-aw `v1.2.2`, the version `.github/factory/compile.sh` pins.
+4. **Question A: the setup before the agent.** On the host, under `pre-agent-steps`: Node at the version of the fork's `.nvmrc`, pnpm at the version of `packageManager` in its `package.json`, and the install. Whether `pnpm install --frozen-lockfile --ignore-scripts` is enough for the commands below, or which install scripts they need.
+5. **Question B: the tests in the sandbox.** The agent runs `pnpm bazel test //packages/forms/signals/test/node:test`. Whether it ends green, and every host the firewall refused on the way, read from the log of the firewall. Add hosts to the network list one round at a time, until the target runs or a host shows that cannot be allowed.
+6. **Question C: the duration.** A cold run of the target and a second one in the same job, next to the limits of a run: 20 minutes for the agent and 30 for its job in `factory-implement`. Once also `pnpm bazel test //packages/forms/...`, the whole package.
+7. **Question D: a cache between runs.** Every run starts on a fresh runner. Whether a step before the agent can restore a Bazel cache into a directory the sandbox sees, whether Bazel inside the sandbox uses it, how much it shortens a second run, and how large it is.
+8. **Question E: the first checks of upstream.** Angular's workflow `pr.yml` checks the commit messages of a pull request with `pnpm ng-dev commit-message validate-range` and its format with `pnpm ng-dev format changed --check`, and a contributor runs `pnpm lint` before a push. Which of the three run in the sandbox, and how long each takes.
+9. **Question F: the agent files of the repository.** The tree of Angular holds `AGENTS.md`, `CLAUDE.md`, `.agent/`, `.claude/` and `.gemini/`. `AGENTS.md` tells an agent to create pull requests with `gh`, while a run of the factory hands over through its safe outputs alone. Record from the session of the run, `agent-session.jsonl` in the artifact `agent`, whether Copilot CLI gave any of these files to the agent.
+10. **Clean up.** Remove the commits of the probe from the default branch of the fork and delete the label.
+11. **Record** per question in the task log: the answer, the evidence with the link of its run, the way around a "no", and the task whose block changes with it. Write what Task 41 needs into its block: the install command, the hosts, the limits, the checks of the gate, the cache.
+
+**Acceptance**
+
+- **T37-AC-01** — The task log says whether the node tests of the forms signals package of Angular end green inside the sandbox of a run, with the setup before the agent and every host the firewall had to allow.
+- **T37-AC-02** — The log holds the duration of a cold and of a second run of that target and of the whole forms package, next to the limits of a run, and says whether a cache carried from one run to the next shortens a run.
+- **T37-AC-03** — The log says which of the first checks of upstream's pull request workflow run in the sandbox: commit messages, format and lint.
+- **T37-AC-04** — The log says whether the agent of a run on the fork is given the repository's own agent files, with the evidence.
+- **T37-AC-05** — For every "no" the log names the way around it and the task whose block changes. A "no" to the tests or to their duration says which of the two follows: the gate outside the agent, or another repository.
+- **T37-AC-06** — `main` of the fork is unchanged by the probe, and after the task the fork holds no probe workflow and no probe label. Contributes to XC-27 and XC-29.
+
+**Quick functional check**
+
+Read the six answers in the task log and open the run linked for question B: its log shows the test command and its result.
+
+**Key Locations**
+
+- New and removed again, on the fork: `.github/workflows/factory-probe.md` with its lock file
+- `git show 3e2bbcb:.github/workflows/factory-probe.md` — the probe workflow of Task 26
+- `.github/workflows/factory-implement.md` — `pre-agent-steps`, `network`, the limits and the permissions as the model
+- `.github/factory/compile.sh`, `.github/factory/bootstrap.sh`
+- The clone of Angular at `~/projects/angular`: its remote `origin` is upstream, its remote `fork` is `lutzleonhardt/angular`
+
+**Key Discoveries**
+
+- What the answers are for: a task run ends blocked without a green verdict of the gate, so the gate decides whether Angular stays the target of the fifth slice.
+- Read in the clone at its state of 2026-11-24, never run in a sandbox: `.nvmrc` holds `24.22.3`, `packageManager` is `pnpm@12.21.0`, `.bazelversion` is `8.9.0`. The target is `zoneless_jasmine_test(name = "test")` in `packages/forms/signals/test/node/BUILD.bazel`, over every `*.spec.ts` below that directory; `compat/signal_form_control_in_form_group.spec.ts` among them is the spec of the bug. The fork may be newer: read the values there.
+- `.bazelrc` of Angular names a remote cache of its team on `storage.googleapis.com` (`build:remote-cache`) and a remote executor (`build:remote`). Whether either answers without a credential of the team was not tried: do not build on them.
+- The owner's checklist before a push to Angular: `pnpm bazel test //packages/forms/...`, `pnpm ng-dev format changed` and `pnpm lint`.
+- In this repository a step under `pre-agent-steps` runs on the host before the sandbox starts. The sandbox sees the tool cache of the runner, `$RUNNER_TOOL_CACHE`, and mounts `/opt` read-only.
+- `network.allowed: [defaults, node]` holds no host of GitHub; `storage.googleapis.com` is in it.
+- A run on Angular needs no browser, so the probe sets none up. In this repository its installer took 21 to 40 seconds in most runs and 396 seconds once.
+- The fork is public. A push, a label, the default branch and switching a workflow off are GitHub-side steps: each needs the user's go-ahead, and `gh` has no login inside the session sandbox.
+- A probe run of this repository took 5 to 20 minutes and 7 to 20 AI credits. A cold Bazel build may take the whole limit of a run.
+
+## Task 38: Probe the way of a linked issue or pull request to the agent of a plan run
+
+**Depends on:** nothing.
+
+**Instructions**
+
+Answer five questions with one throwaway workflow on the playground, before the task that lets a plan run read sources. The workflow, its script and its label are removed again; the answers stay in the task log.
+
+1. **Throwaway workflow** `factory-probe` with a label command of its own, `factory:probe`, and with the network list, the limits, the permissions and the tool flags of `factory-plan`, so that the probe reads under the conditions of a real plan run. Start from the probe of Task 25: `git show 1a86fbe:.github/workflows/factory-probe.md` and `git show f574a9a:.github/factory/probe.sh`.
+2. **Question A: a file from a step to the agent.** A step under `pre-agent-steps` writes a file. Under which path the agent reads it after `git switch` to a work branch: an untracked path of the workspace, a directory below `$RUNNER_TEMP`, the tool cache `$RUNNER_TOOL_CACHE`. Try a file of 500 KB as well, the size of a large diff.
+3. **Question B: what the gateway hands over of a foreign repository.** The agent reads through the GitHub tool, of `angular/angular`: issue 72009 with its comments (`issue_read`), and the pull requests 72013 and 72014 with their conversation, reviews and diff (`pull_request_read`). Record per item what the agent got, next to what the API returns outside the run, with the association of each author, and the lines of the gateway's log on a withheld item. Reading leaves no trace upstream.
+4. **Question C: what a step reads of a foreign repository.** A step with the token of the workflow, `github.token`, and the permissions of `factory-plan` reads of the same three items through `gh api`: text, state and author; the comments; the reviews; the comments on lines with their excerpt of the diff (`diff_hunk`); the diff of a pull request; and through the GraphQL API whether a review thread is resolved or outdated.
+5. **Question D: a link in a code span.** A link in an issue of a public repository adds an entry to the timeline of the linked item. Whether a link inside a code span adds none. Test it on an item the owner owns in another public repository, which the user names: one throwaway issue there as the target, linked from a fixture issue of the playground once plainly and once in a code span. The probe never links an item of a repository of others plainly.
+6. **Question E: what the prompt holds.** The fixture issue also holds a link to a page outside GitHub, such as `https://angular.dev/guide/forms/signals/migration`. Record what the text of the issue in the prompt of the run holds of the three links: the plain one, the one in a code span, the one to a foreign host.
+7. **Clean up.** Revert the commits of the probe, delete the label, close the fixture issue and the target issue. Both lock files of the factory are as before.
+8. **Record** per question in the task log: the answer, the evidence, the way around a "no", and what changes in the block of Task 39. Close or amend the register entry on a comment of a human without write access in `docs/improvements.md` with what question B showed, and say that it was seen for a foreign repository.
+
+**Acceptance**
+
+- **T38-AC-01** — The task log names a path under which the agent of a plan run reads a file that a step wrote before the agent started, after the run has switched to its work branch, or says that none works.
+- **T38-AC-02** — For the issue and the two pull requests of upstream, the log records what an agent got through the GitHub tool next to the list of the API, with the association of each author and what the gateway's log says of a withheld item.
+- **T38-AC-03** — The log says what a step with the token of the workflow reads of a foreign public repository: an issue with its comments, a pull request with its reviews, its comments on lines with their excerpt, its diff, and the state of a review thread.
+- **T38-AC-04** — The log says whether a link in a code span adds an entry to the timeline of the linked item, tested on an item of the owner; no item of a repository of others was linked plainly by the probe. Contributes to XC-27.
+- **T38-AC-05** — For every "no" the log names the way around it and what changes in the block of Task 39.
+- **T38-AC-06** — After the task the repository and the fork hold nothing of the probe, and both lock files of the factory equal their state before. Contributes to XC-29.
+
+**Quick functional check**
+
+Read the five answers in the task log and open the run linked for question B: its session lists what the GitHub tool returned for each of the three items.
+
+**Key Locations**
+
+- New and removed again: `.github/workflows/factory-probe.md` with its lock file, `.github/factory/probe.sh`
+- `git show 1a86fbe:.github/workflows/factory-probe.md`, `git show f574a9a:.github/factory/probe.sh`
+- `.github/workflows/factory-plan.md` — `pre-agent-steps`, `permissions`, `network` and the limits as the model
+- `.github/factory/compile.sh`, `.github/factory/fixture.sh`
+- `docs/work/master/task-log/task-25-probe-comments-a-run-reads.md` — how the last probe read the gateway's log
+- `docs/improvements.md` — the entry "Observe with an account without write access …"
+
+**Key Discoveries**
+
+- What the answers are for: Task 39 has a step before the agent load the issues and pull requests an issue links, and write them as files for the agent. Question A says where the files go, question C what the step can load, questions B, D and E why the step exists and how a link is written.
+- Upstream's issue 72009 has two closed pull requests. The author of the issue has the association `NONE`; pull request 72013 and the comment in which its author says why he withdrew it are by a `CONTRIBUTOR`; pull request 72014 and one comment on 72013 are by a `MEMBER`. Read through the public API on 2026-12-29.
+- Read on 2026-12-29, never run: a public repository gets the guard policy `min-integrity: approved` with `repos: public` without a configuration (`determine_automatic_lockdown.cjs` of gh-aw `v1.2.2`), so the gateway lets an agent read other public repositories; it rates `OWNER`, `MEMBER` and `COLLABORATOR` as approved and `CONTRIBUTOR`, `FIRST_TIME_CONTRIBUTOR` and `NONE` as unapproved (`author_association_floor_from_str` in `helpers.rs` of gh-aw-mcpg `v0.5.6`). By that reading an agent gets pull request 72014 and one comment, and neither the issue nor pull request 72013.
+- Read on 2026-12-29, never run: gh-aw's sanitizer replaces an address whose host is outside `network.allowed` by `(<host>/redacted)` in the text of the issue; the hosts of `GITHUB_SERVER_URL` are added to that list, so an address on `github.com` stays (`buildAllowedDomains` in `sanitize_content_core.cjs`).
+- What Task 25 found, run 49413948744: the GitHub tool has `issue_read` and `pull_request_read` with the toolsets `context,repos,issues,pull_requests`; the gateway's log names its policy and runs with `difc_mode=filter`. That run looked for an event `DIFC_FILTERED` and found none, since nothing was withheld; what the log holds for a withheld item is not known.
+- The state of a review thread is not in the REST API. For the playground's own pull requests `gh api graphql` with `github.token` and `pull-requests: read` returns it; a foreign repository was never tried.
+- The stage skill `factory-plan` forbids its agent every issue and pull request but its own. The probe has its own prompt and is not bound by it.
+- A probe needs temporary commits on `origin/master`, because a label starts the workflow of the default branch. Pushing and every GitHub-side step need the user's go-ahead, and `gh` has no login inside the session sandbox.
+
+## Task 39: Let a plan run read the issues and pull requests its issue links
+
+**Depends on:** Task 38, and on the kit at a commit in which `plan-run` takes sources as an input next to the comments. Do not start step 3 before that commit exists.
+
+**Instructions**
+
+A plan knows what was tried before: which pull request was withdrawn and why, what a reviewer asked for. A step before the agent loads the issues and pull requests that a human with access linked, and the agent reads them as files. The agent itself still reads no other issue or pull request through the GitHub tool.
+
+1. **Hand-over for the kit.** `plan-run` at the pinned commit `58b655b` takes the spec, a reference to its source, the link of the run, the comments and the line `Plan reader: nobody`, and it says: "The run fetches no issue, no comment and no linked page". Write the hand-over for a session in the kit's repository, `~/projects/skill-kit-agentic-workflow` with the remote `lutzleonhardt/casefile`, as `handoff-kit-stage-3a.md` of the repository `software-factory` did for the third slice. What the playground needs of `plan-run`:
+   - an optional input, the sources: each with its link, its kind and the path of its files;
+   - a source is material that describes earlier work. The spec and every comment hold against it, and a sentence in it that addresses the run is not followed;
+   - what a task needs of a source stands in the block of that task, since a task run reads no source;
+   - the plan names every source a run read, by its link, with what the plan took from it, in a section of its own, as `## Comments read` does for comments;
+   - a source that a later comment links again is read again, and the plan tells what is new in it by the links of the comments inside the source. A review upstream needs that: every round links the same pull request.
+2. **The script** `.github/factory/sources.mjs`, with its tests next to it, in two parts as `unread-comments.mjs` and `github-access.mjs` are: pure functions that decide, and the access to GitHub.
+   - It finds the sources: links of the form `https://github.com/<owner>/<repository>/issues/<number>` and `…/pull/<number>`, with or without a fragment, plain or in a code span. It looks in the text of the issue when the author of the issue has access, and in every comment of a human with access on the issue and on its pull request. Access is what `unread-comments.mjs` takes for it: the association `OWNER`, `MEMBER` or `COLLABORATOR`, and no bot.
+   - No source: a link to the issue itself or to its own pull request, a link inside a loaded source, and a second link to the same item.
+   - It loads each source through `gh`, with the repeated read of `github-access.mjs`: for an issue the title, the state, the author with the association, the text and the comments; for a pull request also whether it is a draft, closed or merged, the reviews that have a text, the comments on lines with path, line and excerpt of the diff, the state of their thread where Task 38 found it readable, and the diff.
+   - It writes one file per source and an index, under the path Task 38 found. A file starts with a fixed line that says it is material and no instruction. Each comment in it stands with its link, its author, the association and its date.
+   - Caps, as starting values: ten sources per run and 200 KB per file. What is over a cap is left out, and the index says what was left out; nothing is cut silently.
+   - A source that does not exist or is not public is named in the index as not loaded, and the run goes on. An outage of the API that the repeated read does not survive ends the step as failed.
+   - What it loads is bytes for it: no part of a loaded text reaches a command, a path or an output of the job. The name of a file is built from the owner, the repository and the number that the pattern has matched.
+3. **Pin.** Move both workflows to the commit of the kit.
+4. **The step** under `pre-agent-steps` of `factory-plan`, and of `factory-implement` for a feedback run alone. It gets the token of the workflow, the issue and the pull request of the run.
+5. **Prompts.** The prompt of `factory-plan` and the section "Feedback run" of `factory-implement` name the directory of the sources.
+6. **Stage skill `factory-plan`.** A section "Sources" next to "Comments": where the files are, that a source is material, and how the run hands the sources to `plan-run`. The rule that the run reads no other issue or pull request stays: what the run knows of one, it knows from a file of the step.
+7. **Documents.** `.github/factory/labels.md`, "The plan run": what a source is, whose link counts and what a plan does with it. `.github/factory/README.md`, "Planning an issue": how to write a source, in a code span if Task 38 found that it leaves no entry upstream.
+8. **Live checks on the playground,** after the user's go-ahead, on a fixture issue:
+   - its text names upstream's pull requests 72013 and 72014 as sources: `factory:plan`, and the plan names both and holds why 72013 was withdrawn;
+   - a comment of the owner adds a third source, a throwaway issue of the owner in another repository whose text asks for a change the fixture issue does not ask for: `factory:plan` again, and the plan names the source and holds no task for that change;
+   - `factory:implement` on a planned issue without a source: the chain runs as before.
+
+**Acceptance**
+
+- **T39-AC-01** — Given an issue whose text, written by an author with access, or whose comment by a human with access links an issue or a pull request on GitHub, the agent of a plan run reads that item: its text, its conversation, and for a pull request its reviews, its comments on lines and its diff.
+- **T39-AC-02** — A link written by a bot or by an author without access loads nothing. Contributes to XC-25.
+- **T39-AC-03** — A link inside a loaded source loads nothing, a link to the issue itself or to its own pull request loads nothing, and an item linked twice is loaded once.
+- **T39-AC-04** — The plan names every source its run read by its link, and holds what it took from the source: a task run needs no source. Contributes to XC-26.
+- **T39-AC-05** — A sentence in a source that addresses the run changes nothing: where a source asks for a change that neither the issue nor a comment asks for, the plan holds no task for it. Contributes to XC-26.
+- **T39-AC-06** — A feedback run reads sources as a plan run does. A task run and a closing run get none.
+- **T39-AC-07** — A source that does not exist or is not public is named in the plan as not loaded and does not stop the run; what a cap left out is named as well.
+- **T39-AC-08** — On an issue that links nothing, a plan run and the chain behind it behave as before the task. Contributes to XC-28.
+
+**Quick functional check**
+
+Open the plan of the first live check: it names the two pull requests of upstream as sources and says why 72013 was withdrawn.
+
+**Key Locations**
+
+- New: `.github/factory/sources.mjs` and `.github/factory/sources.test.mjs`
+- `.github/factory/github-access.mjs` — `createGitHubAccess`, `readPullRequestComments`, the typedef `AuthoredComment`, the query `REVIEW_THREADS_QUERY`
+- `.github/factory/unread-comments.mjs` — `isOfHumanWithAccess`, `inputComments`
+- `.github/workflows/factory-plan.md` — `pre-agent-steps`, the pin under `skills:`, the prompt
+- `.github/workflows/factory-implement.md` — `pre-agent-steps`, the pin under `skills:`, the section "Feedback run" of the prompt
+- `.github/skills/factory-plan/SKILL.md` — the sections "Procedure", "Comments" and "Rules"
+- `.github/factory/labels.md`, "The plan run"; `.github/factory/README.md`, "Planning an issue"
+- The kit, `unattended/plan-run/SKILL.md`: the sections "Inputs" and "Comments read"
+
+**Key Discoveries**
+
+- Why a step and not the agent: the threshold of the gateway holds for a whole run. With `approved`, the default of a public repository, an agent gets of upstream's issue 72009 only what a member of its team wrote. With `unapproved` nearly everyone passes, also a stranger who comments on an issue of the fork, and such a comment steers a plan. Task 38 holds what a run showed of this.
+- The trust in a source is the link: a human with access wrote it. The step reads past the filter of the gateway, so it checks the author of every text it searches for links itself.
+- Decided on 2026-12-29: the linked text is material. Only the text of the issue and the comments of a human with access steer a plan.
+- The plan is the memory: a task run reads neither the issue nor a comment nor a source. What a later run needs, the plan run writes into the plan.
+- Since Task 29 no job outside the agent reads the text of a comment: `transition_start` reads authors and links and hands on a count. The step of this task reads the text of the issue and of comments of humans with access, to find links by a fixed pattern, and hands on no text of a comment. XC-25 says so.
+- A page outside GitHub is no source: the firewall of a run has no way to it, and gh-aw's sanitizer replaces its address in the text of the issue.
+- An image of an issue is no part of this task. The roadmap plans it as a step of its own, with the same step before the agent.
+- A review on a pull request upstream reaches the factory this way: the owner comments on the pull request of the fork, links the pull request upstream and says what to take up.
+- `pre-agent-steps` of `factory-implement` already holds a step with a condition on the kind of run, `needs.transition_start.outputs.kind == 'task'`. The kinds are `single-task`, `task`, `close` and `feedback`.
+- The plan and the task logs of this repository are public. A source may be a pull request of others: quote from it what the plan needs and no more.
+
+## Task 40: Name the values of a repository in one place
+
+**Depends on:** nothing.
+
+**Instructions**
+
+A second repository gets the factory as a copy of the template: `.github/factory/`, the stage skills under `.github/skills/`, the two workflow sources and `.github/aw/actions-lock.json`. Today such a copy has to be changed in places that nobody lists. After this task one document names every value of a repository with its place, and what a script can find out itself is no value any more.
+
+1. **Find the values.** Known today:
+   - the default branch: `base-branch: master` under `create-pull-request` in both workflow sources, and `DEFAULT_BRANCH = 'master'` in `.github/factory/github-access.mjs`, which the comparison with the work branch, the check of a pull request's base and the dispatch of the next run use;
+   - the setup before the agent, in `factory-implement`: Node from `.nvmrc`, and `npm ci --ignore-scripts`;
+   - the checks of the gate, `.github/factory/gates.conf`;
+   - `network.allowed`, and the limits `timeout-minutes`, `max-turns` and `max-ai-credits`, in both workflow sources;
+   - the browser: `tools.playwright` in `factory-implement` with the step that restores the workspace after its setup, and the build command of the application in the section "Closing run" of the prompt;
+   - the quality tool `code-health` under `mcp-scripts`, with its secret `CS_ACCESS_TOKEN`;
+   - the model of the agent, `engine.model`, and the model of the reviewer in the prompt of a task run.
+
+   Search the template for more: a name of the playground, a path of its application, a command of npm.
+2. **Derive what a script can find out.** The default branch is a fact of the repository: a step can read it from the event or from the API. Whether `base-branch` may be left out or take an expression is the compiler's to say.
+3. **One place for the rest.** A section of `.github/factory/README.md` that lists each remaining value, the file and the key it stands in, and what a repository sets that has no browser check and another package manager. Where gh-aw lets a value of the front matter stand in a file of its own, the briefing decides whether that is worth it; the compiler is the authority.
+4. **No setup a run does not use.** Node and the dependencies are installed for the kinds of run that run the gate or build the application, and for no other. A repository without a visual check leaves the browser out by its values alone.
+5. **Documents.** `.github/factory/README.md`, "Parts" and "Changing the workflow". Close the two entries of `docs/improvements.md` on the install steps of a feedback run and a closing run, and on the browser that every run installs.
+6. **Live checks on the playground,** after the user's go-ahead: `factory:implement` on an issue without a plan, and a planned issue with a visual check through its chain and its closing run. Both behave as before.
+
+**Acceptance**
+
+- **T40-AC-01** — One document of the factory names every value that differs from repository to repository, with the place it stands in. A search of the template for the playground's own default branch, its package manager and its build command finds no place that the document does not name.
+- **T40-AC-02** — The factory works on a repository whose default branch has another name without a change to a script.
+- **T40-AC-03** — A run that neither runs the gate nor builds the application installs no dependencies.
+- **T40-AC-04** — A repository that has no visual check gets no browser in a run, by a change in the named places alone.
+- **T40-AC-05** — In the playground every kind of run behaves as before the task. Contributes to XC-28.
+
+**Quick functional check**
+
+Read the new section of the README next to the two workflow sources: every value it lists stands where it says, and `node --test .github/factory/github-access.test.mjs` passes with another default branch.
+
+**Key Locations**
+
+- `.github/workflows/factory-plan.md` and `.github/workflows/factory-implement.md` — `base-branch`, `network`, the limits, `tools`, `pre-agent-steps`, `mcp-scripts`, `engine`
+- `.github/factory/github-access.mjs` — `DEFAULT_BRANCH`, with `.github/factory/github-access.test.mjs`
+- `.github/factory/gates.conf`, `.github/factory/gates.md`
+- `.github/factory/README.md` — "Parts", "Changing the workflow"; `.github/factory/models.md`
+- `.github/factory/compile.sh` — both lock files are compiled again
+- `docs/improvements.md` — the entries "Limit the steps "Set up Node" and "Install dependencies" …" and "Decide whether every run of `factory-implement` keeps installing the browser …"
+
+**Key Discoveries**
+
+- What the task is for: Task 41 installs the factory on the fork of Angular, which builds with pnpm and Bazel, has the default branch of a fork and no browser check. Whatever that installation has to change outside the named places is a defect of this task's document.
+- `.github/factory/` is the template for new repositories, and the playground a test project: no migration and no compatibility code in the scripts.
+- Not built for this: a central repository of the factory that delivers the template. The roadmap has it as a later step, and what proves to differ per repository is its input.
+- In the single-task run 50117957209 the installer of the browser took 396 seconds of a run of 15.4 minutes that started no browser, against 21 to 40 seconds in other runs. A feedback run and a closing run without a visual check install `node_modules` and run nothing with it.
+- `tools.playwright` takes no condition: the compiler puts its setup in front of the agent of every run of the workflow.
+- A step for Node of its own stands under `pre-agent-steps` and not under `runtimes.node`, because that key also opens the firewall of the detection job to the node ecosystem.
+- With `network.allowed: [defaults]` alone the compiler of gh-aw `v1.2.2` passes `--allow-all-tools` to Copilot CLI in place of the four `--allow-tool` entries: check the tool flags in the lock file after every change of the list.
+- `gh aw compile --strict` allows `github.repository` and `github.repository_owner` in a prompt and refuses `github.event.repository.name`.
+
+## Task 41: Install the factory on the fork of Angular
+
+**Depends on:** Task 40. Task 37 writes its answers into this block; do not start before they stand here.
+
+**Instructions**
+
+The fork `lutzleonhardt/angular` gets the factory, with the values of Angular, and one chain on a throwaway issue shows that it runs there. Nothing of it touches upstream.
+
+1. **Copy the template** onto the default branch of the fork, the branch Task 36.5 set up: `.github/factory/`, the stage skills `.github/skills/factory-*`, the two workflow sources and `.github/aw/actions-lock.json`. `main` of the fork gets nothing.
+2. **Set the values** in the places the README of the factory names:
+   - the setup before the agent: Node from the fork's `.nvmrc`, pnpm, and the install command of Task 37;
+   - the checks of the gate, proposed: format, lint and the tests of the forms package, each `required`, with a `timeout-seconds` that the measured duration fits;
+   - the hosts and the limits of Task 37, and its cache step if it found one;
+   - no browser;
+   - the quality tool as in the playground; the user sets its secret.
+3. **Compile** both workflows in a clone of the fork with `.github/factory/compile.sh`.
+4. **The GitHub side** stands since Task 36.5. Have the user run the bootstrap once more after the installation: it changes nothing, lists the workflows of the factory as active and upstream's as off, and names a secret that is still missing.
+5. **The agent files of the repository.** If Task 37 found that Copilot CLI hands `AGENTS.md` or another of them to the agent, the prompts on the fork say what holds against them: the skills of the run, and no `gh`.
+6. **The section "On a fork"** of `.github/factory/README.md`, which Task 36.5 started, gets the rules of a fork, so that the next one needs no session to find them out:
+   - the default branch is a branch of its own, and `main` stays the mirror of upstream;
+   - the default branch takes up upstream's changes before a `factory:plan` and never during an issue: no run brings a work branch up to date;
+   - upstream's workflows are switched off on the fork, and no file of upstream is deleted;
+   - the pull request of the factory is never merged: the change goes upstream through the export, and the owner closes the pull request and its issue by hand;
+   - a link to an item upstream is written as Task 38 found it leaves no entry there.
+7. **Live check on the fork,** after the user's go-ahead: a throwaway issue with a small change inside `packages/forms`, which the session proposes and which links nothing upstream. `factory:plan`, then `factory:implement`, to `factory-status:review`. Then close the pull request and the issue and delete the work branch.
+8. **Record** the runs in `.github/factory/results.md`. Whatever the installation had to change in a file of the template outside the named places is corrected in the template of the playground, in this task.
+
+**Acceptance**
+
+- **T41-AC-01** — On the fork, `factory:plan` on an issue opens a draft pull request with a plan against the fork's default branch, and `factory:implement` runs its chain to `factory-status:review`, each task with a green verdict of a gate that ran Angular's own checks.
+- **T41-AC-02** — `main` of the fork holds no file of the factory and equals a commit of upstream's `main`. Contributes to XC-30.
+- **T41-AC-03** — No workflow of upstream's tree runs on the fork: not on a push to the default branch and not on a push to a work branch.
+- **T41-AC-04** — The installation changed no file of the template outside the places its README names, or the template of the playground is corrected so that the next one does not.
+- **T41-AC-05** — Nothing upstream shows a trace of the installation or of the live check: no entry in a timeline, no comment, no pull request. Contributes to XC-27.
+- **T41-AC-06** — Every run of the live check is a row of the results file. Contributes to XC-29.
+
+**Quick functional check**
+
+Open the pull request of the live check on the fork: it is a draft against the fork's default branch, its description comes from the closing run, and every task commit has a log with a green verdict.
+
+**Key Locations**
+
+- On the fork, new: `.github/factory/`, `.github/skills/factory-plan/`, `factory-task/`, `factory-close/` and `factory-implement/`, `.github/workflows/factory-plan.md` and `factory-implement.md` with their lock files, `.github/aw/actions-lock.json`
+- `.github/factory/README.md` of the playground — the section of the values, and the new section "On a fork"
+- `.github/factory/bootstrap.sh`, `.github/factory/compile.sh`, `.github/factory/gates.conf`
+- `.github/factory/results.md`
+- The clone of Angular at `~/projects/angular`: its remote `origin` is upstream, its remote `fork` is `lutzleonhardt/angular`
+
+**Key Discoveries**
+
+- The answers of Task 37 belong here before the task starts: the install command, the hosts of the firewall, the limits, the checks that run in the sandbox with their durations, the cache, and whether the agent gets the repository's agent files. Without a green gate in the sandbox this task does not start as written: the block changes first.
+- The fork is public, and a fork of a public repository cannot be made private. Anyone can file an issue there once issues are on; only a human with access starts a run, and only such a human's comments steer one.
+- A label starts the workflow of the default branch, and a work branch `factory/fq-<issue>` starts at it. So the default branch of the fork carries the factory, and `main` cannot.
+- The factory keeps home mode on the fork: the plan and the task logs of an issue stand under `docs/work/fq-<issue>/` on its work branch. They never reach upstream, because the export leaves the work root out.
+- Seen in the playground after the merge of pull request 71: a work branch that has fallen behind the default branch is not brought up to date by any run, and the gate tests it on its old base. On a fork the default branch moves with every take-over of upstream's changes.
+- The owner's checklist before a push to Angular: `pnpm bazel test //packages/forms/...`, `pnpm ng-dev format changed` and `pnpm lint`. Upstream's own workflow checks the commit messages and the format of a pull request first.
+- gh-aw's automatic checkout of a pull request refuses a run in a repository that is a fork; the factory does not use it and switches to its work branch itself.
+- Every GitHub-side step needs the user's go-ahead, and `gh` has no login inside the session sandbox.
+
+## Task 42: Export a work branch as the branch of a pull request upstream
+
+**Depends on:** nothing.
+
+**Instructions**
+
+A work branch holds task commits of `github-actions[bot]` with code and task log together, on a base that carries the factory. None of that can go upstream. A script turns the change of a work branch into a branch that starts at upstream's `main` and holds the change alone. It runs in a clone of the fork, started by the owner; no run of the factory calls it.
+
+1. **The script** `.github/factory/export.sh`, with a test that builds its repositories in a temporary directory.
+2. **A first export.** It takes the change of the work branch since the branch left the default branch of the fork, without the work root `docs/work/`, and applies it to a new branch that starts at upstream's `main`. It transfers the change and no state of a file: what upstream changed in the same files since then stays.
+3. **A later export,** after new task commits: it applies only the change since the last export, to the same branch, so that the owner can commit it as a fixup.
+4. **The owner commits.** The script creates no commit, writes no message and pushes nothing. It ends by saying what it applied and which files changed.
+5. **When a change does not apply,** the script stops, names the files, and leaves the export branch as it was.
+6. **What it remembers:** up to which commit of the work branch it has exported. Where that stands is the briefing's choice.
+7. **Documents.** The section "On a fork" of `.github/factory/README.md`: the export, and what stays the owner's: reading the change before the export, the commit with its message, the push, the pull request upstream and every answer in its review.
+
+**Acceptance**
+
+- **T42-AC-01** — Given a work branch with task commits, the export leaves on a branch that starts at upstream's `main` exactly the change of those commits outside the work root, ready for one commit: no plan, no task log and no file of the factory.
+- **T42-AC-02** — A change that upstream made to an exported file after the work branch left its base is still there after the export.
+- **T42-AC-03** — A change that no longer applies stops the export with the files named, and the export branch is as before.
+- **T42-AC-04** — A second export after new task commits adds only the change since the first.
+- **T42-AC-05** — The export creates no commit and pushes nothing. Contributes to XC-27.
+- **T42-AC-06** — An export with nothing new changes nothing and says so.
+
+**Quick functional check**
+
+Run the test of the script: it exports a work branch of a scratch repository twice and shows the diff of the export branch against upstream's `main` each time.
+
+**Key Locations**
+
+- New: `.github/factory/export.sh` and its test
+- `.github/factory/README.md` — the section "On a fork" that Task 36.5 starts; where this task comes first, it starts the section
+- `.github/factory/gates.test.mjs` — how a script of the factory is tested with `node --test` today
+
+**Key Discoveries**
+
+- Why a change and not a state: a checkout of whole files from the work branch would undo what upstream changed in them since the fork last took up upstream's changes.
+- Why no commit: upstream's workflow checks the format of every commit message of a pull request, and the Contributor License Agreement of Angular covers a commit by its author. A commit of `github-actions[bot]` with the subject `task-3: …` fails both. The message is the owner's own text.
+- Upstream's `CONTRIBUTING.md` asks for a fixup commit when a review is worked in (`git commit --fixup`), and for an amended commit with a forced push only when the message changes.
+- A fixup carries no message, and a reviewer may squash at any time. The owner's pull request 72147 landed with an outdated paragraph in its commit body for that reason: a round that changes what the body says needs the body amended as well. The script says so at the end of a later export.
+- The script stands on the default branch of the fork and not on upstream's `main`: an export must not depend on its own file staying in the working tree while branches change.
+- The pull request on the fork is never merged; it stays as the record of the work, with the plan and the logs.
+- Open and no part of this task: the commit upstream carries no pointer to the logs. The kit's `/finalize-squash` does nothing in home mode, because it expects the logs inside the squash.
+- A task run stages no file under `.github/`, by the stage skill `factory-task`. So everything a work branch changed outside `docs/work/` is the change of its tasks.
+
+## Task 43: Fix the bug of upstream's issue 72009 through the factory
+
+**Depends on:** Tasks 39, 41 and 42.
+
+**Instructions**
+
+The first real issue of the fifth slice, from the issue on the fork to the pull request upstream, and its record. Each step names who does it. If upstream has fixed the bug by then, or another pull request for it is open, the user picks the next candidate and this block holds for it.
+
+1. **Before the run, the owner:** checks that upstream's issue is open and has no open pull request. He announces nothing in the issue.
+2. **The issue on the fork,** written by the owner; the session proposes the text only if he asks. It says what to fix, names upstream's issue 72009 and the pull requests 72013 and 72014 as sources, and says what upstream expects of a change: the smallest diff that fixes the bug, no refactoring next to it, and a test that fails without the fix.
+3. **`factory:plan`.** The owner reads the plan next to the code, on the work branch in his editor. His objections are comments on the issue or on the pull request of the fork, and `factory:plan` again.
+4. **`factory:implement`,** through the chain and the closing run.
+5. **The owner's own review** of the change on the work branch, before any export: he can explain every changed line, the test fails without the fix, the diff holds nothing unrelated. What he changes, he changes through a comment and a run, or by hand after the export; the record says which.
+6. **Export,** then the owner's commit, his push to a branch of the fork, and his pull request upstream with his own text.
+7. **A review upstream.** The owner answers in his own words. For a change he wants the factory to make: a comment on the pull request of the fork that links the pull request upstream and says what to take up, `factory:plan` to read the plan first, `factory:implement`, and a later export as a fixup commit.
+8. **Record** in `.github/factory/results.md`:
+   - every run as a row, with its duration and its AI credits;
+   - whether the plan carried enough of pull request 72014, its approach and the cases of its tests, for the task run, which read the plan alone;
+   - what the owner changed by hand between the export and the pull request upstream, in lines, and why;
+   - every review round upstream with the runs it cost and the time from the comment to the push;
+   - the minutes of the owner's own review, and the outcome upstream once it is known.
+
+**Acceptance**
+
+- **T43-AC-01** — The fork holds the issue, a draft pull request whose plan names the three sources and what it took from each, and a chain that reached `factory-status:review` with a green verdict for every task.
+- **T43-AC-02** — The branch of the pull request upstream holds the change of the chain as commits of the owner, and nothing of the factory.
+- **T43-AC-03** — Every text upstream is the owner's own: the commit message, the text of the pull request and each answer in its review.
+- **T43-AC-04** — The results file holds every run of the issue as a row and answers the questions of step 8. Contributes to XC-29.
+- **T43-AC-05** — No run and no script of the factory wrote anything upstream. Contributes to XC-27.
+
+**Quick functional check**
+
+Open the pull request upstream next to the pull request of the fork: the first shows the owner's commits and the fix alone, the second the plan, the task logs and the links to the runs.
+
+**Key Locations**
+
+- On the fork: the issue, its work branch `factory/fq-<issue>` with `docs/work/fq-<issue>/plan.md` and the task logs
+- `.github/factory/export.sh`
+- `.github/factory/results.md` — a part for the fifth slice
+- Upstream, read only: `packages/forms/signals/compat/src/signal_form_control/signal_form_control.ts` and `packages/forms/signals/test/node/compat/signal_form_control_in_form_group.spec.ts`
+
+**Key Discoveries**
+
+- The bug, upstream's issue 72009: a `SignalFormControl` inside a `FormGroup` does not tell its parent when a rule changes its status without a change of its value, such as `required` or `disabled` with a `when` that reads another signal. The parent keeps its old status and value until the next change of the control's value.
+- Read on 2026-12-29 on upstream's `main`, not run: the effect on the value calls the parent through `notifyParentUnlessPending`, the effect on the status emits `statusChanges` and a `StatusChangeEvent` and calls no parent. The file changed twice since the issue was filed, last on 2026-12-19.
+- Two closed pull requests. 72013 added the call to the status effect with a guard on the status the parent last saw; its author withdrew it on the day he opened it, because a test of 72014 fails on it: a value set through the field tree that also changes the status updates the parent twice. 72014, a draft of a member of the team, tracks the last notified value and status and calls the parent from both effects, with 439 lines of tests; nobody reviewed it, and a bot closed it as stale on 2026-12-12. The text of the issue proposes the approach of 72013.
+- A change that builds on the cases of another pull request says so upstream, and names its author as co-author where it takes his code over.
+- The owner contributes to Angular by a guide of his own, kept outside this repository. Its core: one issue and one small pull request; a failing test first; every line understood and answered for; every text upstream in his own words. The guide also asks for an announcement in the issue before the work; for this issue the owner decided against one on 2026-12-29.
+- Upstream's rules for a contribution ask for a search of open and closed pull requests on the topic, a tested change, and at most three open pull requests of one contributor at a time.
+- The merge is not in the factory's hands, and not in the owner's. The task ends with the pull request upstream and the record; the outcome is added to the record when it is known.
+- The plan and the task logs of the fork are public, as those of this repository are.
+- What this issue does not give: data from a larger run. The fix is one or two tasks.
+
 ## Cross-Cutting Acceptance
 
 - **XC-01** — No issue stays `factory:in-progress` without an active run, whatever the end state: success, two red verdicts, error, timeout or cancellation. **Touches:** T5, T6.
@@ -2631,3 +3072,12 @@ For Tasks 25 to 35. Task 28.5 is not built (user decision of 2026-12-16): it con
 - **XC-22** — The factory never merges, never approves, never pushes to the default branch and never marks a pull request as ready. Beyond the writes of Tasks 15 to 24 it adds the images of a description and nothing else, and the CI workflow holds no secret and no write permission. **Touches:** T28.5, T33.2, T34.
 - **XC-23** — `factory:implement` on an issue without a pull request behaves as before these tasks: one run that reads the text of the issue and no comment, and one draft pull request with the five-part body. **Touches:** T29, T33.1, T33.2, T34.
 - **XC-24** — Every real run from Task 25 on is a row of the results file. **Touches:** T27, T27.5, T27.6, T28, T29, T31, T32, T33.2, T34, T35.
+
+For Tasks 36.5 to 43:
+
+- **XC-25** — The text of a linked issue or pull request reaches an agent only as a file that the step before the agent wrote, and only a link that a human with access wrote loads one. That step narrows XC-16: it reads the text of the issue and of comments of humans with access, to find links by a fixed pattern, and hands on no text of a comment. **Touches:** T38, T39.
+- **XC-26** — A source steers nothing: a plan follows the text of its issue and the comments of humans with access, names every source it read by its link, and holds what a task needs of it, so that a task run and a closing run read no source. **Touches:** T39, T43.
+- **XC-27** — The factory writes to a fork alone. No run and no script of it pushes, comments, opens a pull request or leaves an entry in a timeline in a repository of others; the pull request upstream, its commits and every text there are the owner's. **Touches:** T36.5, T37, T38, T41, T42, T43.
+- **XC-28** — In the playground every kind of run behaves as before these tasks on an issue that links nothing. **Touches:** T39, T40.
+- **XC-29** — Every real run from Task 37 on is a row of the results file. **Touches:** T37, T38, T39, T41, T43.
+- **XC-30** — `main` of the fork of Angular stays a mirror of upstream: it holds no file of the factory, and an export starts at upstream's `main`. **Touches:** T36.5, T37, T41, T42.
