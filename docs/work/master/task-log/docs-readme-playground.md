@@ -8,9 +8,9 @@ Replaced the README of the repository, which was still the one of the upstream p
 
 DONE
 
-Documentation only: one file, `README.md`. No independent review has been performed. The user read the new text and approved it.
+Documentation only. The new `README.md`, three entries of the register and this log landed as `3b36f84`, which is on `origin/master`. No independent review has been performed. The user read the new text and approved it.
 
-The page has not been seen on GitHub: it is not pushed. With the same word the user approved three steps that follow the commit and are not done yet: the push of `master`, a new text for the "About" box of the fork with its topics, and a look at the start page on GitHub in both themes.
+After the push the "About" box of the fork got its new text and its topics, and the session looked at the start page on GitHub in the light and in the dark theme. Both show the note as a box, the drawing in the palette of the theme with every text legible, and the box with the new description, five topics and no homepage. The two screenshots of the look and this record are in the working tree and not committed.
 
 ### Root Cause
 
@@ -29,6 +29,7 @@ The session's reading of why the page matters now, which the user did not say: a
 
 - `README.md` (modified) — rewritten from 282 lines to 53. A note at the top says whose application this is and what the fork is for. Then: what the factory does in one paragraph, three links to start from, the drawing of the label flow, where things are, what the factory is built on, what the fork changes in the application, and how to run the application, with a link to the README of upstream and to `LICENSE`.
 - `docs/improvements.md` (modified) — three entries added
+- `docs/work/master/task-log/docs-readme-playground-github-light.png`, `docs-readme-playground-github-dark.png` (new) — the start page as GitHub shows it, in both themes
 - `docs/work/master/task-log/docs-readme-playground.md` (new) — this log
 
 ### Files Read (Context Only)
@@ -65,18 +66,31 @@ Made while writing:
 
 No correction is recorded: no review ran, and the user changed nothing of what was written.
 
+— session 2026-12-30, after the commit `3b36f84`
+
+Decided by the user:
+
+- **Commit, session archive, push, the "About" box and the look with one go-ahead,** given on the commit plan. The plan named the three files of the commit, the command for the box with its texts, and the record of the look as a second commit with a push of its own.
+
+Made while recording:
+
+- **The look was taken with a headless Chromium of the session on a temporary profile,** and not through the DevTools bridge as in Task 34.5. The profile of the bridge was held by a Chromium that another session had started, and the session stops no program it did not start. A temporary profile has no login.
+- **The dark theme comes from the flag `--force-dark-mode`,** which sets the color scheme of the browser. The page has `data-color-mode="auto"` and followed it.
+- **Each screenshot shows the whole page,** 1280 pixels wide, scaled to 960 and reduced to 128 colors, 258 and 294 kB.
+- **"#69" in "What the fork changes in the application" stays plain text.** GitHub turns such a number into a link in an issue and in a comment, and not in a README. The link to the issue stands in the first list of the page.
+
 ### Review Focus
 
 - **Behavior claims:**
-  - The first lines of the start page say that the repository is a personal fork, that the application is the work of Trung Vo and that the fork is the playground of a factory.
+  - The first lines of the start page say that the repository is a personal fork, that the application is the work of Trung Vo and that the fork is the playground of a factory. GitHub shows them as a box, and the "About" box next to them says the same: the look of 2026-12-30 on `3b36f84`, two screenshots next to this log.
   - Every relative link of the page leads to a path of the tree, and the two links to upstream lead to a commit and a file that exist there.
   - What the page says about the application holds for this fork: the two changes it lists are the only ones under `src/` since the fork point.
 - **Plan deviations:** No plan (fix lane).
 - **Assumptions / choices:**
   - "Approved" is read as the answer to the three places the session had named, which the user did not answer one by one.
-  - The note is written as an alert of GitHub, `> [!NOTE]`. That GitHub draws it as a colored box on the start page was not seen.
-  - The drawing is expected to behave in the root README as in the README of the factory, where Task 34.5 looked at it in both themes: the same file, loaded by a relative path.
+  - The look stands for a visitor without a login in a headless Chromium on this machine, in a window 1280 pixels wide. No other browser, no other width, no phone and no login were tried.
 - **Scope notes:**
+  - State outside the repository changed. The "About" box of the fork has a new description, no homepage and five topics; before, it had the description and the homepage of upstream and no topic. The push published two commits: `9b8a0e1`, the plan of the fifth slice, and `3b36f84`; `origin/master` was at `9b97f89` before.
   - The text of upstream's README is no longer in the tree. It is reachable through the link at the fork point; `LICENSE` is unchanged.
   - Nothing under `.github/` and nothing under `src/` changed. The row of `label-flow.svg` in "Parts" of the factory README names the two pages of the template that show the drawing and not the root README, on purpose: that page is the playground's.
   - `docs/improvements.md`: three entries added.
@@ -104,6 +118,32 @@ Not run:
 
 Temporary probes: the rendering of the drawing, in the temporary directory of the session, outside the repository. Nothing of it is in the tree.
 
+— session 2026-12-30, after the commit `3b36f84`
+
+The two lines under "Not run" above are overtaken for the page on GitHub: it is pushed, and the look follows.
+
+- `git push origin master`, outside the sandbox, which hides the SSH key → `9b97f89..3b36f84  master -> master`.
+- `gh repo edit lutzleonhardt/jira-clone-angular` with the description, an empty homepage and five topics, outside the sandbox, where `gh` has its login. Read back with `gh api repos/lutzleonhardt/jira-clone-angular`: the description "Playground of a software factory: labeled issues become draft pull requests. Fork of trungvose/jira-clone-angular.", the homepage empty, the topics `agentic-workflows`, `coding-agents`, `gh-aw`, `github-copilot` and `software-factory`.
+
+The look on GitHub, at `https://github.com/lutzleonhardt/jira-clone-angular` on `master` at `3b36f84`: Chromium 159.0.8154.112, `--headless=new`, outside the sandbox, on a temporary profile of its own per theme, in a window 1280 pixels wide. The page it got is marked `logged-out` and has `data-color-mode="auto"`.
+
+| Theme | Flag | Background of the page | Palette of the drawing | Shown width of the drawing |
+|---|---|---|---|---|
+| light | none | `rgb(255, 255, 255)` | light | 838 px |
+| dark | `--force-dark-mode` | `rgb(13, 17, 23)` | dark | 838 px |
+
+- **The note** is drawn as a box with the title "Note": the page holds it as `markdown-alert markdown-alert-note`.
+- **The drawing** is loaded from `/lutzleonhardt/jira-clone-angular/raw/master/.github/factory/label-flow.svg`, with the alternative text of the README. The session looked at it in both themes at the full size of the screenshot: the boxes, the pills, the arrows and the key are drawn, and every text is legible.
+- **The "About" box** shows the new description and the five topics, and no link below them. The address of upstream's live demo does not occur in the page any more, neither in the box nor in the README.
+- **The rest of the page:** the table, the two lists, the code block and the last paragraphs are drawn as written. Above the files GitHub says "forked from trungvose/jira-clone-angular" and "140 commits ahead".
+- The two screenshots lie next to this log, the whole page each.
+
+`casefile check` on the tree of the record → `no checks in …/docs/checks`, exit 0. No file but this log and the two screenshots changed after `3b36f84`.
+
+Not run: the look with a login, in Firefox or Safari, at another width and on a phone.
+
+Temporary probes: the screenshots at full size, their cuts, a copy of the page's DOM and the two browser profiles, in the scratch directory of the session, outside the repository. Nothing of it is in the tree.
+
 ### Open Issues
 
 - Promoted: the page states no license for the part of the factory (→ improvements register)
@@ -112,36 +152,45 @@ Temporary probes: the rendering of the drawing, in the temporary directory of th
 
 ### Context for Next Task
 
-What stays to do in this piece of work, approved by the user and not done at the time of this log:
-
-- The push of `master`. It publishes the commit of this change and `9b8a0e1`, the plan of the fifth slice, which is one commit ahead of `origin/master`.
-- The "About" box of the fork. Proposed and approved: the description "Playground of a software factory: labeled issues become draft pull requests. Fork of trungvose/jira-clone-angular.", an empty homepage, and the topics `software-factory`, `agentic-workflows`, `coding-agents`, `github-copilot` and `gh-aw`. The text belongs to the playground and to no script of the factory.
-- A look at the start page on GitHub in the light and in the dark theme, recorded in this log.
-
 What a later task builds on:
 
 - The root README is the page of the playground. The README of the factory stays the page of the template: usage is written there, and the root page links it.
+- The "About" box of the fork is set by hand. Its text belongs to the playground and to no script of the factory, so `bootstrap.sh` does not know it.
 - A pull request of the factory that changes `src/` and is merged makes the section "What the fork changes in the application" wrong until it gets a line, with its sentence that nothing else differs.
 - A new place for the plan, the results or the drawing breaks a link of the root README: it links `docs/work/master/plan.md`, `docs/work/fq-69/`, four files of `.github/factory/` and the drawing.
 
+State:
+
+- `origin/master` is at `3b36f84`; the record of the look is local and not committed.
+
+Facts:
+
+- GitHub draws `> [!NOTE]` in a README as a box, in both themes.
+- A headless Chromium takes the look without the DevTools bridge: `chromium --headless=new --user-data-dir=<temporary directory> --window-size=1280,4700 --hide-scrollbars --virtual-time-budget=20000 --screenshot=<file> <address>`, with `--force-dark-mode` for the dark theme and `--dump-dom` in place of `--screenshot` for the page as text.
+
+Gotchas:
+
+- The profile of the DevTools bridge belongs to one client at a time. While another session holds it, the bridge of this one answers "The browser is already running".
+- Chromium does not start inside the session sandbox, headless or not: it fails at a socket and at a read-only directory of its crash reports.
+
 ### Git State
 
-`git diff --stat`, before the entries of the register and this log:
+`git diff --stat`, before the commit of the record:
 
 ```
- README.md | 299 ++++++++------------------------------------------------------
- 1 file changed, 35 insertions(+), 264 deletions(-)
+ .../work/master/task-log/docs-readme-playground.md | 87 +++++++++++++++++-----
+ 1 file changed, 68 insertions(+), 19 deletions(-)
 ```
 
-`git status --short -- README.md docs .github`, with them:
+`git status --short -- README.md docs .github`:
 
 ```
- M README.md
- M docs/improvements.md
-?? docs/work/master/task-log/docs-readme-playground.md
+ M docs/work/master/task-log/docs-readme-playground.md
+?? docs/work/master/task-log/docs-readme-playground-github-dark.png
+?? docs/work/master/task-log/docs-readme-playground-github-light.png
 ```
 
-HEAD is `9b8a0e1`, "docs: add the task plan of the fifth slice", one commit ahead of `origin/master`. Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
+HEAD is `3b36f84`, "docs: mark the fork as the playground of the factory", level with `origin/master`; below it stands `9b8a0e1`, "docs: add the task plan of the fifth slice". Nothing is staged. The status is limited to the paths of the change set; inside the session sandbox the unfiltered status additionally lists placeholder dotfiles.
 
 ### Sessions
 
